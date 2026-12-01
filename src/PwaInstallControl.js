@@ -1,0 +1,263 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+function isRunningStandalone() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches === true ||
+    window.navigator.standalone === true
+  );
+}
+
+function getMobilePlatform() {
+  if (typeof window === 'undefined') return 'other';
+  const userAgent = window.navigator.userAgent || '';
+  const isAppleMobile =
+    /iPhone|iPad|iPod/i.test(userAgent) ||
+    (/Macintosh/i.test(userAgent) && window.navigator.maxTouchPoints > 1);
+  if (isAppleMobile) return 'ios';
+  if (/Android/i.test(userAgent)) return 'android';
+  return 'other';
+}
+
+function getInstallInstructions(platform) {
+  if (platform === 'ios') {
+    return 'Open this page in Safari, tap the Share button, choose “Add to Home Screen,” then tap “Add.”';
+  }
+  if (platform === 'android') {
+    return 'Open your browser menu (⋮), choose “Install app” or “Add to Home screen,” then confirm.';
+  }
+  return 'Use your browser’s Install option, or open its menu and choose “Add to Home Screen.”';
+}
+
+export default function PwaInstallControl({ light = false }) {
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installed, setInstalled] = useState(false);
+  const [canShowButton, setCanShowButton] = useState(false);
+  const [helpVisible, setHelpVisible] = useState(false);
+  const [mobilePlatform, setMobilePlatform] = useState('other');
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    const hasManifest = Boolean(
+      window.document?.querySelector('link[rel="manifest"]'),
+    );
+    const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(
+      window.location.hostname,
+    );
+    if (!hasManifest || (!window.isSecureContext && !isLocalhost)) return undefined;
+
+    const platform = getMobilePlatform();
+    const standalone = isRunningStandalone();
+    setMobilePlatform(platform);
+    setInstalled(standalone);
+    setCanShowButton(!standalone && platform !== 'other');
+
+    const handleBeforeInstallPrompt = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+      setCanShowButton(true);
+    };
+    const handleAppInstalled = () => {
+      setInstallPrompt(null);
+      setInstalled(true);
+      setCanShowButton(false);
+      setHelpVisible(false);
+    };
+    const displayMode = window.matchMedia?.('(display-mode: standalone)');
+    const handleDisplayModeChange = () => {
+      const isStandalone = isRunningStandalone();
+      setInstalled(isStandalone);
+      if (isStandalone) setCanShowButton(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    if (displayMode?.addEventListener) {
+      displayMode.addEventListener('change', handleDisplayModeChange);
+    } else if (displayMode?.addListener) {
+      displayMode.addListener(handleDisplayModeChange);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      if (displayMode?.removeEventListener) {
+        displayMode.removeEventListener('change', handleDisplayModeChange);
+      } else if (displayMode?.removeListener) {
+        displayMode.removeListener(handleDisplayModeChange);
+      }
+    };
+  }, []);
+
+  async function installOrShowHelp() {
+    if (!installPrompt) {
+      setHelpVisible(true);
+      return;
+    }
+
+    const prompt = installPrompt;
+    setInstallPrompt(null);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        setInstalled(true);
+        setCanShowButton(false);
+      } else {
+        setHelpVisible(true);
+      }
+    } catch {
+      setHelpVisible(true);
+    }
+  }
+
+  if (Platform.OS !== 'web') return null;
+
+  return (
+    <>
+      {canShowButton && !installed ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Install StudyPrep or add it to your home screen"
+          accessibilityHint="Opens the browser install prompt or shows steps to add a home screen shortcut"
+          onPress={installOrShowHelp}
+          style={({ pressed, hovered, focused }) => [
+            styles.installButton,
+            light && styles.installButtonLight,
+            hovered && styles.installButtonHovered,
+            focused && styles.installButtonFocused,
+            pressed && styles.installButtonPressed,
+          ]}
+        >
+          <View style={[styles.installIcon, light && styles.installIconLight]}>
+            <Text style={styles.installIconText}>＋</Text>
+          </View>
+          <Text style={styles.installLabel}>Install</Text>
+        </Pressable>
+      ) : null}
+
+      <Modal
+        visible={helpVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setHelpVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalEyebrow}>STUDYPREP · MOBILE APP</Text>
+            <Text style={styles.modalTitle}>Add StudyPrep to your Home Screen</Text>
+            <Text style={styles.modalBody}>{getInstallInstructions(mobilePlatform)}</Text>
+            <Text style={styles.modalNote}>
+              Once added, StudyPrep opens from its own icon. Its app shell can open offline after setup; cloud sync and dictionary lookups still need an internet connection.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setHelpVisible(false)}
+              style={({ pressed, hovered, focused }) => [
+                styles.doneButton,
+                hovered && styles.installButtonHovered,
+                focused && styles.installButtonFocused,
+                pressed && styles.installButtonPressed,
+              ]}
+            >
+              <Text style={styles.doneButtonText}>Got it</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  installButton: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 12,
+    borderRadius: 22,
+    backgroundColor: '#f0eafb',
+    borderWidth: 1,
+    borderColor: '#e0d5f0',
+  },
+  installButtonLight: {
+    backgroundColor: '#fff',
+    borderColor: '#fff',
+  },
+  installButtonHovered: { opacity: 0.9 },
+  installButtonFocused: {
+    borderColor: '#a58bd2',
+    shadowColor: '#5f39c9',
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  installButtonPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  installIcon: {
+    width: 21,
+    height: 21,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  installIconLight: { backgroundColor: '#f0eafb' },
+  installIconText: { color: '#5f39c9', fontSize: 18, lineHeight: 21, fontWeight: '800' },
+  installLabel: { color: '#5420d0', fontSize: 12, fontWeight: '800' },
+  modalBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(30, 18, 48, 0.56)',
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: 24,
+    borderRadius: 23,
+    backgroundColor: '#fff',
+    gap: 12,
+  },
+  modalEyebrow: {
+    color: '#8f7cae',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.3,
+  },
+  modalTitle: {
+    color: '#24143d',
+    fontSize: 23,
+    lineHeight: 28,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+  },
+  modalBody: { color: '#514462', fontSize: 15, lineHeight: 23 },
+  modalNote: {
+    color: '#726680',
+    fontSize: 12,
+    lineHeight: 18,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#f6f2fb',
+  },
+  doneButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#5f39c9',
+    marginTop: 3,
+  },
+  doneButtonText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+});

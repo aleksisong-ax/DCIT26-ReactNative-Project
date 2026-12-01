@@ -1,21 +1,26 @@
 node_modules/
+.expo/
 dist/
-build/
-.cache/
-.env*
-.vite/
-vite.config.*.timestamp-*
-*.tsbuildinfo
-*-debug.log*
-logs/
+web-build/
 *.log
-.claude-replay.*
-.tmp-*
-/.figma/design-context/
 
-# Platform-managed agentplat state, not project source. In the
-# client-initiated single-repo workspace layout (make's `Path: "."` spec) the
-# repo root IS the workspace root, so these land inside this repo rather than
-# beside it.
-/.plugins/
-/.opencode-skills/
+# Local environment files and signing credentials; commit only safe examples.
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+
+# Generated from PDF.js and Tesseract.js for the web export and development server.
+/public/pdf.worker.min.mjs
+/public/pdf-cmaps/
+/public/pdf-standard-fonts/
+/public/ocr/
+
+# Generated assessment artefacts and local evaluation output.
+server/evaluation-results.json
