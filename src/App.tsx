@@ -321,7 +321,7 @@ function Welcome({ onStart, onLogin }: { onStart: () => void; onLogin: () => voi
           <span /><span /><span />
         </div>
         <div className="study-card study-card-main">
-          <img src="/studyprep-icon.png" alt="" />
+          <span className="study-card-check"><Icon name="quiz" size={20} /></span>
           <div className="sheet-lines"><i /><i /><i /></div>
           <div className="sheet-progress"><b /><b /><b /></div>
         </div>
@@ -365,7 +365,7 @@ function Library({
   })
   return (
     <div className="page library">
-      <header className="library-header"><div><span className="eyebrow">Your learning library</span><h2>Learn</h2></div><Brand /></header>
+      <header className="library-header"><div><span className="eyebrow">Your learning library</span><h2>Learn</h2></div></header>
       <div className="title-row">
         <div><h3>Find your next topic</h3><p className="lead">Search lessons, skills, and practice units.</p></div>
         <div className="progress-ring"><span>5</span><small>units</small></div>
@@ -738,7 +738,7 @@ function Progress() {
   const week = [55, 82, 38, 100, 68, 0, 0]
   return (
     <div className="page progress-page">
-      <header className="progress-header"><div><span className="eyebrow">Your learning journey</span><h2>Progress</h2></div><Brand /></header>
+      <header className="progress-header"><div><span className="eyebrow">Your learning journey</span><h2>Progress</h2></div></header>
       <section className="streak-card">
         <div><small>Current streak</small><strong>5 days</strong><p>Your longest yet. One more session keeps it going.</p></div>
         <span className="streak-flame">5</span>
@@ -815,7 +815,6 @@ function AccountScreen({
             <button className="settings-link"><span><strong>About StudyPrep</strong><small>Version 1.0</small></span><Icon name="arrow" /></button>
           </div>
         </> : <form className="auth-form" onSubmit={submit}>
-          <span className="auth-logo"><img src="/studyprep-icon.png" alt="" /></span>
           <span className="eyebrow">{screen === 'login' ? 'Continue learning' : 'Start your learning journey'}</span>
           <h3>{screen === 'login' ? 'Log in to StudyPrep' : 'Your account, your progress.'}</h3>
           <p>{screen === 'login' ? 'Access your saved materials and continue on any device.' : 'Create a free account to save progress and sync study materials.'}</p>
