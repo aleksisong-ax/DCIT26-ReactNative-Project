@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ImageBackground,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -142,11 +143,13 @@ export function HomeDashboard({
             <Text style={styles.dailyBadge}>SCIENCE</Text>
           </View>
           <View style={[styles.dailyCard, revealed && styles.dailyCardRevealed]}>
-            <View style={styles.dailyArt} accessibilityElementsHidden>
-              <View style={styles.dailyOrbitOne} />
-              <View style={styles.dailyOrbitTwo} />
-              <Text style={styles.dailyArtMark}>λ</Text>
-            </View>
+            <ImageBackground
+              source={require('../assets/featured-sky.jpg')}
+              resizeMode="cover"
+              style={styles.dailyArt}
+              accessibilityRole="image"
+              accessibilityLabel="Blue sky with soft white clouds"
+            />
             <View style={styles.dailyCopy}>
               <Text style={styles.dailyMeta}>QUICK FACT · 2 MIN</Text>
               <Text style={styles.dailyTitle}>Why does the sky appear blue?</Text>
@@ -558,10 +561,7 @@ const styles = StyleSheet.create({
   dailyBadge: { color: '#276d76', fontSize: 8, fontWeight: '800', letterSpacing: 0.6, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 20, backgroundColor: '#e5f2f2' },
   dailyCard: { overflow: 'hidden', borderWidth: 1, borderColor: '#e9e3ee', borderRadius: 20, backgroundColor: '#faf9fc' },
   dailyCardRevealed: { backgroundColor: '#f1f6f6' },
-  dailyArt: { position: 'relative', height: 92, overflow: 'hidden', backgroundColor: '#1f7180' },
-  dailyOrbitOne: { position: 'absolute', right: 8, top: -74, width: 172, height: 172, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 86 },
-  dailyOrbitTwo: { position: 'absolute', left: 24, bottom: -64, width: 140, height: 140, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', borderRadius: 70 },
-  dailyArtMark: { position: 'absolute', right: 28, bottom: 10, color: 'rgba(255,255,255,0.88)', fontSize: 43, fontWeight: '600' },
+  dailyArt: { position: 'relative', height: 92, overflow: 'hidden', backgroundColor: '#90cbed' },
   dailyCopy: { paddingHorizontal: 18, paddingVertical: 17 },
   dailyMeta: { color: '#28717a', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 0.9 },
   dailyTitle: { color: '#34283f', fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 7 },
