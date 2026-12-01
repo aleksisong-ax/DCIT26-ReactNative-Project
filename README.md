@@ -1,123 +1,157 @@
 # StudyPrep
 
-StudyPrep is a mobile-first React Native study app for making and practicing with learning materials. It includes four sample study units, an Elementary Mathematics unit for Grades 1–6, and dictionary-backed vocabulary activities. The same app can run on iOS, Android, and the web through Expo and React Native Web.
+StudyPrep is an Expo / React Native app for turning notes and work/study documents into reusable study materials. Its broader audience is adult learners, including adult university students and working professionals. Users can import a document, review local text extraction/OCR, make notes, quizzes, and flashcards, then study them on iOS, Android, or web.
 
-## Features
+**Gemini is a separately gated, optional workflow:** the cloud/AI account requires a self-attested age of 18+ and professional/business learning use. The free-tier terms are not suitable for a consumer or under-18-directed AI client. Local study features remain available without an account or Gemini key.
 
-- Create quizzes with multiple-choice and identification questions. Multiple-choice options must be distinct; identification answers are graded case-insensitively after whitespace normalization, but synonyms and spelling variations are not accepted.
-- Practice quizzes with immediate feedback and an in-session score. Quiz results are not saved.
-- Create flashcard decks, flip cards, and move through a deck. Screen entrances, card flips, and feedback transitions respect the device's reduced-motion preference.
-- Write and read notes or reviewers; delete saved materials with confirmation.
-- Explore four sample study units, each with a flashcard, one-question quiz, reviewer, and summary.
-- Study Elementary Mathematics at Primary (Grades 1–3) or Intermediate (Grades 4–6) level. Each tier has four focus areas; each focus area includes topic cards, a visual example, and 10 practice questions. Answers and feedback last only while the lesson is open.
-- Use a locally selected word of the day or take vocabulary activities that ask for a word's meaning or the word matching a definition. Activities use up to five questions per attempt and require at least four dictionary definitions to load. The 16-word curated list cycles according to the device's local calendar date; it is not Merriam-Webster's word of the day.
-- Save personal study materials locally on the device or in the browser with AsyncStorage. There is no account or cloud sync.
+## Complete workflows
 
-To make content, open **Your materials** and choose a type. Tap an item in **Your collection** to study it.
+1. **Import → choose outputs → study:** choose a PDF, DOCX, PPTX, PNG, or JPG; extract text locally or try local OCR; edit the transcription; select any combination of summary, reviewer, flashcards, multiple choice, identification, and true/false; preview and create local drafts; then open and study the results.
+2. **Create → persist → practice → maintain:** create notes, quizzes, or cards; save locally; optionally consent to sync text materials to the configured API/MongoDB; study with feedback; rename a material or delete it with confirmation. Cloud CRUD is owner-scoped.
+3. **Select → consent → AI quiz → review → save:** open a saved note, highlight a passage, confirm exactly that selection, review the free-tier notice, and consent for that request. The server sends only that plain-text passage to Gemini and returns five structured MCQs. Review/edit the draft before saving it.
 
-## Technology stack
+The app also includes four sample study units, elementary math activities, and vocabulary activities backed by a third-party dictionary API.
 
-- Expo SDK `~53.0.0`, React `19.0.0`, React Native `0.79.6`, and React Native Web `^0.20.0`.
-- `@react-native-async-storage/async-storage` `2.1.2` for local persistence; Expo Status Bar `~2.2.3` and Metro runtime `~5.0.4` are also declared dependencies.
-- React Native's built-in `Animated` API for transitions and flashcard motion.
-- npm with a committed `package-lock.json` for reproducible dependency installation.
+## Privacy and Gemini eligibility
 
-## Project structure
+- Images and PDFs are processed locally and are never uploaded by the app. The AI request schema rejects attachment fields.
+- The app never automatically submits an entire note. The user must highlight and confirm a passage; the client sends only `selectedText`, a selection assertion, and per-request consent to the StudyPrep API.
+- The Gemini key is server-only. The API does not log request bodies or persist the selected passage. Generated quiz output is stored only after the user saves the editable draft.
+- Connecting an account and syncing is a separate choice. The app explains that notes/quizzes/cards will be copied to the configured StudyPrep API/MongoDB; source files remain local. Local and cloud records are not encrypted by this app.
+- Google's current free-tier terms permit use of prompts/responses to improve Google products and human review. Do **not** submit personal, confidential, or sensitive information. Google also requires API users to be at least 18 and describes API use as professional/business use, not consumer use; the UI/API require an adult-professional attestation. It is self-attested, not verified. Do not offer the Gemini feature to under-18 users or as a general consumer service. Review the [current Gemini API terms](https://ai.google.dev/gemini-api/terms) and [model pricing/availability](https://aistudio.google.com/docs/models/gemini-3.8-flash) before enabling it; these can change.
+- The import-output selector and its local summary, reviewer, flashcard, and quiz drafts work without an account, network, or Gemini key. Separate manual editors remain available. These deterministic heuristics are not AI and should be checked against the source.
 
-```text
-.
-├── App.js                         # Main navigation, sample units, shared home/unit screens, styles
-├── app.json                       # Expo metadata, portrait/light appearance, Pages base path
-├── package.json                   # Dependencies and npm scripts
-├── package-lock.json              # Locked dependency tree
-├── README.md                      # Project documentation
-├── SECURITY.md                    # Security practices, audit notes, and reporting guidance
-├── .gitignore                     # Generated output, local environment files, signing keys
-├── .github/workflows/pages.yml    # Static web build and GitHub Pages deployment
-└── src/
-    ├── MyMaterials.js             # Material creation, local storage, validation, study flows
-    ├── Vocabulary.js              # Word of the day and dictionary activities
-    ├── ElementaryMath.js           # Math tier, lesson, and practice screens
-    ├── mathLessons.js              # Lesson topics, examples, and first question per area
-    ├── mathPractice.js             # Nine additional practice questions per area
-    ├── FlipCard.js                 # Shared animated flashcard component
-    ├── Entrance.js                 # Reusable entrance transition
-    └── useReducedMotion.js         # Web/native reduced-motion preference handling
-```
+## Technology
 
-## Setup and running
+- **Client:** Expo SDK 53, React 19, React Native 0.79, React Native Web, AsyncStorage, Expo DocumentPicker/FileSystem.
+- **Local import/AI:** `fflate` for DOCX/PPTX extraction; PDF.js on web and `expo-pdf-text-extract` on native; native ML Kit / Apple Vision OCR via `expo-text-extractor`; optional same-origin Tesseract.js for browser-local OCR. OCR is not sent to Gemini.
+- **API/data:** Node.js 20+, Express 5, Mongoose, MongoDB 7 via Docker Compose, Zod validation, bcrypt password hashing, JWT sessions, Helmet, CORS allowlist, and rate limits.
+- **Generative AI:** Google Gemini Interactions API, default model `gemini-3.8-flash`, called from the API server only. Structured JSON output is checked before it reaches the client.
 
-Use Node.js 20 and npm (Node 20 is also used by the GitHub Pages workflow). From a shell:
+## Requirements
+
+- Node.js 20.16 or newer and npm.
+- Docker Desktop / Docker Engine with the Compose plugin for MongoDB and the API.
+- Android SDK/emulator for Android development builds; iOS builds require macOS and Xcode.
+- A Gemini API key is optional. Without one, the AI endpoint returns a clear configuration error and local workflows still work.
+
+## Local setup
+
+From a shell:
 
 ```sh
 git clone https://github.com/aleksisong-ax/DCIT26-ReactNative-Project.git
 cd DCIT26-ReactNative-Project
 npm ci
+cp .env.example .env
+cp server/.env.example server/.env
+```
+
+Edit `server/.env` and replace `JWT_SECRET` with at least 32 random characters. For example:
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Keep any real Gemini key in `server/.env` only. Never place it in the Expo `.env`, `EXPO_PUBLIC_*`, mobile source, Git, or screenshots. You may leave `GEMINI_API_KEY` blank for local-only operation.
+
+Start the local backend and MongoDB:
+
+```sh
+docker compose up --build -d
+curl http://localhost:4000/api/health
+```
+
+The API and MongoDB host ports bind to `127.0.0.1` by default. The database volume persists between `docker compose down` and restart. **`docker compose down -v` deletes the database volume.** Do not expose this development database or API to the public internet.
+
+Optional synthetic demo account/data:
+
+```sh
+# In server/.env, change DEMO_EMAIL and DEMO_PASSWORD first.
+docker compose exec api npm run seed
+```
+
+The seed creates only synthetic process-training notes and a sample quiz. Credentials are the values in `server/.env`; they are for local demos only and must not be reused in a public deployment.
+
+### Run the client
+
+The root `.env` contains only the client-visible API URL and safe Docker port bindings. The URL is not a secret.
+
+- Web and iOS simulator: `EXPO_PUBLIC_API_URL=http://localhost:4000`
+- Android emulator: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4000`
+- Physical device on a trusted local network: set `API_BIND_ADDRESS=0.0.0.0` in the root `.env` and point the client to the computer's LAN IP; restrict access with a firewall.
+
+Then run:
+
+```sh
 npm start
 ```
 
-Expo starts a development server and displays options for opening the app. Available scripts are:
+Choose web/Android/iOS from Expo. `npm run web` starts React Native Web. Native PDF extraction and OCR require a development build (`npm run android`, or `npm run ios` on macOS); they are not available in Expo Go. Expo Go can still exercise the remaining client screens.
 
-| Command | Purpose |
-| --- | --- |
-| `npm start` | Start the Expo development server. |
-| `npm run web` | Start the app for web development. |
-| `npm run android` | Start Expo with the Android target. |
-| `npm run ios` | Start Expo with the iOS target. |
-| `npm run export` | Run Expo's static export using its default platform selection. |
+## Commands and verification
 
-Android and iOS use the Expo development server; a compatible Expo Go installation or platform tooling/emulator may be needed. iOS simulator tooling requires macOS.
+| Command                                                                              | Purpose                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm start`                                                                          | Start Expo after preparing local web OCR/PDF assets.                                                                                                                                                |
+| `npm run web`                                                                        | Start Expo for React Native Web.                                                                                                                                                                    |
+| `npm run android` / `npm run ios`                                                    | Build/run a native development app.                                                                                                                                                                 |
+| `npm run export:web`                                                                 | Prepare same-origin OCR/PDF assets and export the static web app to ignored `dist/`.                                                                                                                |
+| `npm test --prefix server` | Run API, validation, AI-contract, and edge-case tests. No Gemini calls are made. |
+| `npm run test:learning-drafts` | Test the local selected-output generators for summaries, reviewers, cards, MCQ, identification, true/false, and insufficient source. |
+| `TEST_MONGODB_URI=mongodb://127.0.0.1:27017/studyprep-test npm test --prefix server` | Also run the MongoDB integration test against a **disposable test database**; it drops that database before/after the test.                                                                         |
+| `bash scripts/compose-smoke-test.sh`                                                 | Verify the running Compose API/database, owner isolation, CRUD, and persistence across a container restart. Creates synthetic accounts/material; see cleanup notes in `docs/COMPOSE_SMOKE_TEST.md`. |
+| `npm audit --prefix server`                                                          | Review backend dependency advisories.                                                                                                                                                               |
+| `npm audit`                                                                          | Review Expo/client dependency advisories.                                                                                                                                                           |
 
-There are no app-specific environment variables. The Pages workflow uses GitHub's automatically provided workflow token; no repository secret is required by the current code or workflow.
-
-## Build and test
-
-The deployment build command is:
+The API test suite uses in-memory model adapters for route contracts; the optional MongoDB test exercises real Mongoose persistence. The AI test suite uses deterministic fixtures/mocks. It does not substitute for checking real model output. To send five synthetic, non-personal passages to Gemini, explicitly opt in and set a server key:
 
 ```sh
-npx expo export --platform web
+cd server
+ALLOW_GEMINI_TEST_DATA=true npm run eval:live
 ```
 
-It creates the static web output in `dist/`. The GitHub Actions workflow runs this same command. `npm run export` is the general Expo export script and uses the CLI's default platform selection.
+The live script prints results; it does not save them to MongoDB. Do not use actual notes as test data on the free tier. See [`docs/TESTING.md`](docs/TESTING.md) and [`docs/AI_WORKFLOW.md`](docs/AI_WORKFLOW.md).
 
-There is currently no automated unit, integration, or UI test suite, and no lint script. A successful web export checks that Expo can resolve and bundle the app; it is not a substitute for exercising the app on web and native targets. Run `npm audit` to review known dependency advisories.
+## Data and API overview
 
-## Local data and APIs
+- Local materials are stored in AsyncStorage under `@prepcrux/materials-v1`. Quiz practice scores are in-session only. The app preserves existing data if local storage is malformed.
+- When a user consents to cloud sync, text-based notes/cards/quizzes are stored in MongoDB, scoped to the signed-in account. Local create/update/delete operations queue when offline and can sync later. Separate per-account device caches prevent one account's cloud materials from being pushed into another account.
+- The API supports account registration/login, materials CRUD, health check, and `POST /api/ai/quiz`. See [`docs/API.md`](docs/API.md) and [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
+- Password hashes use bcrypt. Access tokens are stored in device/browser AsyncStorage, which is not encrypted by this app. The project has no email verification, password reset, MFA, or account deletion workflow; treat it as an assessed prototype, not production identity infrastructure.
 
-### Saved materials
+### Document import and OCR
 
-There is no server database. AsyncStorage uses the key `@prepcrux/materials-v1` and stores a JSON array with these material shapes:
+Supported files are `.pdf`, `.docx`, `.pptx`, `.png`, `.jpg`, and `.jpeg`, up to 10 MB. PDF text is extracted locally with PDF.js on web or the native PDF adapter; DOCX/PPTX text is parsed locally from ZIP/XML. Native image OCR uses ML Kit on Android and Apple Vision on iOS. On web, images begin in manual transcription mode; users may explicitly try local Tesseract OCR. Worker/model files are served from this app's own origin. Scanned/image-only PDFs and images embedded in Office files are not OCRed automatically; import a page as a PNG/JPG. Password-protected files and legacy `.doc`/`.ppt` are unsupported. Limits are 100 PDF pages, 100 slides, and 100,000 extracted characters.
 
-- Quiz: `{ id, kind: 'quiz', title, questions }`; each question stores its type, prompt, four options, correct option index, and expected identification answer.
-- Flashcard deck: `{ id, kind: 'flashcards', title, cards }`; each card stores a front and back.
-- Notes: `{ id, kind: 'notes', title, notes }`.
+Handwriting recognition is weak. A previous three-image test of browser Tesseract matched 13 of 57 reference words (about 22% aggregate word-level F1), so its output is a suggestion only; manual transcription is recommended. Native handwriting quality remains unverified. See [`OCR_TESTING.md`](OCR_TESTING.md).
 
-On load, the app checks the saved records before rendering them. If the stored value is malformed or incompatible, it leaves the data untouched and disables create/delete operations rather than overwriting it. Browser storage and device storage are local and unencrypted; clearing browser data, uninstalling the app, or changing devices can remove access. Do not store sensitive information. Materials cannot currently be edited, imported, exported, backed up, or synced.
+The import-output generator is deterministic and local, not a generative model. Summaries/reviewers select source sentences; flashcards and identification questions blank a long non-stopword; multiple-choice options use words drawn from other suitable source sentences; true/false questions pair a source sentence with its negated claim. Coverage is deliberately simple, especially for non-English text, and every draft should be checked against the source.
 
 ### Dictionary
 
-Vocabulary activities request English entries from:
+Vocabulary requests English entries from `https://freedictionaryapi.com/api/v1/entries/en/{word}` with curated words only. It requires internet access. Definitions are rendered as text and attributed in the app to Wiktionary contributors under CC BY-SA 4.0. This is not a Merriam-Webster word-of-the-day service.
 
-```text
-https://freedictionaryapi.com/api/v1/entries/en/{word}
-```
+## Deployment notes
 
-Words are drawn from the 16-item list in `src/Vocabulary.js`; the app URL-encodes each word, uses the first available definition, and times out dictionary requests after 12 seconds. An internet connection is required. Dictionary content is displayed as text, not interpreted as HTML. Definitions are from Wiktionary contributors via [Free Dictionary API](https://freedictionaryapi.com/) and are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source entries, attribution, and license links are shown in the app. No Merriam-Webster content is used.
+The existing GitHub Pages workflow builds a **static client only**. It cannot host Express or MongoDB. With no `EXPO_PUBLIC_API_URL` configured, the Pages build remains local-only and cloud/AI is unavailable; it does not call `localhost` on a visitor's device. To offer cloud features beyond local development, deploy the API and database separately over HTTPS, set the public API URL at client build time, configure the exact browser origin in `CLIENT_ORIGINS`, and review production security/privacy requirements. Do not publish a developer key or expose the local MongoDB service.
 
-There are no other app API endpoints, authentication services, or backend services.
+The `app.json` base path is set for `https://aleksisong-ax.github.io/DCIT26-ReactNative-Project/`. Change it for a different static hosting path.
 
-## Deployment
+## Documentation and submission evidence
 
-`.github/workflows/pages.yml` builds the web app and deploys `dist/` to GitHub Pages when code is pushed to `main`; it can also be started manually from the Actions tab. In the repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The configured site URL is <https://aleksisong-ax.github.io/DCIT26-ReactNative-Project/>.
+- [`docs/PROJECT_REPORT.docx`](docs/PROJECT_REPORT.docx) — formatted 7-page report; source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md). Rebuild with `python scripts/build-project-report.py`.
+- [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md) and `docs/design/` — workflow, architecture, and wireframe evidence.
+- [`docs/AI_WORKFLOW.md`](docs/AI_WORKFLOW.md), [`docs/API.md`](docs/API.md), [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — implementation documentation.
+- [`docs/TESTING.md`](docs/TESTING.md) — actual test status and ten-case AI test log.
+- [`docs/COMPOSE_SMOKE_TEST.md`](docs/COMPOSE_SMOKE_TEST.md) — local Compose CRUD/persistence smoke test and evidence checklist.
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — synthetic-data 5–7-minute demo sequence and fallbacks.
+- [`docs/TEAM_EVIDENCE_TEMPLATE.xlsx`](docs/TEAM_EVIDENCE_TEMPLATE.xlsx) — blank role/contribution/peer-rating workbook; no team facts are prefilled.
 
-`app.json` sets `expo.experiments.baseUrl` to `/DCIT26-ReactNative-Project`, matching this repository's Pages path. Update that value if deploying under a different path. The workflow grants read access to the build job and Pages deployment permissions only to the deploy job; action references are pinned to full commit SHAs.
+## Known limitations / release gates
 
-Native installable builds and app-store deployment are not configured in this repository.
-
-## Limitations and development notes
-
-- The app has no authentication, server-side authorization, cloud sync, progress tracking, persistent quiz scores, or AI-generated content.
-- Local data is not encrypted or backed up and is unsuitable for sensitive information.
-- The dictionary depends on a third-party service and may be unavailable or rate-limited; failures are shown with a retry option.
-- `npm audit` currently reports transitive Expo/build-tool dependency advisories. See [SECURITY.md](SECURITY.md) for the audit scope, remaining findings, and upgrade guidance.
-- Keep documentation synchronized with the implementation. The Expo SDK is pinned at version 53; a major SDK upgrade should be planned and tested rather than applied with a forced dependency fix.
+- No real Gemini key was supplied, so the live provider call and actual-model accuracy evaluation have **not** been run here. The optional live evaluator and key setup are documented.
+- Docker Compose was not available in the build sandbox. A pre-true/false-change MongoDB integration run passed against temporary MongoDB 7.0.14; the latest test run skipped it because no test database was configured. Rerun the MongoDB integration and Docker Compose smoke test locally.
+- The latest web export passes. An earlier simulated browser workflow passed before the selectable-output UI changes; run a current browser workflow, native builds/device checks, and native handwriting OCR verification before release.
+- The app uses local storage without encryption, self-attested age/use gating, and basic in-memory API rate limits. Add age assurance, secure token storage, email verification/recovery, durable rate limiting, TLS/monitoring/backups, database authentication, and a privacy/security review before any public deployment.
+- Root `npm audit` reports 15 moderate transitive Expo SDK 53 tooling advisories (zero high after a tested Metro compatibility patch for `image-size@2.0.3`). See [`SECURITY.md`](SECURITY.md) and re-run the audit before release. The server dependency audit returned no advisories after updating Zod.

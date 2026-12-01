@@ -2,55 +2,58 @@
 
 **Last reviewed:** 2026-11-26
 
-**Repository:** StudyPrep, `aleksisong-ax/DCIT26-ReactNative-Project`
+**Project:** StudyPrep Expo/React Native client, Node/Express API, MongoDB, optional Gemini API
 
-## Scope and architecture
+## Scope and trust boundaries
 
-StudyPrep is an Expo/React Native client with a static web export hosted on GitHub Pages. The repository contains no custom backend, database server, account system, or authentication/session implementation. The vocabulary screen makes HTTPS requests to Free Dictionary API for words from a fixed in-app list. App content and dictionary definitions are rendered as React Native `Text`, not inserted as raw HTML.
+StudyPrep has three data boundaries:
 
-The review covered the tracked application source, Expo configuration, npm manifests/lockfile, GitHub Pages workflow, and reachable Git history. It included `npm audit` against the committed dependency lockfile. This is a source and dependency review, not a penetration test or a guarantee that the application is free of vulnerabilities. GitHub repository settings, Actions secrets, deployed hosting configuration, and user devices/data were not accessible for inspection.
+1. **Device/browser storage:** notes, cards, quizzes, import text, and cached account sessions use AsyncStorage. This is local but not encrypted by the app.
+2. **StudyPrep API/MongoDB:** after explicit account connection/sync consent, text-based materials are sent to the configured API and stored in the local MongoDB Compose volume. Images/PDF source files are not uploaded. The API uses account-scoped Mongo queries.
+3. **Google Gemini free tier:** after a user selects and confirms one passage and provides explicit per-request consent, the server sends only that plain-text passage to Gemini. The server does not log or persist the selected passage. The user must save the generated quiz for it to be stored in materials.
 
-## Security practices
+This is an academic prototype and source/dependency review, not a penetration test or production security certification. GitHub settings, cloud deployments, host firewall, user devices, and any real API key were not inspected.
 
-- Do not commit API keys, passwords, private keys, signing credentials, or production data. `.gitignore` excludes local `.env*` files (except an intentionally safe `.env.example`) and common signing-key formats. Ignore rules do not replace secret scanning.
-- The app currently requires **no project-specific environment variables or secrets**. The Pages workflow uses the automatically provided GitHub workflow token. If environment configuration is added later, keep credentials in GitHub Actions secrets or a local ignored file. Values prefixed with `EXPO_PUBLIC_` are included in client bundles and must never contain secrets.
-- Personal materials are persisted in device/browser AsyncStorage. The app validates the saved JSON structure and duplicate IDs before rendering; if loading fails or data is malformed, it leaves the stored value untouched and disables create/delete rather than overwriting it.
-- AsyncStorage is local and unencrypted. Users who can access the device or browser profile can access or change that data. Do not store sensitive information in StudyPrep.
-- Dictionary words are URL-encoded before requests. Dictionary content is treated as text. Only curated words are requested; there is no app server receiving user-entered content.
-- The Pages workflow sets no token permissions by default, grants the build job only repository and Pages read permissions, and grants Pages write plus OIDC token permissions only to the deploy job. Third-party actions are pinned to full commit SHAs. The workflow runs for pushes to `main` and manual dispatch; it does not run on pull requests.
-- Keep Expo and transitive dependencies current, review `npm audit` results, and use the committed lockfile with `npm ci` for CI/reproducible installs.
+## Security controls implemented
 
-## Audit findings and mitigations
+- No real credentials are committed. Root `.env` and `server/.env` are ignored; only safe `.env.example` files are tracked. `EXPO_PUBLIC_*` values are public client configuration and must never contain secrets.
+- The API refuses to start with a JWT secret shorter than 32 characters. The Gemini key is read only in the Node server environment and never placed in the Expo client.
+- Passwords are hashed with bcrypt. JWTs expire; protected routes require a bearer token. Materials are filtered by authenticated `ownerId`; get/update/delete cannot access another account's record.
+- Zod schemas validate/limit account, material, quiz, and AI inputs. The AI request schema is strict and accepts only selected text plus two consent assertions; extra fields (including image/PDF/file fields) are rejected. Body size, note/quiz lengths, question counts, option counts, and unique options are bounded/validated.
+- Helmet, an explicit CORS origin allowlist, JSON-only request parsing, and in-memory auth/AI rate limits are enabled. Unhandled error logs intentionally omit request bodies, note text, passwords, tokens, and provider responses.
+- AI responses are structured, schema-validated, length-limited, and checked for five questions/four distinct options. Insufficient source, malformed output, timeout, provider quota, and missing-key cases return friendly errors. The user sees a review/edit step before saving; manual and local heuristic workflows are the offline fallback.
+- MongoDB is not authenticated in the classroom Compose configuration, but its published host port is loopback-bound by default and the API uses the private Compose network. Do not expose it or the prototype API publicly.
+- `.gitignore` excludes local environment files, signing keys, generated OCR/PDF assets, build output, and local evaluation output.
 
-### Dependency advisories
+## Gemini-specific constraints and disclosures
 
-On 2026-11-26, `npm audit` reported **16 transitive advisories: 15 moderate and 1 high**. The only direct package reported by npm is Expo; the reported vulnerable implementation paths are in transitive Expo/Metro build and configuration dependencies, not application-defined server endpoints.
+Google's current Gemini API Additional Terms require API users to be 18+ and state that API clients must not be directed to or likely accessed by under-18s. The terms describe API use as professional/business use, not consumer use. Free-tier input/output may be used to improve Google products and may be read/annotated by human reviewers; Google says not to submit sensitive, confidential, or personal information. See [Gemini API terms](https://ai.google.dev/gemini-api/terms), [model pricing](https://aistudio.google.com/docs/models/gemini-3.8-flash), and [API key security](https://aistudio.google.com/docs/api-key).
 
-- **PostCSS high-severity advisories:** The SDK 53 Metro configuration pinned a vulnerable PostCSS 8.4 release. `package.json` now overrides `@expo/metro-config`'s PostCSS dependency to **8.5.33** (same major version), and the lockfile records that resolution. Re-run the web export and `npm audit` after changing this override or upgrading Expo.
-- **Remaining high-severity advisory — `image-size`:** Metro currently resolves `image-size` 1.2.1, which npm flags for denial-of-service loops in JXL/HEIF/ICNS parsers. The installed Metro `Assets.js` path only identifies PNG, JPEG, BMP, GIF, WebP, PSD, SVG, TIFF, and KTX as image assets; it does not list those affected extensions. This narrows the current app's apparent exposure, but does **not** remove the dependency advisory or prove the vulnerable code is unreachable in every tool path. The dependency remains unresolved.
-- **Moderate advisories:** npm reports issues in transitive Expo SDK 53 tooling and dependencies including `glob`, `minimatch`, `sucrase`, `uuid`, and `xcode`.
+The UI and API require an account attestation and per-request free-tier consent; the account stores only a boolean attestation, not date of birth. This is **self-attested, not age-verified**, and does not guarantee provider-policy compliance for public deployment. Keep the Gemini-backed feature restricted to eligible adult professional/business use; do not offer it as a consumer or under-18 feature. If the product audience or provider terms change, disable Gemini until the policy is re-reviewed. Do not use real personal, confidential, sensitive, or private course/work records in free-tier prompts.
 
-A non-forced `npm audit fix` did not resolve the remaining SDK 53 dependency tree. npm's proposed broad fix requires a breaking Expo upgrade from SDK 53 to 57. That migration was not applied because it changes the framework/native dependency set and needs its own compatibility review and platform testing. Do not run `npm audit fix --force` as an unreviewed production fix. Plan an Expo SDK upgrade, then rerun dependency and platform checks. Counts and fix paths can change; run `npm audit` against the current lockfile before release.
+The API sends no file object, image, PDF, account email, or material ID to Gemini. The request accepts only `selectedText`, `onlySelectedText: true`, and `consentToGeminiFreeTier: true`; the server strict schema rejects extra properties. The source passage is not saved to MongoDB by the API, but Google may process it under the unpaid-service terms. Timeouts do not prove that a request was never received by Google.
 
-### Application review
+## Prototype limitations / production gates
 
-- No custom server endpoints, SQL queries, shell execution, file upload handling, authentication, session cookies, or authorization rules exist in this project; those attack classes are not applicable to the current implementation. There is no app-controlled API server or CORS policy; browser requests to the dictionary service rely on that service's CORS behavior.
-- User-created notes and quiz text are rendered using React Native text components. The source contains no raw HTML injection sink such as `dangerouslySetInnerHTML`.
-- No repository-managed Content Security Policy or custom HTTP security-header configuration is present for GitHub Pages. Reassess this if raw HTML, external scripts, or sensitive interactions are added.
-- AsyncStorage is not a security boundary. Its contents can be edited by the user or same-origin browser scripts; schema validation is intended to fail safely on malformed data, not to make local data confidential or tamper-proof.
-- No hard-coded credential or private-key material was found by a heuristic scan of the working tree and all 17 reachable Git commits using common high-confidence credential patterns. This scan is not exhaustive and does not inspect GitHub-hosted secrets or every possible encoding.
+- AsyncStorage is not encrypted; JWT tokens are stored there. Use platform secure storage and encrypted/backed-up data before production.
+- Age/business eligibility is an attestation only. No email verification, password reset, MFA, account deletion, abuse review, or robust age assurance is implemented.
+- Rate limits are process-local and reset on restart. A multi-instance deployment needs durable per-account limits, abuse monitoring, and quota/cost controls.
+- Compose MongoDB has no authentication/TLS/backup setup and is intended for trusted local use only. Production requires hardened networking, authenticated database users, secrets management, encryption/backups, monitoring, retention/deletion controls, and a privacy review.
+- No real Gemini key was supplied in this environment. Mocked AI contract tests pass, but real model accuracy and provider error behavior remain unverified until the documented opt-in evaluation is run.
+- Docker Compose was unavailable in the sandbox; a temporary MongoDB integration test passed, but run Compose on the assessment machine.
+- The native build/device runtime is not verified. The web export passes.
 
-## Known limitations
+## Dependency audit
 
-- Local data is unencrypted, unsynced, and not backed up. Clearing browser data, uninstalling the app, or losing a device may make it unavailable.
-- There is no automated test suite or configured native store-build pipeline. A successful web export validates bundling, not device security or all runtime behavior.
-- Dictionary availability and any rate limits are controlled by the external service. The client retries on failure but has no server-side rate limiter because there is no app backend.
-- The dependency advisories listed above remain a release consideration, especially the transitive `image-size` high-severity advisory and the older Expo SDK toolchain.
+- `npm audit --prefix server` returned **0 vulnerabilities** after updating Zod in the checked server lockfile.
+- The root Expo SDK 53 dependency tree currently reports **15 transitive moderate advisories and zero high/critical advisories**. The previous high finding, `image-size` 1.2.1 in Metro's build-time asset parser, was mitigated by pinning the fixed `image-size@2.0.3` and applying a small compatibility patch to Metro's import/export usage. The patch is in `patches/metro+0.82.5.patch`; root `postinstall` reapplies it after `npm ci`, and the Expo web export passed with that patched dependency. The remaining moderate advisories are transitive across the Expo SDK 53 tooling tree. A fully current Expo SDK migration is a major upgrade and needs separate platform/build verification. Re-run `npm audit` at submission/release and plan a supported SDK upgrade.
+- The production API dependency audit reports zero advisories. A successful export does not clear the remaining client tooling advisories or replace a device/platform review.
 
-## Required environment variables
+## Required environment values
 
-None. No API key is required for the current Free Dictionary API requests. GitHub Actions receives its workflow token automatically; do not add a PAT or SSH private key to the repository.
+- `server/.env`: `JWT_SECRET` (required, >=32 random characters), `MONGODB_URI` (Compose default), `GEMINI_API_KEY` (optional/server-only), `GEMINI_MODEL`, `CLIENT_ORIGINS`, and demo-only seed values.
+- Root `.env`: `EXPO_PUBLIC_API_URL` (not secret), and optional host port bind addresses.
 
 ## Reporting a vulnerability
 
-Please do not publish exploit details, credentials, or sensitive user data in a public issue. If GitHub private vulnerability reporting or a private security advisory is enabled for this repository, use that channel. If it is not enabled, contact the repository maintainers privately through their GitHub profile and request a secure disclosure channel. Include the affected commit, impact, and concise reproduction steps, but redact secrets and personal data. If a credential is exposed, revoke/rotate it immediately and review the affected Git history and deployment secrets.
+Do not publish exploit details, credentials, or personal data in a public issue. Use a private GitHub security advisory/reporting channel if enabled; otherwise contact the maintainers privately and ask for a secure disclosure channel. Revoke/rotate any exposed secret immediately and review affected Git history and deployment settings.
