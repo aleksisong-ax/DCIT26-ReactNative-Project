@@ -16,6 +16,7 @@ import FlipCard from './src/FlipCard';
 import Entrance from './src/Entrance';
 import useReducedMotion from './src/useReducedMotion';
 import ElementaryMath from './src/ElementaryMath';
+import WebHoverMotion from './src/WebHoverMotion';
 import {
   SafeAreaView,
   ScrollView,
@@ -681,6 +682,7 @@ export default function App() {
   }
   return (
     <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.safeWelcome]}>
+      <WebHoverMotion />
       <StatusBar
         barStyle={screen === 'welcome' || screen === 'unit' || screen === 'daily' ? 'light-content' : 'dark-content'}
         backgroundColor={screen === 'welcome' ? '#5934c8' : '#eeeaf5'}
