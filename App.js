@@ -4,7 +4,6 @@ import MyMaterials from './src/MyMaterials';
 import ProfileSettings from './src/ProfileSettings';
 import AppIcon from './src/AppIcon';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
-import PwaInstallControl from './src/PwaInstallControl';
 import {
   BottomNavigation,
   DailyChallenge,
@@ -753,7 +752,6 @@ export default function App() {
                 />
                 <View style={styles.welcomeTop}>
                   <Brand light />
-                  <PwaInstallControl light />
                 </View>
                 <View style={[styles.welcomeMain, layout.splitLayout && styles.welcomeMainWide]}>
                   <WelcomeHero wide={layout.splitLayout} />
@@ -805,7 +803,6 @@ export default function App() {
                   <Text style={styles.eyebrow}>YOUR LEARNING LIBRARY</Text>
                   <Text style={[styles.pageTitle, styles.learnTitle]}>Learn</Text>
                 </View>
-                <PwaInstallControl />
               </View>
               <View style={styles.libraryTitleRow}>
                 <View style={{ flex: 1, minWidth: 0 }}>

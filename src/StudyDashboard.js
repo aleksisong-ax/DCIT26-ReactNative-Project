@@ -14,7 +14,6 @@ import {
 import useResponsiveLayout from './responsive';
 import AppIcon from './AppIcon';
 import { interaction, palette } from './designTokens';
-import PwaInstallControl from './PwaInstallControl';
 import useReducedMotion from './useReducedMotion';
 
 const topicIconColors = {
@@ -480,7 +479,6 @@ export function HomeDashboard({
             <Text style={styles.homeTitle}>{greeting}</Text>
           </View>
           <View style={styles.homeHeaderActions}>
-            <PwaInstallControl />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open profile and settings"
