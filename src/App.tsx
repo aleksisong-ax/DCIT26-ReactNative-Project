@@ -1,4 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowUpRight,
+  BarChart3,
+  BookOpen,
+  ChevronLeft,
+  CircleHelp,
+  FileText,
+  Home,
+  Layers,
+  Plus,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react'
 
 type Screen =
   | 'welcome'
@@ -90,25 +103,20 @@ function Icon({
   name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart'
   size?: number
 }) {
-  const paths = {
-    arrow: <><path d="M7 17 17 7M8 7h9v9" /></>,
-    back: <><path d="m15 18-6-6 6-6" /></>,
-    cards: <><rect x="5" y="6" width="12" height="14" rx="2" /><path d="M8 3h9a2 2 0 0 1 2 2v11" /></>,
-    quiz: <><path d="M9.1 9a3 3 0 1 1 4.8 2.4c-1.2.9-1.9 1.4-1.9 2.6" /><path d="M12 18h.01" /><circle cx="12" cy="12" r="9" /></>,
-    book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22V5.5ZM20 5.5A2.5 2.5 0 0 0 17.5 3H13v17h4.5A2.5 2.5 0 0 1 20 22V5.5Z" /></>,
-    spark: <><path d="m12 2 1.5 5.2L18 10l-4.5 2.8L12 18l-1.5-5.2L6 10l4.5-2.8L12 2Z" /><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
-    note: <><path d="M6 3h9l3 3v15H6z" /><path d="M9 11h6M9 15h6M15 3v4h4" /></>,
-    home: <><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10M9 20v-6h6v6" /></>,
-    chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
+  const icons: Record<typeof name, LucideIcon> = {
+    arrow: ArrowUpRight,
+    back: ChevronLeft,
+    cards: Layers,
+    quiz: CircleHelp,
+    book: BookOpen,
+    spark: Sparkles,
+    plus: Plus,
+    note: FileText,
+    home: Home,
+    chart: BarChart3,
   }
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {paths[name]}
-      </g>
-    </svg>
-  )
+  const Component = icons[name]
+  return <Component size={size} strokeWidth={1.8} aria-hidden="true" />
 }
 
 function Brand({ light = false }: { light?: boolean }) {
