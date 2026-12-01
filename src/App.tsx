@@ -8,8 +8,10 @@ import {
   FileText,
   Home as HomeIcon,
   Layers,
+  Moon,
   Plus,
   Sparkles,
+  Sun,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -100,7 +102,7 @@ function Icon({
   name,
   size = 20,
 }: {
-  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart'
+  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart' | 'moon' | 'sun'
   size?: number
 }) {
   const icons: Record<typeof name, LucideIcon> = {
@@ -114,6 +116,8 @@ function Icon({
     note: FileText,
     home: HomeIcon,
     chart: BarChart3,
+    moon: Moon,
+    sun: Sun,
   }
   const Component = icons[name]
   return <Component size={size} strokeWidth={1.8} aria-hidden="true" />
@@ -141,6 +145,11 @@ function App() {
   const [unitIndex, setUnitIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('studyprep-theme')
+    if (saved === 'light' || saved === 'dark') return saved
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  })
   const [materials, setMaterials] = useState<Material[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('studyprep-materials') || localStorage.getItem('prepcrux-materials') || '[]')
@@ -154,6 +163,9 @@ function App() {
   useEffect(() => {
     localStorage.setItem('studyprep-materials', JSON.stringify(materials))
   }, [materials])
+  useEffect(() => {
+    localStorage.setItem('studyprep-theme', theme)
+  }, [theme])
 
   const openUnit = (index: number) => {
     if (index === units.length) {
@@ -172,8 +184,10 @@ function App() {
     setScreen(next)
   }
 
+  const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : 'light')
+
   return (
-    <main className="shell">
+    <main className={`shell theme-${theme}`}>
       <section className="app-frame" aria-live="polite">
         <div className="screen" key={screen}>
           {screen === 'welcome' && <Welcome onStart={() => setScreen('home')} onLogin={() => setScreen('login')} />}
@@ -184,6 +198,8 @@ function App() {
               onVocabulary={() => setScreen('vocabulary')}
               onMath={() => setScreen('math')}
               onProfile={() => setScreen('profile')}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
           )}
           {screen === 'library' && (
@@ -210,6 +226,8 @@ function App() {
               screen={screen}
               onBack={() => setScreen(screen === 'profile' ? 'home' : 'profile')}
               onNavigate={setScreen}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
           )}
           {(['unit', 'flashcard', 'quiz', 'reviewer', 'summary'] as Screen[]).includes(screen) && (
@@ -258,12 +276,16 @@ function Home({
   onVocabulary,
   onMath,
   onProfile,
+  theme,
+  onToggleTheme,
 }: {
   onContinue: () => void
   onDaily: () => void
   onVocabulary: () => void
   onMath: () => void
   onProfile: () => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }) {
   const [revealed, setRevealed] = useState(false)
   const today = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())
@@ -271,7 +293,12 @@ function Home({
     <div className="page home-page">
       <header className="home-header">
         <div><span className="eyebrow">{today}</span><h2>Good morning.</h2></div>
-        <button className="profile-button" aria-label="Open profile and settings" onClick={onProfile}><span>AS</span><i /></button>
+        <div className="home-header-actions">
+          <button className="theme-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} onClick={onToggleTheme}>
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />
+          </button>
+          <button className="profile-button" aria-label="Open profile and settings" onClick={onProfile}><span>AS</span><i /></button>
+        </div>
       </header>
       <section className="daily-goal">
         <div className="goal-ring"><span>6</span><small>/ 10</small></div>
@@ -769,10 +796,14 @@ function AccountScreen({
   screen,
   onBack,
   onNavigate,
+  theme,
+  onToggleTheme,
 }: {
   screen: Screen
   onBack: () => void
   onNavigate: (screen: Screen) => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }) {
   const [reminders, setReminders] = useState(true)
   const [weeklySummary, setWeeklySummary] = useState(true)
@@ -805,6 +836,10 @@ function AccountScreen({
           </section>
           <div className="settings-heading"><h3>Preferences</h3></div>
           <div className="settings-list">
+            <button onClick={onToggleTheme}>
+              <span><strong>Dark mode</strong><small>{theme === 'dark' ? 'On' : 'Off'}</small></span>
+              <i className={theme === 'dark' ? 'on' : ''}><b /></i>
+            </button>
             <button onClick={() => setReminders(!reminders)}>
               <span><strong>Study reminders</strong><small>Daily reminder at 7:00 PM</small></span>
               <i className={reminders ? 'on' : ''}><b /></i>
