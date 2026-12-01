@@ -296,7 +296,7 @@ function WelcomeHero({ wide = false }) {
           },
         ]}
       >
-        <Text style={styles.heroMiniText}>Aa</Text>
+        <Text style={styles.heroMiniText}>≡</Text>
       </Animated.View>
       <Animated.View
         style={[
@@ -663,7 +663,7 @@ export default function App() {
                       ]}
                     >
                       <View style={[styles.featureIcon, { backgroundColor: '#f8e7ef' }]}>
-                        <Text style={[styles.featureSymbol, { color: '#98466e' }]}>Aa</Text>
+                        <Text style={[styles.featureSymbol, { color: '#98466e' }]}>≡</Text>
                       </View>
                       <Text style={styles.featureTitle}>Vocabulary</Text>
                       <Text style={styles.featureDescription}>Daily word &amp; quiz</Text>

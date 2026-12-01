@@ -284,8 +284,15 @@ export default function Vocabulary({ onExit }) {
                     pressed && interaction.pressed,
                   ]}
                 >
-                  <Text style={styles.dailyLabel}>WORD OF THE DAY</Text>
-                  <Text style={styles.dailyTitle}>Discover today’s word</Text>
+                  <View style={styles.dailyOrbit} pointerEvents="none" />
+                  <View style={styles.dailyOrbitInner} pointerEvents="none" />
+                  <View style={styles.dailyIcon}>
+                    <Text style={styles.dailyIconText}>≡</Text>
+                  </View>
+                  <View style={styles.dailyCopy}>
+                    <Text style={styles.dailyLabel}>WORD OF THE DAY</Text>
+                    <Text style={styles.dailyTitle}>Discover today’s word</Text>
+                  </View>
                   <Text style={styles.dailyLink}>View definition ↗</Text>
                 </Pressable>
                 <Action
@@ -464,16 +471,51 @@ const styles = StyleSheet.create({
   menuWide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   menuActionWide: { width: '48.8%' },
   dailyFeature: {
-    minHeight: 145,
-    borderRadius: radii.panel,
-    backgroundColor: '#1d707a',
+    position: 'relative',
+    minHeight: 185,
+    overflow: 'hidden',
+    borderRadius: 20,
+    backgroundColor: '#1c6d78',
     padding: 20,
-    justifyContent: 'flex-end',
+    shadowColor: '#1c636e',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    elevation: 4,
   },
   dailyFeatureWide: { width: '100%' },
-  dailyLabel: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800', color: '#d7f2f2' },
-  dailyTitle: { fontSize: 21, fontWeight: '800', color: '#fff', marginTop: 10 },
-  dailyLink: { fontSize: 12, fontWeight: '700', color: '#fff', marginTop: 16 },
+  dailyOrbit: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    top: -78,
+    right: -48,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 90,
+  },
+  dailyOrbitInner: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    top: -48,
+    right: -18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.09)',
+    borderRadius: 60,
+  },
+  dailyIcon: {
+    width: 43,
+    height: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 13,
+    backgroundColor: '#b9dfe0',
+  },
+  dailyIconText: { color: '#155f69', fontSize: 22, lineHeight: 25, fontWeight: '800' },
+  dailyCopy: { marginTop: 19 },
+  dailyLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: '#b7dfe0' },
+  dailyTitle: { fontSize: 23, fontWeight: '800', color: '#fff', marginTop: 7 },
+  dailyLink: { fontSize: 11, fontWeight: '800', color: '#eefbfb', marginTop: 'auto', paddingTop: 15 },
   button: {
     minHeight: controlSize.minButton,
     backgroundColor: palette.brand,
