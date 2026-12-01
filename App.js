@@ -9,6 +9,7 @@ import {
   ScrollView,
   View,
   Text,
+  Image,
   Pressable,
   StyleSheet,
   StatusBar,
@@ -61,7 +62,7 @@ const sampleUnits = [
 
 const unitActivities = [
   {
-    icon: '✦',
+    icon: '▭',
     title: 'Flashcard',
     description: 'Flip to reveal a key idea',
     screen: 'flashcard',
@@ -85,7 +86,7 @@ const unitActivities = [
     iconColor: '#216e7a',
   },
   {
-    icon: '✳',
+    icon: '≡',
     title: 'Summary',
     description: 'The big idea, in a nutshell',
     screen: 'summary',
@@ -125,9 +126,12 @@ function Back({ onPress }) {
 function Brand({ light = false }) {
   return (
     <View style={styles.brand}>
-      <View style={[styles.brandIcon, light && styles.brandIconLight]}>
-        <Text style={[styles.brandMark, light && { color: '#5722d5' }]}>✳</Text>
-      </View>
+      <Image
+        source={require('./assets/icon.png')}
+        style={styles.brandLogo}
+        resizeMode="contain"
+        accessibilityLabel="StudyPrep app logo"
+      />
       <Text style={[styles.brandName, light && { color: '#fff' }]}>
         StudyPrep<Text style={{ color: light ? '#d7b7ff' : '#a670e7' }}>.</Text>
       </Text>
@@ -187,13 +191,9 @@ export default function App() {
                   <View style={styles.orbitTwo} />
                   <View style={styles.paperBack} />
                   <View style={styles.paper}>
-                    <Text style={styles.paperStar}>✳</Text>
                     <View style={styles.paperLine} />
                     <View style={[styles.paperLine, { width: 48 }]} />
                     <View style={[styles.paperLine, { width: 56 }]} />
-                  </View>
-                  <View style={styles.floatingStar}>
-                    <Text style={styles.floatingStarText}>✦</Text>
                   </View>
                 </View>
                 <View style={styles.welcomeCopy}>
@@ -393,7 +393,7 @@ export default function App() {
                       <Entrance>
                         <Text accessibilityLiveRegion="polite" style={styles.feedback}>
                           {selectedAnswer === selectedUnit.answer
-                            ? '✦  That’s right! Nice work.'
+                            ? 'That’s right! Nice work.'
                             : 'Not quite. Try another answer.'}
                         </Text>
                       </Entrance>
@@ -408,7 +408,7 @@ export default function App() {
                       {screen === 'reviewer' ? 'The essentials.' : 'In a nutshell.'}
                     </Text>
                     <View style={styles.readingCard}>
-                      <Text style={styles.readingLabel}>✦ {selectedUnit.tag}</Text>
+                      <Text style={styles.readingLabel}>{selectedUnit.tag}</Text>
                       <Text style={styles.readingText}>
                         {screen === 'reviewer' ? selectedUnit.fact : selectedUnit.summary}
                       </Text>
@@ -458,16 +458,7 @@ const styles = StyleSheet.create({
   },
   welcomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandIcon: {
-    width: 31,
-    height: 31,
-    borderRadius: 10,
-    backgroundColor: '#5d28dc',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandIconLight: { backgroundColor: '#fff' },
-  brandMark: { fontSize: 22, color: '#fff', fontWeight: '800' },
+  brandLogo: { width: 36, height: 36, borderRadius: 10 },
   brandName: { fontSize: 20, fontWeight: '800', letterSpacing: -1, color: '#23133f' },
   heroArt: { height: 210, alignItems: 'center', justifyContent: 'center' },
   orbitOne: {
@@ -503,21 +494,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  paperStar: { fontSize: 30, color: '#6033df', marginBottom: 8 },
   paperLine: { height: 4, width: 66, borderRadius: 4, backgroundColor: '#e7def4' },
-  floatingStar: {
-    position: 'absolute',
-    right: '15%',
-    top: 25,
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#dcaaf1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '12deg' }],
-  },
-  floatingStarText: { fontSize: 22, color: '#5b21d8' },
   welcomeCopy: { gap: 15 },
   heroTitle: {
     fontSize: 35,

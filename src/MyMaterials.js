@@ -1349,7 +1349,7 @@ export default function MyMaterials({ onExit }) {
                         ? "✓"
                         : item.kind === "notes"
                           ? "≡"
-                          : "✦"}
+                          : "▭"}
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>

@@ -1,5 +1,5 @@
 diff --git a/node_modules/metro/src/Assets.js b/node_modules/metro/src/Assets.js
-index a94d722..a42d18a 100644
+index a94d722..090a4b6 100644
 --- a/node_modules/metro/src/Assets.js
 +++ b/node_modules/metro/src/Assets.js
 @@ -3,7 +3,7 @@
@@ -11,6 +11,17 @@ index a94d722..a42d18a 100644
  const path = require("path");
  function isAssetTypeAnImage(type) {
    return (
+@@ -134,9 +134,7 @@ async function getAssetData(
+   }
+   const isImage = isAssetTypeAnImage(path.extname(assetPath).slice(1));
+   const assetInfo = await getAbsoluteAssetInfo(assetPath, platform);
+-  const isImageInput = assetInfo.files[0].includes(".zip/")
+-    ? fs.readFileSync(assetInfo.files[0])
+-    : assetInfo.files[0];
++  const isImageInput = fs.readFileSync(assetInfo.files[0]);
+   const dimensions = isImage ? getImageSize(isImageInput) : null;
+   const scale = assetInfo.scales[0];
+   const assetData = {
 diff --git a/node_modules/metro/src/Assets.js.flow b/node_modules/metro/src/Assets.js.flow
 index bef30fd..e9b2076 100644
 --- a/node_modules/metro/src/Assets.js.flow
