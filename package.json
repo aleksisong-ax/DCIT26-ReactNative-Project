@@ -32,10 +32,12 @@
     "expo-text-extractor": "2.0.0",
     "expo-updates": "~0.28.18",
     "fflate": "0.8.3",
+    "lucide-react-native": "^1.85.0",
     "pdfjs-dist": "5.4.394",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-native": "0.79.6",
+    "react-native-svg": "15.11.2",
     "react-native-web": "^0.20.0",
     "tesseract.js": "7.0.0"
   },

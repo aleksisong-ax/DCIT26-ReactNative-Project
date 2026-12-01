@@ -12,9 +12,18 @@ import {
   View,
 } from 'react-native';
 import useResponsiveLayout from './responsive';
+import BookOpenText from 'lucide-react-native/icons/book-open-text';
+import Calculator from 'lucide-react-native/icons/calculator';
+import Lightbulb from 'lucide-react-native/icons/lightbulb';
 import { interaction, palette } from './designTokens';
 import PwaInstallControl from './PwaInstallControl';
 import useReducedMotion from './useReducedMotion';
+
+const topicIconColors = {
+  math: '#40547e',
+  words: '#9c4e75',
+  general: '#25707a',
+};
 
 // A fixed general-knowledge sample set; it is not personalized or refreshed daily.
 const sampleChallengeQuestions = [
@@ -601,9 +610,9 @@ export function HomeDashboard({
               </Pressable>
             </View>
             <View style={styles.topicRow}>
-              <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} />
-              <TopicButton symbol="Aa" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} />
-              <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} />
+              <TopicButton Icon={Calculator} kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} />
+              <TopicButton Icon={BookOpenText} kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} />
+              <TopicButton Icon={Lightbulb} kind="general" title="General" subtitle="5 units" onPress={onLearn} />
             </View>
           </MotionView>
 
@@ -622,7 +631,7 @@ export function HomeDashboard({
   );
 }
 
-function TopicButton({ symbol, kind, title, subtitle, onPress }) {
+function TopicButton({ Icon, kind, title, subtitle, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -632,8 +641,12 @@ function TopicButton({ symbol, kind, title, subtitle, onPress }) {
         PressableStyle({ pressed, hovered, focused }, styles.topicCard)
       }
     >
-      <View style={[styles.topicSymbol, styles[`topic${kind}`]]}>
-        <Text style={[styles.topicSymbolText, styles[`topicText${kind}`]]}>{symbol}</Text>
+      <View
+        style={[styles.topicSymbol, styles[`topic${kind}`]]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Icon size={20} color={topicIconColors[kind]} strokeWidth={2} />
       </View>
       <Text style={styles.topicTitle}>{title}</Text>
       <Text style={styles.topicSubtitle}>{subtitle}</Text>
@@ -990,14 +1003,10 @@ const styles = StyleSheet.create({
   seeAllText: { color: '#8f8498', fontSize: 9, fontWeight: '700' },
   topicRow: { flexDirection: 'row', gap: 8 },
   topicCard: { flex: 1, minWidth: 0, minHeight: 105, alignItems: 'flex-start', padding: 10, borderWidth: 1, borderColor: '#eee8f2', borderRadius: 15, backgroundColor: '#fbfafc' },
-  topicSymbol: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 11 },
-  topicSymbolText: { fontSize: 12, fontWeight: '800' },
+  topicSymbol: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 13 },
   topicmath: { backgroundColor: '#e6eaf3' },
   topicwords: { backgroundColor: '#f7e7ef' },
   topicgeneral: { backgroundColor: '#e2f0f1' },
-  topicTextmath: { color: '#40547e' },
-  topicTextwords: { color: '#9c4e75' },
-  topicTextgeneral: { color: '#25707a' },
   topicTitle: { color: '#382c43', fontSize: 10, lineHeight: 14, fontWeight: '800' },
   topicSubtitle: { color: '#7c7186', fontSize: 8, lineHeight: 12, marginTop: 2 },
   homeNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 16, padding: 13, borderRadius: 15, backgroundColor: '#f4f0f8' },
