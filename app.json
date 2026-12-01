@@ -6,6 +6,9 @@
     "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.prepcrux.studyprep"
+    },
     "web": {
       "favicon": "./assets/icon.png"
     },

@@ -132,6 +132,21 @@ The import-output generator is deterministic and local, not a generative model. 
 
 Vocabulary requests English entries from `https://freedictionaryapi.com/api/v1/entries/en/{word}` with curated words only. It requires internet access. Definitions are rendered as text and attributed in the app to Wiktionary contributors under CC BY-SA 4.0. This is not a Merriam-Webster word-of-the-day service.
 
+## Build an Android APK for a class demo (no Play Console account)
+
+The Android app can be shared as a directly installable APK using Expo Application Services (EAS); a Google Play Console account is not required for this route. This repository has a `preview` APK profile in `eas.json` and uses the stable Android application ID `com.prepcrux.studyprep`.
+
+```sh
+npm install --global eas-cli
+eas login
+eas build:configure
+eas build --platform android --profile preview
+```
+
+Sign in with your own free Expo account in the terminal; do not send passwords or tokens in chat. EAS will configure app signing and return a build URL. Share it with the professor and open it on an Android phone to download/install. Android may ask the professor to allow installs from the browser or Downloads app; device-management policies may block sideloading. The same package ID and EAS signing credentials must be kept for later APKs to install as updates. The `preview` profile auto-increments the Android build number.
+
+This project uses native PDF/OCR modules; use the built APK rather than Expo Go. Local study features work without a server. Account creation, cloud sync, and AI require a separately deployed HTTPS StudyPrep API; setting an API URL alone does not create that backend.
+
 ## Deployment notes
 
 The existing GitHub Pages workflow builds a **static client only**. It cannot host Express or MongoDB. With no `EXPO_PUBLIC_API_URL` configured, the Pages build remains local-only and cloud/AI is unavailable; it does not call `localhost` on a visitor's device. To enable account creation, cloud sync, or AI on Pages, first deploy the API and database separately over HTTPS. Then add a repository variable named `EXPO_PUBLIC_API_URL` with the API's HTTPS base URL; the Pages workflow passes it into the web export. Set the API's `CLIENT_ORIGINS` to the exact site origin (`https://aleksisong-ax.github.io`) and configure server-only `JWT_SECRET`, `MONGODB_URI`, and, if AI is wanted, `GEMINI_API_KEY`. Never put provider/database secrets into the client or GitHub Pages build. Without a hosted backend, the account button remains disabled. Do not expose the local MongoDB service.
