@@ -32,6 +32,7 @@ import {
 
 const sampleUnits = [
   {
+    id: 'learning-how-to-learn',
     title: 'Learning how to learn',
     tag: 'THE ESSENTIALS',
     group: 'Study skills',
@@ -45,6 +46,7 @@ const sampleUnits = [
       'Active recall and spaced repetition help make study sessions more effective. Test yourself, then revisit ideas over time.',
   },
   {
+    id: 'building-better-habits',
     title: 'Building better habits',
     tag: 'STUDY ROUTINE',
     group: 'Study skills',
@@ -58,6 +60,7 @@ const sampleUnits = [
       'Small, consistent study sessions can be easier to maintain than occasional long sessions.',
   },
   {
+    id: 'focus-productivity',
     title: 'Focus & productivity',
     tag: 'STAY ON TRACK',
     group: 'Wellbeing',
@@ -70,6 +73,7 @@ const sampleUnits = [
     summary: 'Choose a clear task, reduce distractions, and take breaks when needed.',
   },
   {
+    id: 'remembering-more',
     title: 'Remembering more',
     tag: 'MEMORY TOOLS',
     group: 'Wellbeing',
@@ -81,10 +85,33 @@ const sampleUnits = [
     answer: 0,
     summary: 'Reviewing ideas over time gives you repeated opportunities to recall them.',
   },
+  {
+    id: 'general-knowledge',
+    title: 'General Knowledge',
+    tag: 'GENERAL KNOWLEDGE',
+    group: 'General knowledge',
+    color: '#26717a',
+    accent: '#a4d9d8',
+    fact: 'Earth rotates once about every 24 hours and orbits the Sun once each year. The Moon is Earth’s natural satellite.',
+    question: 'Which celestial body is Earth’s natural satellite?',
+    options: ['The Moon', 'Mars', 'Venus'],
+    answer: 0,
+    summary:
+      'General knowledge connects useful facts from science, geography, history, and everyday life. Learn facts in context, check them against reliable sources, and connect new ideas to what you already know. For example, Earth rotates about every 24 hours, orbits the Sun each year, and has one natural satellite: the Moon.',
+  },
 ];
 
-const unitFilters = ['All', 'Study skills', 'Wellbeing', 'Mathematics'];
+const unitFilters = [
+  'All',
+  'Study skills',
+  'Wellbeing',
+  'General knowledge',
+  'Mathematics',
+];
 const MATERIALS_STORAGE_KEY = '@prepcrux/materials-v1';
+const RECENT_LEARNING_STORAGE_KEY = '@studyprep/recent-learning-v1';
+const DEFAULT_RECENT_UNIT_ID = 'general-knowledge';
+const RECENT_ACTIVITY_SCREENS = ['flashcard', 'quiz', 'reviewer', 'summary'];
 
 function parseHomeMaterials(raw) {
   if (!raw) return [];
@@ -102,6 +129,111 @@ function parseHomeMaterials(raw) {
   } catch {
     return [];
   }
+}
+
+function parseRecentLearning(raw) {
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== 'object') return null;
+    if (
+      ['unit', 'lecture', 'activity'].includes(saved.type) &&
+      typeof saved.unitId === 'string' &&
+      sampleUnits.some((unit) => unit.id === saved.unitId)
+    ) {
+      if (saved.type === 'unit' || saved.type === 'lecture') {
+        return { type: saved.type, unitId: saved.unitId };
+      }
+      if (RECENT_ACTIVITY_SCREENS.includes(saved.screen)) {
+        return { type: 'activity', unitId: saved.unitId, screen: saved.screen };
+      }
+    }
+    if (['math', 'vocabulary', 'daily'].includes(saved.type)) {
+      return { type: saved.type };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getRecentLearningCard(recentLearning) {
+  const unitId =
+    recentLearning?.type === 'unit' ||
+    recentLearning?.type === 'lecture' ||
+    recentLearning?.type === 'activity'
+      ? recentLearning.unitId
+      : null;
+  const unitIndex = sampleUnits.findIndex((unit) => unit.id === unitId);
+  if (unitIndex >= 0) {
+    const unit = sampleUnits[unitIndex];
+    const unitLabel = `Unit ${String(unitIndex + 1).padStart(2, '0')}`;
+    if (recentLearning.type === 'activity') {
+      const activityLabels = {
+        flashcard: 'Flashcard',
+        quiz: 'Quick quiz',
+        reviewer: 'Reviewer',
+        summary: 'Summary',
+      };
+      const activity = activityLabels[recentLearning.screen];
+      return {
+        eyebrow: 'CONTINUE LEARNING',
+        title: unit.title,
+        subtitle: `${unitLabel} · ${activity}`,
+        action: `Continue ${activity.toLowerCase()}`,
+      };
+    }
+    if (recentLearning.type === 'lecture') {
+      return {
+        eyebrow: 'CONTINUE LEARNING',
+        title: unit.title,
+        subtitle: `${unitLabel} · Lecture`,
+        action: 'Continue lecture',
+      };
+    }
+    return {
+      eyebrow: 'CONTINUE LEARNING',
+      title: unit.title,
+      subtitle: `${unitLabel} · ${unit.group}`,
+      action: 'Choose how to study',
+    };
+  }
+
+  if (recentLearning?.type === 'math') {
+    return {
+      eyebrow: 'RECENTLY OPENED',
+      title: 'Elementary Mathematics',
+      subtitle: 'Grades 1–6 · Mathematics lessons',
+      action: 'Continue mathematics',
+    };
+  }
+  if (recentLearning?.type === 'vocabulary') {
+    return {
+      eyebrow: 'RECENTLY OPENED',
+      title: 'Vocabulary',
+      subtitle: 'Dictionary activities',
+      action: 'Continue vocabulary',
+    };
+  }
+  if (recentLearning?.type === 'daily') {
+    return {
+      eyebrow: 'RECENTLY OPENED',
+      title: 'General Knowledge',
+      subtitle: 'Sample challenge · 5 questions',
+      action: 'Start challenge again',
+    };
+  }
+
+  const fallbackIndex = sampleUnits.findIndex(
+    (unit) => unit.id === DEFAULT_RECENT_UNIT_ID,
+  );
+  const fallback = sampleUnits[fallbackIndex];
+  return {
+    eyebrow: 'START LEARNING',
+    title: fallback.title,
+    subtitle: `Unit ${String(fallbackIndex + 1).padStart(2, '0')} · Starter lecture`,
+    action: 'Open lecture',
+  };
 }
 
 function getHomeMaterialType(material) {
@@ -343,6 +475,8 @@ export default function App() {
   const [unitFilter, setUnitFilter] = useState('All');
   const [homeMaterials, setHomeMaterials] = useState([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
+  const [recentLearning, setRecentLearning] = useState(null);
+  const recentLearningLoaded = useRef(false);
   const [unitIndex, setUnitIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -367,6 +501,7 @@ export default function App() {
     const matchesQuery = searchText.includes(libraryQuery.trim().toLowerCase());
     return matchesGroup && matchesQuery;
   });
+  const recentLearningCard = getRecentLearningCard(recentLearning);
 
   useEffect(() => {
     if (!['home', 'library', 'progress'].includes(screen)) return undefined;
@@ -389,6 +524,33 @@ export default function App() {
       active = false;
     };
   }, [screen]);
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(RECENT_LEARNING_STORAGE_KEY)
+      .then((raw) => {
+        if (active && !recentLearningLoaded.current) {
+          setRecentLearning(parseRecentLearning(raw));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) recentLearningLoaded.current = true;
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function rememberRecentLearning(record) {
+    if (!record) return;
+    recentLearningLoaded.current = true;
+    setRecentLearning(record);
+    AsyncStorage.setItem(
+      RECENT_LEARNING_STORAGE_KEY,
+      JSON.stringify(record),
+    ).catch(() => {});
+  }
 
   function openMaterials(returnScreen = screen) {
     const returnTab =
@@ -433,6 +595,9 @@ export default function App() {
     const returnScreen = screen === 'library' ? 'library' : 'home';
     setLearningReturnTo(returnScreen);
     setActiveTab(returnScreen === 'library' ? 'learn' : 'home');
+    if (screenName === 'math' || screenName === 'vocabulary') {
+      rememberRecentLearning({ type: screenName });
+    }
     setScreen(screenName);
   }
   function leaveLearningScreen() {
@@ -440,17 +605,79 @@ export default function App() {
     setScreen(learningReturnTo);
   }
   function openUnit(unitPosition) {
+    const unit = sampleUnits[unitPosition];
     setLearningReturnTo(screen === 'library' ? 'library' : 'home');
     setActiveTab(screen === 'library' ? 'learn' : 'home');
     setUnitIndex(unitPosition);
     setFlipped(false);
     setSelectedAnswer(null);
+    if (unit) rememberRecentLearning({ type: 'unit', unitId: unit.id });
     setScreen('unit');
   }
   function openActivity(screenName) {
     setFlipped(false);
     setSelectedAnswer(null);
+    if (RECENT_ACTIVITY_SCREENS.includes(screenName)) {
+      rememberRecentLearning({
+        type: 'activity',
+        unitId: selectedUnit.id,
+        screen: screenName,
+      });
+    }
     setScreen(screenName);
+  }
+  function openLecture(unitId) {
+    const position = sampleUnits.findIndex((unit) => unit.id === unitId);
+    if (position < 0) return;
+    const returnScreen = screen === 'library' ? 'library' : 'home';
+    setLearningReturnTo(returnScreen);
+    setActiveTab(returnScreen === 'library' ? 'learn' : 'home');
+    setUnitIndex(position);
+    setFlipped(false);
+    setSelectedAnswer(null);
+    rememberRecentLearning({ type: 'lecture', unitId });
+    setScreen('summary');
+  }
+  function openDailyChallenge() {
+    rememberRecentLearning({ type: 'daily' });
+    setScreen('daily');
+  }
+  function resumeRecentLearning() {
+    if (recentLearning?.type === 'lecture') {
+      openLecture(recentLearning.unitId);
+      return;
+    }
+    if (recentLearning?.type === 'unit') {
+      const position = sampleUnits.findIndex(
+        (unit) => unit.id === recentLearning.unitId,
+      );
+      const fallbackPosition = sampleUnits.findIndex(
+        (unit) => unit.id === DEFAULT_RECENT_UNIT_ID,
+      );
+      openUnit(position >= 0 ? position : fallbackPosition);
+      return;
+    }
+    if (recentLearning?.type === 'activity') {
+      const position = sampleUnits.findIndex((unit) => unit.id === recentLearning.unitId);
+      if (position >= 0) {
+        setLearningReturnTo('home');
+        setActiveTab('home');
+        setUnitIndex(position);
+        setFlipped(false);
+        setSelectedAnswer(null);
+        setScreen(recentLearning.screen);
+        return;
+      }
+    }
+    if (recentLearning?.type === 'math' || recentLearning?.type === 'vocabulary') {
+      openLearningScreen(recentLearning.type);
+      return;
+    }
+    if (recentLearning?.type === 'daily') {
+      openDailyChallenge();
+      return;
+    }
+    openLecture(DEFAULT_RECENT_UNIT_ID);
   }
   return (
     <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.safeWelcome]}>
@@ -478,8 +705,12 @@ export default function App() {
             />
           ) : screen === 'home' ? (
             <HomeDashboard
-              onContinue={() => openUnit(0)}
-              onDaily={() => setScreen('daily')}
+              onContinue={resumeRecentLearning}
+              continueEyebrow={recentLearningCard.eyebrow}
+              continueTitle={recentLearningCard.title}
+              continueSubtitle={recentLearningCard.subtitle}
+              continueAction={recentLearningCard.action}
+              onDaily={openDailyChallenge}
               onVocabulary={() => openLearningScreen('vocabulary')}
               onMath={() => openLearningScreen('math')}
               onLearn={() => navigateTab('learn')}

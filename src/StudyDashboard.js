@@ -316,6 +316,10 @@ function AnimatedTabIcon({ selected, style, children }) {
 
 export function HomeDashboard({
   onContinue,
+  continueEyebrow = 'START LEARNING',
+  continueTitle = 'General Knowledge',
+  continueSubtitle = 'Unit 05 · Starter lecture',
+  continueAction = 'Open lecture',
   onDaily,
   onVocabulary,
   onMath,
@@ -481,17 +485,17 @@ export function HomeDashboard({
           <MotionView delay={55}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Start Learning how to learn"
+              accessibilityLabel={`${continueAction}: ${continueTitle}`}
               onPress={onContinue}
               style={({ pressed, hovered, focused }) =>
                 PressableStyle({ pressed, hovered, focused }, styles.continueCard)
               }
             >
-              <Text style={styles.continueLabel}>START LEARNING</Text>
-              <Text style={styles.continueTitle}>Learning how to learn</Text>
-              <Text style={styles.continueSubtitle}>Unit 01 · Flashcard, quiz, or reviewer</Text>
+              <Text style={styles.continueLabel}>{continueEyebrow}</Text>
+              <Text style={styles.continueTitle}>{continueTitle}</Text>
+              <Text style={styles.continueSubtitle}>{continueSubtitle}</Text>
               <View style={styles.continueFooter}>
-                <Text style={styles.continueAction}>Choose how to study</Text>
+                <Text style={styles.continueAction}>{continueAction}</Text>
                 <View style={styles.continueArrow}><AppIcon name="arrow-right" size={16} color="#fff" /></View>
               </View>
               <View style={styles.continueOrbit} pointerEvents="none" />
