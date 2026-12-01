@@ -20,11 +20,14 @@ import Info from 'lucide-react-native/icons/info';
 import Layers from 'lucide-react-native/icons/layers';
 import Lightbulb from 'lucide-react-native/icons/lightbulb';
 import ListChecks from 'lucide-react-native/icons/list-checks';
+import Moon from 'lucide-react-native/icons/moon';
 import Plus from 'lucide-react-native/icons/plus';
 import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import Ruler from 'lucide-react-native/icons/ruler';
 import Search from 'lucide-react-native/icons/search';
 import ScanLine from 'lucide-react-native/icons/scan-line';
+import Shield from 'lucide-react-native/icons/shield';
+import Sun from 'lucide-react-native/icons/sun';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Upload from 'lucide-react-native/icons/upload';
 import UserRound from 'lucide-react-native/icons/user-round';
@@ -52,11 +55,14 @@ const iconByName = {
   layers: Layers,
   lightbulb: Lightbulb,
   'list-checks': ListChecks,
+  moon: Moon,
   plus: Plus,
   'rotate-ccw': RotateCcw,
   ruler: Ruler,
   search: Search,
   'scan-line': ScanLine,
+  shield: Shield,
+  sun: Sun,
   'trash-2': Trash2,
   upload: Upload,
   'user-round': UserRound,

@@ -479,13 +479,11 @@ export function HomeDashboard({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[
-                styles.themeButtonIcon,
-                isDark && darkStyles.themeButtonIcon,
-                isDoomsday && doomsdayStyles.themeButtonIcon,
-              ]}>
-                {isDoomsday ? 'D' : isDark ? '☼' : '◐'}
-              </Text>
+              <AppIcon
+                name={isDoomsday ? 'shield' : isDark ? 'sun' : 'moon'}
+                size={18}
+                color={isDoomsday ? '#b6e2a7' : isDark ? '#a98cf4' : '#5d38c7'}
+              />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -683,7 +681,11 @@ function TopicButton({ icon, kind, title, subtitle, onPress, isDark, isDoomsday 
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <AppIcon name={icon} size={20} color={topicIconColors[kind]} />
+        <AppIcon
+          name={icon}
+          size={20}
+          color={isDoomsday ? '#a8d69a' : topicIconColors[kind]}
+        />
       </View>
       <Text style={[styles.topicTitle, isDark && darkStyles.primaryText]}>{title}</Text>
       <Text style={[styles.topicSubtitle, isDark && darkStyles.mutedText]}>{subtitle}</Text>
