@@ -307,7 +307,7 @@ function Home({
       <div className="home-section-title compact"><h3>Explore by topic</h3><span>See all</span></div>
       <div className="topic-row">
         <button onClick={onMath}><span className="topic-symbol math">π</span><strong>Math</strong><small>8 lessons</small></button>
-        <button onClick={onVocabulary}><span className="topic-symbol words">Aa</span><strong>Words</strong><small>Daily quiz</small></button>
+        <button onClick={onVocabulary}><span className="topic-symbol words"><Icon name="book" size={17} /></span><strong>Words</strong><small>Daily quiz</small></button>
         <button onClick={onDaily}><span className="topic-symbol world">◎</span><strong>General</strong><small>New daily</small></button>
       </div>
     </div>
@@ -333,7 +333,7 @@ function Welcome({ onStart, onLogin }: { onStart: () => void; onLogin: () => voi
           <div className="sheet-lines"><i /><i /><i /></div>
           <div className="sheet-progress"><b /><b /><b /></div>
         </div>
-        <div className="floating-card floating-card-left"><span>Aa</span><i /></div>
+        <div className="floating-card floating-card-left"><Icon name="book" size={21} /><i /></div>
         <div className="floating-card floating-card-right"><Icon name="quiz" size={23} /><i /></div>
       </div>
       <div className="welcome-copy">
@@ -856,7 +856,9 @@ function Vocabulary({ onBack }: { onBack: () => void }) {
           <span className="eyebrow">Words worth knowing</span><h3>Explore language</h3>
           <p className="lead">Build a richer vocabulary, one curious word at a time.</p>
           <button className="word-feature" onClick={() => setMode('daily')}>
-            <small>Word of the day</small><strong>{daily[0]}</strong><span>Discover today&apos;s word <Icon name="arrow" /></span>
+            <span className="word-feature-icon"><Icon name="book" size={23} /></span>
+            <span className="word-feature-copy"><small>Word of the day</small><strong>{daily[0]}</strong></span>
+            <span className="word-feature-action">Discover today&apos;s word <Icon name="arrow" size={17} /></span>
           </button>
           <button className="quiz-banner" onClick={() => setMode('quiz')}>
             <span className="feature-icon rose"><Icon name="quiz" /></span>
