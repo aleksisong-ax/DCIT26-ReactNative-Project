@@ -15,8 +15,18 @@ const HOVER_MOTION_CSS = `
       transform: translateY(-2px) scale(1.012);
     }
 
+    [role="button"]:active:not([aria-disabled="true"]) {
+      transform: translateY(0) scale(0.985);
+      transition-duration: 100ms;
+    }
+
     [role="tab"]:hover:not([aria-disabled="true"]) {
       transform: translateY(-1px);
+    }
+
+    [role="tab"]:active:not([aria-disabled="true"]) {
+      transform: translateY(0);
+      transition-duration: 100ms;
     }
 
     [role="checkbox"],
