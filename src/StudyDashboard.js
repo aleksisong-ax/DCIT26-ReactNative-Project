@@ -119,29 +119,6 @@ export function HomeDashboard({
 
       <View style={[styles.homeColumns, layout.splitLayout && styles.homeColumnsWide]}>
         <View style={[styles.homeColumn, layout.splitLayout && styles.homePrimary]}>
-          <View style={styles.dailyGoal}>
-            <View style={styles.goalRing}>
-              <Text style={styles.goalNumber}>10</Text>
-              <Text style={styles.goalUnit}>MIN</Text>
-            </View>
-            <View style={styles.goalCopy}>
-              <Text style={styles.goalLabel}>A little learning goes a long way</Text>
-              <Text style={styles.goalTitle}>Try a 10-minute study session.</Text>
-              <Text style={styles.goalDescription}>That’s a suggested focus, not tracked progress.</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose a topic to study"
-              onPress={onLearn}
-              style={({ pressed, hovered, focused }) =>
-                PressableStyle({ pressed, hovered, focused }, styles.goalAction)
-              }
-            >
-              <Text style={styles.goalActionText}>Go</Text>
-              <Text style={styles.goalActionArrow}>↗</Text>
-            </Pressable>
-          </View>
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Start Learning how to learn"
@@ -559,39 +536,6 @@ const styles = StyleSheet.create({
   homeColumn: { minWidth: 0 },
   homePrimary: { flex: 1.2 },
   homeSecondary: { flex: 0.9, paddingTop: 2 },
-  dailyGoal: {
-    minHeight: 82,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    marginBottom: 13,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    borderWidth: 1,
-    borderColor: '#eae4ef',
-    borderRadius: 16,
-    backgroundColor: '#fbfafc',
-  },
-  goalRing: {
-    width: 47,
-    height: 47,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: '#e9e3f3',
-    borderTopColor: '#6543c8',
-    borderRadius: 24,
-    transform: [{ rotate: '12deg' }],
-  },
-  goalNumber: { color: '#5b39bf', fontSize: 13, lineHeight: 15, fontWeight: '800', transform: [{ rotate: '-12deg' }] },
-  goalUnit: { color: '#93879c', fontSize: 6, lineHeight: 8, fontWeight: '800', transform: [{ rotate: '-12deg' }] },
-  goalCopy: { flex: 1, minWidth: 0 },
-  goalLabel: { color: '#80748b', fontSize: 8, lineHeight: 12 },
-  goalTitle: { color: '#34283f', fontSize: 11, lineHeight: 15, fontWeight: '800', marginTop: 2 },
-  goalDescription: { color: '#958a9d', fontSize: 7, lineHeight: 10, marginTop: 2 },
-  goalAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, borderRadius: 10, backgroundColor: '#eee9f8' },
-  goalActionText: { color: '#5e3bc0', fontSize: 8, fontWeight: '800' },
-  goalActionArrow: { color: '#5e3bc0', fontSize: 12 },
   continueCard: {
     position: 'relative',
     minHeight: 144,
