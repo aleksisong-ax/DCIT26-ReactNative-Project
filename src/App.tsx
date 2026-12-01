@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 type Screen =
   | 'welcome'
+  | 'home'
   | 'library'
   | 'unit'
   | 'flashcard'
@@ -11,6 +12,11 @@ type Screen =
   | 'materials'
   | 'vocabulary'
   | 'math'
+  | 'daily'
+  | 'progress'
+  | 'profile'
+  | 'login'
+  | 'signup'
 
 type Material = {
   id: string
@@ -81,7 +87,7 @@ function Icon({
   name,
   size = 20,
 }: {
-  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note'
+  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart'
   size?: number
 }) {
   const paths = {
@@ -93,6 +99,8 @@ function Icon({
     spark: <><path d="m12 2 1.5 5.2L18 10l-4.5 2.8L12 18l-1.5-5.2L6 10l4.5-2.8L12 2Z" /><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
     note: <><path d="M6 3h9l3 3v15H6z" /><path d="M9 11h6M9 15h6M15 3v4h4" /></>,
+    home: <><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10M9 20v-6h6v6" /></>,
+    chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -133,6 +141,7 @@ function App() {
     }
   })
   const unit = units[unitIndex]
+  const showBottomNav = (['home', 'library', 'materials', 'progress'] as Screen[]).includes(screen)
 
   useEffect(() => {
     localStorage.setItem('studyprep-materials', JSON.stringify(materials))
@@ -159,7 +168,16 @@ function App() {
     <main className="shell">
       <section className="app-frame" aria-live="polite">
         <div className="screen" key={screen}>
-          {screen === 'welcome' && <Welcome onStart={() => setScreen('library')} />}
+          {screen === 'welcome' && <Welcome onStart={() => setScreen('home')} />}
+          {screen === 'home' && (
+            <Home
+              onContinue={() => openUnit(0)}
+              onDaily={() => setScreen('daily')}
+              onVocabulary={() => setScreen('vocabulary')}
+              onMath={() => setScreen('math')}
+              onProfile={() => setScreen('profile')}
+            />
+          )}
           {screen === 'library' && (
             <Library
               onOpen={openUnit}
@@ -177,6 +195,15 @@ function App() {
           )}
           {screen === 'vocabulary' && <Vocabulary onBack={() => setScreen('library')} />}
           {screen === 'math' && <ElementaryMath onBack={() => setScreen('library')} />}
+          {screen === 'daily' && <DailyChallenge onBack={() => setScreen('home')} />}
+          {screen === 'progress' && <Progress />}
+          {(['profile', 'login', 'signup'] as Screen[]).includes(screen) && (
+            <AccountScreen
+              screen={screen}
+              onBack={() => setScreen(screen === 'profile' ? 'home' : 'profile')}
+              onNavigate={setScreen}
+            />
+          )}
           {(['unit', 'flashcard', 'quiz', 'reviewer', 'summary'] as Screen[]).includes(screen) && (
             <UnitExperience
               screen={screen}
@@ -191,9 +218,91 @@ function App() {
             />
           )}
         </div>
+        {showBottomNav && <BottomNav active={screen} onNavigate={setScreen} />}
       </section>
       <p className="preview-note">Interactive browser preview · Your materials save on this device</p>
     </main>
+  )
+}
+
+function BottomNav({ active, onNavigate }: { active: Screen; onNavigate: (screen: Screen) => void }) {
+  const items = [
+    ['home', 'home', 'Home'],
+    ['library', 'book', 'Learn'],
+    ['materials', 'plus', 'Create'],
+    ['progress', 'chart', 'Progress'],
+  ] as const
+  return (
+    <nav className="bottom-nav" aria-label="Main navigation">
+      {items.map(([screen, icon, label]) => (
+        <button key={screen} className={active === screen ? 'active' : ''} onClick={() => onNavigate(screen)}>
+          <span><Icon name={icon} size={19} /></span>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function Home({
+  onContinue,
+  onDaily,
+  onVocabulary,
+  onMath,
+  onProfile,
+}: {
+  onContinue: () => void
+  onDaily: () => void
+  onVocabulary: () => void
+  onMath: () => void
+  onProfile: () => void
+}) {
+  const [revealed, setRevealed] = useState(false)
+  const today = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())
+  return (
+    <div className="page home-page">
+      <header className="home-header">
+        <div><span className="eyebrow">{today}</span><h2>Good morning.</h2></div>
+        <button className="profile-button" aria-label="Open profile and settings" onClick={onProfile}><span>AS</span><i /></button>
+      </header>
+      <section className="daily-goal">
+        <div className="goal-ring"><span>6</span><small>/ 10</small></div>
+        <div><small>Today&apos;s learning goal</small><strong>Four minutes to go</strong><p>One quick challenge will get you there.</p></div>
+        <button onClick={onDaily}>Go <Icon name="arrow" size={16} /></button>
+      </section>
+      <button className="continue-card" onClick={onContinue}>
+        <span className="continue-label">Continue learning</span>
+        <strong>Learning how to learn</strong>
+        <small>Unit 01 · Flashcard next</small>
+        <div className="continue-progress"><i /><span>35%</span></div>
+        <span className="continue-arrow"><Icon name="arrow" /></span>
+      </button>
+      <div className="home-section-title"><h3>Today&apos;s discovery</h3><span className="daily-badge">Science</span></div>
+      <article className={`daily-card ${revealed ? 'revealed' : ''}`}>
+        <div className="daily-art" aria-hidden="true"><span /><i /><b>λ</b></div>
+        <div className="daily-copy">
+          <small>Daily knowledge · 2 min</small>
+          <h3>Why does the sky appear blue?</h3>
+          {revealed ? (
+            <p>Blue light has shorter wavelengths and scatters more strongly through Earth&apos;s atmosphere than red light.</p>
+          ) : (
+            <p>There&apos;s more to the color above us than meets the eye.</p>
+          )}
+          <button onClick={() => setRevealed(!revealed)}>{revealed ? 'Hide answer' : 'Reveal the answer'} <Icon name="arrow" size={17} /></button>
+        </div>
+      </article>
+      <button className="challenge-card" onClick={onDaily}>
+        <span className="challenge-icon"><Icon name="quiz" size={25} /></span>
+        <span><small>Daily challenge</small><strong>Five questions. Two minutes.</strong><em>Science · History · Geography</em></span>
+        <span className="challenge-action">Start <Icon name="arrow" size={17} /></span>
+      </button>
+      <div className="home-section-title compact"><h3>Explore by topic</h3><span>See all</span></div>
+      <div className="topic-row">
+        <button onClick={onMath}><span className="topic-symbol math">π</span><strong>Math</strong><small>8 lessons</small></button>
+        <button onClick={onVocabulary}><span className="topic-symbol words">Aa</span><strong>Words</strong><small>Daily quiz</small></button>
+        <button onClick={onDaily}><span className="topic-symbol world">◎</span><strong>General</strong><small>New daily</small></button>
+      </div>
+    </div>
   )
 }
 
@@ -232,14 +341,32 @@ function Library({
   onVocabulary: () => void
   savedCount: number
 }) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('All')
+  const lessons = [
+    ...units.map((item, index) => ({ ...item, index, group: index < 2 ? 'Study skills' : 'Wellbeing' })),
+    { title: 'Elementary Mathematics', tag: 'Grades 1–6', color: '#3e527d', accent: '#afbedf', index: 4, group: 'Mathematics' },
+  ]
+  const visibleLessons = lessons.filter((item) => {
+    const matchesFilter = filter === 'All' || item.group === filter
+    const matchesQuery = `${item.title} ${item.tag} ${item.group}`.toLowerCase().includes(query.toLowerCase())
+    return matchesFilter && matchesQuery
+  })
   return (
     <div className="page library">
-      <header className="library-header"><Brand /><span className="status-pill">Ready to learn</span></header>
+      <header className="library-header"><div><span className="eyebrow">Your learning library</span><h2>Learn</h2></div><Brand /></header>
       <div className="title-row">
-        <div><span className="eyebrow">Your learning space</span><h2>Study materials</h2></div>
-        <div className="progress-ring"><span>4</span><small>units</small></div>
+        <div><h3>Find your next topic</h3><p className="lead">Search lessons, skills, and practice units.</p></div>
+        <div className="progress-ring"><span>5</span><small>units</small></div>
       </div>
-      <p className="lead">Pick up where you left off, or create something new.</p>
+      <label className="learn-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8"/><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your library" />
+        {query && <button onClick={() => setQuery('')} aria-label="Clear search">×</button>}
+      </label>
+      <div className="filter-row">
+        {['All', 'Study skills', 'Wellbeing', 'Mathematics'].map((item) => <button key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>{item}</button>)}
+      </div>
       <div className="action-grid">
         <button className="feature-action" onClick={onMaterials}>
           <span className="feature-icon violet"><Icon name="plus" /></span>
@@ -252,29 +379,26 @@ function Library({
           <Icon name="arrow" />
         </button>
       </div>
-      <div className="section-heading"><h3>Explore your units</h3><span>5 learning units</span></div>
+      <button className="featured-path" onClick={() => onOpen(4)}>
+        <span><small>Featured learning path</small><strong>Build your math confidence</strong><em>Grades 1–6 · 8 lessons · Guided practice</em></span>
+        <span className="featured-path-art">π</span>
+        <span className="featured-path-arrow"><Icon name="arrow" /></span>
+      </button>
+      <div className="section-heading"><h3>{filter === 'All' ? 'Explore your units' : filter}</h3><span>{visibleLessons.length} {visibleLessons.length === 1 ? 'result' : 'results'}</span></div>
       <div className="unit-list">
-        {units.map((item, index) => (
+        {visibleLessons.map((item) => (
           <button
             className="unit-card"
             style={{ '--card': item.color, '--accent': item.accent } as React.CSSProperties}
             key={item.title}
-            onClick={() => onOpen(index)}
+            onClick={() => onOpen(item.index)}
           >
-            <span className="unit-number">0{index + 1}</span>
+            <span className="unit-number">0{item.index + 1}</span>
             <span className="unit-copy"><small>{item.tag}</small><strong>{item.title}</strong></span>
             <span className="round-arrow"><Icon name="arrow" /></span>
           </button>
         ))}
-        <button
-          className="unit-card"
-          style={{ '--card': '#3e527d', '--accent': '#afbedf' } as React.CSSProperties}
-          onClick={() => onOpen(4)}
-        >
-          <span className="unit-number">05</span>
-          <span className="unit-copy"><small>Grades 1–6</small><strong>Elementary Mathematics</strong></span>
-          <span className="round-arrow"><Icon name="arrow" /></span>
-        </button>
+        {visibleLessons.length === 0 && <div className="no-results"><Icon name="book" size={28} /><strong>No lessons found</strong><p>Try another search or category.</p></div>}
       </div>
     </div>
   )
@@ -507,6 +631,195 @@ function ElementaryMath({ onBack }: { onBack: () => void }) {
           <div className="options">{['20', '14', '24'].map((option, index) => <button key={option} className={answer === index ? 'selected' : ''} onClick={() => setAnswer(index)}><span>{String.fromCharCode(65 + index)}</span>{option}</button>)}</div>
           {answer !== null && <div className={`feedback ${answer === 1 ? 'correct' : ''}`}><Icon name={answer === 1 ? 'spark' : 'quiz'} /><span><strong>{answer === 1 ? 'Correct.' : 'Try once more.'}</strong><small>Multiply first, then add.</small></span></div>}
         </>}
+      </div>
+    </div>
+  )
+}
+
+const dailyQuestions = [
+  {
+    category: 'Science',
+    question: 'Which gas makes up most of Earth’s atmosphere?',
+    options: ['Oxygen', 'Nitrogen', 'Carbon dioxide'],
+    answer: 1,
+    note: 'Nitrogen makes up about 78% of Earth’s atmosphere.',
+  },
+  {
+    category: 'Geography',
+    question: 'What is the largest ocean on Earth?',
+    options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean'],
+    answer: 2,
+    note: 'The Pacific Ocean covers more area than all land on Earth combined.',
+  },
+  {
+    category: 'History',
+    question: 'Which ancient civilization built Machu Picchu?',
+    options: ['The Inca', 'The Maya', 'The Roman Empire'],
+    answer: 0,
+    note: 'The Inca built Machu Picchu in the Andes Mountains in the 15th century.',
+  },
+  {
+    category: 'Technology',
+    question: 'What does CPU stand for?',
+    options: ['Central Processing Unit', 'Computer Personal Utility', 'Core Program User'],
+    answer: 0,
+    note: 'The central processing unit executes instructions and processes data.',
+  },
+  {
+    category: 'Language',
+    question: 'Which word is closest in meaning to “concise”?',
+    options: ['Detailed', 'Brief', 'Uncertain'],
+    answer: 1,
+    note: 'Concise writing gives information clearly using few words.',
+  },
+]
+
+function DailyChallenge({ onBack }: { onBack: () => void }) {
+  const [index, setIndex] = useState(0)
+  const [choice, setChoice] = useState<number | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const item = dailyQuestions[index]
+  const next = () => {
+    if (choice === null) return
+    const nextScore = score + (choice === item.answer ? 1 : 0)
+    setScore(nextScore)
+    if (index === dailyQuestions.length - 1) setFinished(true)
+    else { setIndex(index + 1); setChoice(null) }
+  }
+  const restart = () => { setIndex(0); setChoice(null); setScore(0); setFinished(false) }
+  return (
+    <div className="sub-page daily-challenge-page">
+      <SubHeader title="Daily challenge" subtitle="Five questions · About two minutes" onBack={onBack} />
+      <div className="sub-content">
+        {!finished ? <>
+          <div className="quiz-progress"><div><i style={{ width: `${((index + 1) / dailyQuestions.length) * 100}%` }} /></div><span>{index + 1} / {dailyQuestions.length}</span></div>
+          <span className="eyebrow">{item.category}</span>
+          <h3>{item.question}</h3>
+          <div className="options daily-options">
+            {item.options.map((option, optionIndex) => (
+              <button key={option} className={choice === optionIndex ? 'selected' : ''} onClick={() => setChoice(optionIndex)}>
+                <span>{String.fromCharCode(65 + optionIndex)}</span>{option}
+              </button>
+            ))}
+          </div>
+          {choice !== null && <div className={`answer-note ${choice === item.answer ? 'correct' : ''}`}>
+            <strong>{choice === item.answer ? 'Correct' : `Answer: ${item.options[item.answer]}`}</strong>
+            <p>{item.note}</p>
+          </div>}
+          <button className="primary-button daily-next" disabled={choice === null} onClick={next}>
+            {index === dailyQuestions.length - 1 ? 'See my result' : 'Next question'} <Icon name="arrow" />
+          </button>
+        </> : <div className="result-view">
+          <span className="result-ring"><strong>{score}</strong><small>out of 5</small></span>
+          <span className="eyebrow">Challenge complete</span>
+          <h3>{score >= 4 ? 'Brilliant work.' : score >= 2 ? 'Nice progress.' : 'Keep discovering.'}</h3>
+          <p>Come back tomorrow for five new questions and another chance to grow your streak.</p>
+          <button className="primary-button" onClick={onBack}>Back to home <Icon name="arrow" /></button>
+          <button className="text-button" onClick={restart}>Try this challenge again</button>
+        </div>}
+      </div>
+    </div>
+  )
+}
+
+function Progress() {
+  const week = [55, 82, 38, 100, 68, 0, 0]
+  return (
+    <div className="page progress-page">
+      <header className="progress-header"><div><span className="eyebrow">Your learning journey</span><h2>Progress</h2></div><Brand /></header>
+      <section className="streak-card">
+        <div><small>Current streak</small><strong>5 days</strong><p>Your longest yet. One more session keeps it going.</p></div>
+        <span className="streak-flame">5</span>
+      </section>
+      <div className="home-section-title compact"><h3>This week</h3><span>8 activities</span></div>
+      <section className="week-chart">
+        {week.map((height, index) => <div key={index}><span><i style={{ height: `${Math.max(height, 5)}%` }} /></span><small>{['M','T','W','T','F','S','S'][index]}</small></div>)}
+      </section>
+      <div className="stats-grid">
+        <article><span className="activity-icon tone-0"><Icon name="quiz" /></span><strong>12</strong><small>Quizzes finished</small></article>
+        <article><span className="activity-icon tone-2"><Icon name="cards" /></span><strong>38</strong><small>Cards reviewed</small></article>
+      </div>
+      <div className="home-section-title compact"><h3>Recent achievements</h3><span>View all</span></div>
+      <article className="achievement"><span><Icon name="spark" /></span><div><strong>Curious mind</strong><small>Completed three daily challenges</small></div><em>New</em></article>
+    </div>
+  )
+}
+
+function AccountScreen({
+  screen,
+  onBack,
+  onNavigate,
+}: {
+  screen: Screen
+  onBack: () => void
+  onNavigate: (screen: Screen) => void
+}) {
+  const [reminders, setReminders] = useState(true)
+  const [weeklySummary, setWeeklySummary] = useState(true)
+  const [notice, setNotice] = useState('')
+  const isForm = screen === 'login' || screen === 'signup'
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    setNotice('This preview is ready to connect to the StudyPrep cloud account API.')
+  }
+  return (
+    <div className="sub-page account-page">
+      <SubHeader
+        title={screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create account' : 'Profile & settings'}
+        subtitle={isForm ? 'Your learning, synced across devices.' : 'Manage your StudyPrep experience.'}
+        onBack={onBack}
+      />
+      <div className="sub-content">
+        {screen === 'profile' ? <>
+          <section className="account-guest">
+            <span className="guest-avatar">AS</span>
+            <div><small>Local profile</small><h3>Alex Student</h3><p>Your learning progress is currently saved on this device.</p></div>
+          </section>
+          <section className="cloud-invite">
+            <span className="feature-icon violet"><Icon name="spark" /></span>
+            <div><strong>Keep your progress safe</strong><p>Sign in to sync materials, activity, and settings across your devices.</p></div>
+            <div className="account-actions">
+              <button className="primary-button" onClick={() => onNavigate('login')}>Log in</button>
+              <button className="outline-button" onClick={() => onNavigate('signup')}>Create account</button>
+            </div>
+          </section>
+          <div className="settings-heading"><h3>Preferences</h3></div>
+          <div className="settings-list">
+            <button onClick={() => setReminders(!reminders)}>
+              <span><strong>Study reminders</strong><small>Daily reminder at 7:00 PM</small></span>
+              <i className={reminders ? 'on' : ''}><b /></i>
+            </button>
+            <button onClick={() => setWeeklySummary(!weeklySummary)}>
+              <span><strong>Weekly progress summary</strong><small>See your learning every Sunday</small></span>
+              <i className={weeklySummary ? 'on' : ''}><b /></i>
+            </button>
+            <button className="settings-link"><span><strong>Daily goal</strong><small>10 minutes per day</small></span><Icon name="arrow" /></button>
+            <button className="settings-link"><span><strong>Learning interests</strong><small>Science, mathematics, language</small></span><Icon name="arrow" /></button>
+          </div>
+          <div className="settings-heading"><h3>App</h3></div>
+          <div className="settings-list compact-settings">
+            <button className="settings-link"><span><strong>Privacy & data</strong></span><Icon name="arrow" /></button>
+            <button className="settings-link"><span><strong>Help & feedback</strong></span><Icon name="arrow" /></button>
+            <button className="settings-link"><span><strong>About StudyPrep</strong><small>Version 1.0</small></span><Icon name="arrow" /></button>
+          </div>
+        </> : <form className="auth-form" onSubmit={submit}>
+          <span className="auth-logo"><img src="/studyprep-icon.png" alt="" /></span>
+          <span className="eyebrow">{screen === 'login' ? 'Continue learning' : 'Start your learning journey'}</span>
+          <h3>{screen === 'login' ? 'Log in to StudyPrep' : 'Your account, your progress.'}</h3>
+          <p>{screen === 'login' ? 'Access your saved materials and continue on any device.' : 'Create a free account to save progress and sync study materials.'}</p>
+          {screen === 'signup' && <label>Display name<input required placeholder="How should we address you?" autoComplete="name" /></label>}
+          <label>Email address<input required type="email" placeholder="you@example.com" autoComplete="email" /></label>
+          <label>Password<input required type="password" placeholder="At least 8 characters" autoComplete={screen === 'login' ? 'current-password' : 'new-password'} minLength={8} /></label>
+          {screen === 'signup' && <label className="consent-row"><input required type="checkbox" /><span>I agree to the Terms of Use and Privacy Policy.</span></label>}
+          {screen === 'login' && <button type="button" className="forgot-button">Forgot password?</button>}
+          <button className="primary-button" type="submit">{screen === 'login' ? 'Log in' : 'Create my account'} <Icon name="arrow" /></button>
+          {notice && <div className="prototype-notice"><Icon name="note" /><span>{notice}</span></div>}
+          <div className="auth-switch">
+            <span>{screen === 'login' ? 'New to StudyPrep?' : 'Already have an account?'}</span>
+            <button type="button" onClick={() => { setNotice(''); onNavigate(screen === 'login' ? 'signup' : 'login') }}>{screen === 'login' ? 'Create an account' : 'Log in'}</button>
+          </div>
+        </form>}
       </div>
     </div>
   )
