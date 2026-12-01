@@ -355,7 +355,13 @@ function getHeaderTitle(page, materialKind, noteType, selectedMaterial) {
   return "New quiz";
 }
 
-export default function MyMaterials({ onExit, onPageChange, bottomNavVisible = false }) {
+export default function MyMaterials({
+  onExit,
+  onPageChange,
+  bottomNavVisible = false,
+  isDark = false,
+  onToggleTheme,
+}) {
   const layout = useResponsiveLayout();
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1597,6 +1603,33 @@ export default function MyMaterials({ onExit, onPageChange, bottomNavVisible = f
           )}
           {page === "account" && (
             <>
+              <View style={[styles.themePreference, isDark && styles.themePreferenceDark]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.themePreferenceTitle, isDark && styles.themeTextDark]}>
+                    Dark mode
+                  </Text>
+                  <Text style={[styles.themePreferenceBody, isDark && styles.themeMutedDark]}>
+                    Use a deeper, low-glare palette throughout StudyPrep.
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isDark }}
+                  accessibilityLabel="Dark mode"
+                  onPress={onToggleTheme}
+                  style={[
+                    styles.themeSwitch,
+                    isDark && styles.themeSwitchOn,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.themeSwitchThumb,
+                      isDark && styles.themeSwitchThumbOn,
+                    ]}
+                  />
+                </Pressable>
+              </View>
               {session ? (
                 <>
                   <Text style={styles.heading}>Account connected</Text>
@@ -2771,6 +2804,50 @@ const styles = StyleSheet.create({
   accountModeSelected: { backgroundColor: "#5921db", borderColor: "#5921db" },
   accountModeText: { fontSize: 13, fontWeight: "700", color: "#513b6b" },
   accountModeTextSelected: { color: "#fff" },
+  themePreference: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 22,
+    padding: 17,
+    borderWidth: 1,
+    borderColor: "#e7dff1",
+    borderRadius: 16,
+    backgroundColor: "#faf9fc",
+  },
+  themePreferenceDark: {
+    borderColor: "#403649",
+    backgroundColor: "#231e2a",
+  },
+  themePreferenceTitle: {
+    color: "#291a40",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  themePreferenceBody: {
+    color: "#786a85",
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 4,
+  },
+  themeTextDark: { color: "#f4eff8" },
+  themeMutedDark: { color: "#aaa0b4" },
+  themeSwitch: {
+    width: 48,
+    height: 28,
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderRadius: 14,
+    backgroundColor: "#d8d0df",
+  },
+  themeSwitchOn: { backgroundColor: "#7455da" },
+  themeSwitchThumb: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#fff",
+  },
+  themeSwitchThumbOn: { alignSelf: "flex-end" },
   checkboxRow: {
     flexDirection: "row",
     alignItems: "flex-start",

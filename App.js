@@ -27,6 +27,7 @@ import {
   StatusBar,
   Animated,
   Easing,
+  useColorScheme,
 } from 'react-native';
 
 const sampleUnits = [
@@ -84,6 +85,7 @@ const sampleUnits = [
 
 const unitFilters = ['All', 'Study skills', 'Wellbeing', 'Mathematics'];
 const MATERIALS_STORAGE_KEY = '@prepcrux/materials-v1';
+const THEME_STORAGE_KEY = '@studyprep/theme-v1';
 
 function parseHomeMaterials(raw) {
   if (!raw) return [];
@@ -318,6 +320,8 @@ function WelcomeHero({ wide = false }) {
 
 export default function App() {
   const layout = useResponsiveLayout();
+  const systemColorScheme = useColorScheme();
+  const [themePreference, setThemePreference] = useState('system');
   const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('home');
   const [materialsPage, setMaterialsPage] = useState('list');
@@ -331,6 +335,9 @@ export default function App() {
   const [flipped, setFlipped] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const selectedUnit = sampleUnits[unitIndex];
+  const isDark =
+    themePreference === 'dark' ||
+    (themePreference === 'system' && systemColorScheme === 'dark');
   const allLibraryUnits = [
     ...sampleUnits.map((sampleUnit, position) => ({
       ...sampleUnit,
@@ -353,6 +360,20 @@ export default function App() {
   });
 
   useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((savedTheme) => {
+        if (active && ['light', 'dark'].includes(savedTheme)) {
+          setThemePreference(savedTheme);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!['home', 'library', 'progress'].includes(screen)) return undefined;
     let active = true;
     setMaterialsLoading(true);
@@ -373,6 +394,12 @@ export default function App() {
       active = false;
     };
   }, [screen]);
+
+  function toggleTheme() {
+    const nextTheme = isDark ? 'light' : 'dark';
+    setThemePreference(nextTheme);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, nextTheme).catch(() => {});
+  }
 
   function openMaterials(returnScreen = screen) {
     const returnTab =
@@ -437,14 +464,19 @@ export default function App() {
     setScreen(screenName);
   }
   return (
-    <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.safeWelcome]}>
+    <SafeAreaView style={[
+      styles.safe,
+      isDark && styles.safeDark,
+      screen === 'welcome' && styles.safeWelcome,
+    ]}>
       <StatusBar
-        barStyle={screen === 'welcome' || screen === 'unit' || screen === 'daily' ? 'light-content' : 'dark-content'}
-        backgroundColor={screen === 'welcome' ? '#5934c8' : '#eeeaf5'}
+        barStyle={isDark || screen === 'welcome' || screen === 'unit' || screen === 'daily' ? 'light-content' : 'dark-content'}
+        backgroundColor={screen === 'welcome' ? '#5934c8' : isDark ? '#15121c' : '#eeeaf5'}
       />
       <View
         style={[
           styles.app,
+          isDark && styles.appDark,
           layout.width >= 600 && styles.appWide,
           { maxWidth: layout.appMaxWidth },
         ]}
@@ -459,6 +491,8 @@ export default function App() {
               onExit={leaveMaterials}
               onPageChange={setMaterialsPage}
               bottomNavVisible={materialsPage === 'list'}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
             />
           ) : screen === 'home' ? (
             <HomeDashboard
@@ -468,9 +502,12 @@ export default function App() {
               onMath={() => openLearningScreen('math')}
               onLearn={() => navigateTab('learn')}
               onAccount={() => openMaterials('home')}
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
             />
           ) : screen === 'daily' ? (
             <DailyChallenge
+              isDark={isDark}
               onBack={() => {
                 setActiveTab('home');
                 setScreen('home');
@@ -478,6 +515,7 @@ export default function App() {
             />
           ) : screen === 'progress' ? (
             <ProgressDashboard
+              isDark={isDark}
               savedCount={materialsLoading ? null : homeMaterials.length}
               onLearn={() => navigateTab('learn')}
               onMaterials={() => openMaterials('progress')}
@@ -969,7 +1007,7 @@ export default function App() {
           )}
         </Entrance>
         {showBottomNavigation ? (
-          <BottomNavigation active={activeTab} onNavigate={navigateTab} />
+          <BottomNavigation active={activeTab} onNavigate={navigateTab} isDark={isDark} />
         ) : null}
       </View>
     </SafeAreaView>
@@ -977,6 +1015,7 @@ export default function App() {
 }
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#eeeaf5' },
+  safeDark: { backgroundColor: '#15121c' },
   safeWelcome: { backgroundColor: '#5934c8' },
   app: {
     flex: 1,
@@ -985,6 +1024,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     overflow: 'hidden',
   },
+  appDark: { backgroundColor: '#19151f' },
   appWide: {
     marginVertical: 16,
     borderWidth: 1,
