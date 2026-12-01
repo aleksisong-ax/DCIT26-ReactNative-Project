@@ -6,7 +6,7 @@ import {
   ChevronLeft,
   CircleHelp,
   FileText,
-  Home,
+  Home as HomeIcon,
   Layers,
   Plus,
   Sparkles,
@@ -112,7 +112,7 @@ function Icon({
     spark: Sparkles,
     plus: Plus,
     note: FileText,
-    home: Home,
+    home: HomeIcon,
     chart: BarChart3,
   }
   const Component = icons[name]
