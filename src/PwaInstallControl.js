@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import AppIcon from './AppIcon';
 
 function isRunningStandalone() {
   if (typeof window === 'undefined') return false;
@@ -32,7 +33,7 @@ function getInstallInstructions(platform) {
     return 'Open this page in Safari, tap the Share button, choose “Add to Home Screen,” then tap “Add.”';
   }
   if (platform === 'android') {
-    return 'Open your browser menu (⋮), choose “Install app” or “Add to Home screen,” then confirm.';
+    return 'Open your browser menu, choose “Install app” or “Add to Home screen,” then confirm.';
   }
   return 'Use your browser’s Install option, or open its menu and choose “Add to Home Screen.”';
 }
@@ -138,7 +139,7 @@ export default function PwaInstallControl({ light = false }) {
           ]}
         >
           <View style={[styles.installIcon, light && styles.installIconLight]}>
-            <Text style={styles.installIconText}>＋</Text>
+            <AppIcon name="plus" size={15} color="#5f39c9" />
           </View>
           <Text style={styles.installLabel}>Install</Text>
         </Pressable>
@@ -212,7 +213,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   installIconLight: { backgroundColor: '#f0eafb' },
-  installIconText: { color: '#5f39c9', fontSize: 18, lineHeight: 21, fontWeight: '800' },
   installLabel: { color: '#5420d0', fontSize: 12, fontWeight: '800' },
   modalBackdrop: {
     flex: 1,

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import AppIcon from "./AppIcon";
 import useResponsiveLayout, { widthForColumns } from "./responsive";
 import { controlSize, interaction, palette, radii } from "./designTokens";
 import {
@@ -184,6 +185,11 @@ function getMaterialTypeLabel(material) {
   if (material?.noteType === "reviewer") return "REVIEWER";
   return "NOTES";
 }
+function getMaterialIconName(material) {
+  if (material?.kind === "quiz") return "list-checks";
+  if (material?.kind === "flashcards") return "layers";
+  return "file-text";
+}
 // Browser storage can be edited or damaged; validate records before the UI reads nested fields.
 function parseMaterials(raw) {
   const materials = JSON.parse(raw);
@@ -212,7 +218,19 @@ function getCorrectAnswer(question) {
     : question.options[question.correctIndex];
 }
 
-function Action({ label, onPress, secondary, disabled, style }) {
+function Action({ label, onPress, secondary, disabled, style, iconLeft, iconRight }) {
+  const iconColor = secondary ? "#5523bf" : "#fff";
+  const buttonText = (
+    <Text
+      style={[
+        styles.buttonText,
+        secondary && styles.secondaryText,
+        (iconLeft || iconRight) && styles.buttonTextWithIcon,
+      ]}
+    >
+      {label}
+    </Text>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -229,9 +247,13 @@ function Action({ label, onPress, secondary, disabled, style }) {
         disabled && interaction.disabled,
       ]}
     >
-      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>
-        {label}
-      </Text>
+      {iconLeft || iconRight ? (
+        <View style={styles.buttonContent}>
+          {iconLeft ? <AppIcon name={iconLeft} size={16} color={iconColor} /> : null}
+          {buttonText}
+          {iconRight ? <AppIcon name={iconRight} size={16} color={iconColor} /> : null}
+        </View>
+      ) : buttonText}
     </Pressable>
   );
 }
@@ -292,12 +314,11 @@ function Field({
               pressed && interaction.pressed,
             ]}
           >
-            <View style={styles.passwordEye}>
-              <View style={styles.passwordEyeOutline}>
-                <View style={styles.passwordEyePupil} />
-              </View>
-              {!passwordVisible ? <View style={styles.passwordEyeSlash} /> : null}
-            </View>
+            <AppIcon
+              name={passwordVisible ? "eye-off" : "eye"}
+              size={18}
+              color="#7a6b8b"
+            />
           </Pressable>
         ) : null}
       </View>
@@ -326,7 +347,7 @@ function Header({ title, subtitle, back, style }) {
           pressed && interaction.pressed,
         ]}
       >
-        <Text style={styles.backText}>‹</Text>
+        <AppIcon name="chevron-left" size={22} color="#fff" />
       </Pressable>
       <View style={styles.headerCopy}>
         <Text style={styles.headerTitle}>{title}</Text>
@@ -1497,34 +1518,34 @@ export default function MyMaterials({
               ) : null}
               <View style={styles.createGrid}>
                 {[
-                  { label: "+ Quiz", onPress: () => startCreate("quiz") },
+                  { label: "Quiz", onPress: () => startCreate("quiz") },
                   {
-                    label: "+ Cards",
+                    label: "Cards",
                     onPress: () => startCreate("flashcards"),
                   },
                   {
-                    label: "+ Notes",
+                    label: "Notes",
                     onPress: () => startCreateNote("notes"),
                   },
                   {
-                    label: "+ Summary",
+                    label: "Summary",
                     onPress: () => startCreateNote("summary"),
                   },
                   {
-                    label: "+ Reviewer",
+                    label: "Reviewer",
                     onPress: () => startCreateNote("reviewer"),
                   },
                   {
-                    label: "+ Multiple choice",
+                    label: "Multiple choice",
                     onPress: () => startCreateQuizShortcut("multiple"),
                   },
                   {
-                    label: "+ Identification",
+                    label: "Identification",
                     onPress: () =>
                       startCreateQuizShortcut("identification"),
                   },
                   {
-                    label: "+ True / False",
+                    label: "True / False",
                     onPress: () => startCreateQuizShortcut("true_false"),
                   },
                 ].map(({ label, onPress }) => (
@@ -1533,6 +1554,7 @@ export default function MyMaterials({
                     style={[styles.createGridItem, { width: widthForColumns(layout.gridColumns) }]}
                   >
                     <Action
+                      iconLeft="plus"
                       label={label}
                       onPress={onPress}
                       disabled={loading || !!storageError || importing || saving}
@@ -1547,6 +1569,7 @@ export default function MyMaterials({
               <View style={{ marginTop: 14 }}>
                 <Action
                   secondary
+                  iconLeft="upload"
                   label={
                     importing
                       ? importProgress || "Reading locally…"
@@ -1584,13 +1607,7 @@ export default function MyMaterials({
                   ]}
                 >
                   <View style={styles.materialIcon}>
-                    <Text style={styles.iconText}>
-                      {item.kind === "quiz"
-                        ? "✓"
-                        : item.kind === "notes"
-                          ? "≡"
-                          : "▭"}
-                    </Text>
+                    <AppIcon name={getMaterialIconName(item)} size={22} color="#5a24d4" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.materialType}>
@@ -1598,7 +1615,7 @@ export default function MyMaterials({
                     </Text>
                     <Text style={styles.materialTitle}>{item.title}</Text>
                   </View>
-                  <Text style={styles.arrow}>↗</Text>
+                  <AppIcon name="arrow-up-right" size={16} color="#846ba8" />
                 </Pressable>
               ))}
             </>
@@ -1834,9 +1851,7 @@ export default function MyMaterials({
                         cloudSyncConsent && styles.checkboxSelected,
                       ]}
                     >
-                      <Text style={styles.checkboxMark}>
-                        {cloudSyncConsent ? "✓" : ""}
-                      </Text>
+                      {cloudSyncConsent ? <AppIcon name="check" size={14} color="#fff" /> : null}
                     </View>
                     <Text style={styles.checkboxText}>
                       I want to sync my saved notes, quizzes, and flashcards to
@@ -1874,9 +1889,7 @@ export default function MyMaterials({
                           adultProfessionalAttested && styles.checkboxSelected,
                         ]}
                       >
-                        <Text style={styles.checkboxMark}>
-                          {adultProfessionalAttested ? "✓" : ""}
-                        </Text>
+                        {adultProfessionalAttested ? <AppIcon name="check" size={14} color="#fff" /> : null}
                       </View>
                       <Text style={styles.checkboxText}>
                         I attest that I am 18 or older and will use Gemini only
@@ -2197,9 +2210,7 @@ export default function MyMaterials({
                         aiConsent && styles.checkboxSelected,
                       ]}
                     >
-                      <Text style={styles.checkboxMark}>
-                        {aiConsent ? "✓" : ""}
-                      </Text>
+                      {aiConsent ? <AppIcon name="check" size={14} color="#fff" /> : null}
                     </View>
                     <Text style={styles.checkboxText}>
                       I confirm this is only my selected text, I am 18+ and
@@ -2450,11 +2461,9 @@ export default function MyMaterials({
                                   pressed && interaction.pressed,
                                 ]}
                               >
-                                <Text style={styles.radioText}>
-                                  {question.correctIndex === optionIndex
-                                    ? "✓"
-                                    : ""}
-                                </Text>
+                                {question.correctIndex === optionIndex ? (
+                                  <AppIcon name="check" size={12} color="#fff" />
+                                ) : null}
                               </Pressable>
                               {question.type === "true_false" ? (
                                 <Text style={[styles.answerText, { flex: 1 }]}>
@@ -2586,7 +2595,8 @@ export default function MyMaterials({
                   <View style={styles.navRow}>
                     <Action
                       secondary
-                      label="← Previous"
+                      iconLeft="arrow-left"
+                      label="Previous"
                       disabled={studyIndex === 0}
                       onPress={() => {
                         setStudyIndex(studyIndex - 1);
@@ -2595,7 +2605,8 @@ export default function MyMaterials({
                     />
                     <Action
                       secondary
-                      label="Next →"
+                      iconRight="arrow-right"
+                      label="Next"
                       disabled={
                         studyIndex === selectedMaterial.cards.length - 1
                       }
@@ -2659,14 +2670,16 @@ export default function MyMaterials({
                   {answerChecked ? (
                     <>
                       <Entrance>
-                        <Text
-                          accessibilityLiveRegion="polite"
-                          style={styles.feedback}
-                        >
-                          {answerResults[answerResults.length - 1]
-                            ? "✓ Correct!"
-                            : `Not quite. Correct answer: ${getCorrectAnswer(currentQuestion)}`}
-                        </Text>
+                        <View style={styles.feedbackRow}>
+                          {answerResults[answerResults.length - 1] ? (
+                            <AppIcon name="circle-check" size={18} color="#21734e" />
+                          ) : null}
+                          <Text accessibilityLiveRegion="polite" style={styles.feedback}>
+                            {answerResults[answerResults.length - 1]
+                              ? "Correct!"
+                              : `Not quite. Correct answer: ${getCorrectAnswer(currentQuestion)}`}
+                          </Text>
+                        </View>
                       </Entrance>
                       {currentQuestion.explanation ? (
                         <Text style={styles.answerExplanation}>
@@ -2674,10 +2687,11 @@ export default function MyMaterials({
                         </Text>
                       ) : null}
                       <Action
+                        iconRight="arrow-right"
                         label={
                           studyIndex + 1 === selectedMaterial.questions.length
                             ? "See results"
-                            : "Next question →"
+                            : "Next question"
                         }
                         onPress={nextQuestion}
                       />
@@ -2715,6 +2729,7 @@ export default function MyMaterials({
                 ) : (
                   <Action
                     secondary
+                    iconLeft="trash-2"
                     label="Delete material"
                     onPress={() => setPendingDelete(true)}
                     disabled={!!storageError}
@@ -2735,6 +2750,7 @@ export default function MyMaterials({
                 <Text style={styles.scoreCaption}>correct answers</Text>
               </View>
               <Action
+                iconLeft="rotate-ccw"
                 label="Try again"
                 onPress={() => openMaterial(selectedMaterial)}
               />
@@ -2774,7 +2790,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   backHovered: { opacity: 0.9 },
-  backText: { fontSize: 30, lineHeight: 34, color: "#fff" },
   headerCopy: { flex: 1, minWidth: 0 },
   headerTitle: {
     fontSize: 27,
@@ -2923,12 +2938,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   checkboxSelected: { backgroundColor: "#5921db", borderColor: "#5921db" },
-  checkboxMark: {
-    color: "#fff",
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: "800",
-  },
   checkboxText: { flex: 1, fontSize: 13, lineHeight: 19, color: "#4e405d" },
   termsLink: {
     color: "#5523bf",
@@ -2998,6 +3007,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  buttonContent: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  buttonTextWithIcon: { flex: 1, flexShrink: 1 },
   buttonText: {
     color: "#fff",
     fontSize: 14,
@@ -3028,7 +3039,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  iconText: { fontSize: 21, color: "#5a24d4" },
   materialType: {
     fontSize: 10,
     letterSpacing: 1,
@@ -3041,7 +3051,6 @@ const styles = StyleSheet.create({
     color: "#291a40",
     marginTop: 4,
   },
-  arrow: { fontSize: 19, color: "#846ba8" },
   field: { marginBottom: 16 },
   fieldHint: { color: "#766a83", fontSize: 12, lineHeight: 18, marginTop: 6 },
   fieldWarning: { color: palette.error, fontSize: 13, lineHeight: 19, marginTop: 6 },
@@ -3069,35 +3078,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 11,
-  },
-  passwordEye: {
-    width: 24,
-    height: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  passwordEyeOutline: {
-    width: 21,
-    height: 13,
-    borderWidth: 1.7,
-    borderColor: palette.textSoft,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  passwordEyePupil: {
-    width: 5,
-    height: 5,
-    borderRadius: radii.pill,
-    backgroundColor: palette.textSoft,
-  },
-  passwordEyeSlash: {
-    position: "absolute",
-    width: 26,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: palette.textSoft,
-    transform: [{ rotate: "-42deg" }],
   },
   multiline: { minHeight: 85, textAlignVertical: "top" },
   editorCard: {
@@ -3143,7 +3123,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   radioSelected: { borderColor: "#5921db", backgroundColor: "#5921db" },
-  radioText: { color: "#fff", fontWeight: "800" },
   error: { color: "#a32242", fontSize: 13, lineHeight: 19, marginVertical: 12 },
   small: { color: "#766a83", fontSize: 12, lineHeight: 18, marginTop: 16 },
   reading: { backgroundColor: "#f3edfd", borderRadius: 18, padding: 22 },
@@ -3190,7 +3169,9 @@ const styles = StyleSheet.create({
   },
   answerSelected: { borderColor: "#5b24d8", backgroundColor: "#f2ebff" },
   answerText: { color: "#342247", fontSize: 15 },
+  feedbackRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   feedback: {
+    flex: 1,
     fontSize: 15,
     lineHeight: 22,
     fontWeight: "700",

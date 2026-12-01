@@ -12,9 +12,16 @@ import {
   View,
 } from 'react-native';
 import useResponsiveLayout from './responsive';
+import AppIcon from './AppIcon';
 import { interaction, palette } from './designTokens';
 import PwaInstallControl from './PwaInstallControl';
 import useReducedMotion from './useReducedMotion';
+
+const topicIconColors = {
+  math: '#40547e',
+  words: '#9c4e75',
+  general: '#25707a',
+};
 
 // A fixed general-knowledge sample set; it is not personalized or refreshed daily.
 const sampleChallengeQuestions = [
@@ -194,9 +201,8 @@ function PressableStyle({ pressed, hovered, focused }, base, extra = []) {
 
 function ProfileGlyph() {
   return (
-    <View style={styles.profileGlyph} accessibilityElementsHidden>
-      <View style={styles.profileHead} />
-      <View style={styles.profileShoulders} />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <AppIcon name="user-round" size={20} color="#fff" />
     </View>
   );
 }
@@ -292,7 +298,7 @@ function AnimatedTabIcon({ selected, style, children }) {
     }).start();
   }, [progress, reduceMotion, selected]);
   return (
-    <Animated.Text
+    <Animated.View
       style={[
         style,
         {
@@ -304,7 +310,7 @@ function AnimatedTabIcon({ selected, style, children }) {
       ]}
     >
       {children}
-    </Animated.Text>
+    </Animated.View>
   );
 }
 
@@ -513,7 +519,7 @@ export function HomeDashboard({
               <Text style={styles.continueSubtitle}>Unit 01 · Flashcard, quiz, or reviewer</Text>
               <View style={styles.continueFooter}>
                 <Text style={styles.continueAction}>Choose how to study</Text>
-                <View style={styles.continueArrow}><Text style={styles.continueArrowText}>↗</Text></View>
+                <View style={styles.continueArrow}><AppIcon name="arrow-right" size={16} color="#fff" /></View>
               </View>
               <View style={styles.continueOrbit} pointerEvents="none" />
             </Pressable>
@@ -560,7 +566,7 @@ export function HomeDashboard({
                         ? 'Hide sample answer'
                         : 'Reveal sample answer'}
                   </Text>
-                  <Text style={styles.textActionArrow}>↗</Text>
+                  <AppIcon name="arrow-right" size={15} color="#5d38bd" />
                 </Pressable>
               ) : null}
               {featuredDiscovery ? (
@@ -581,7 +587,10 @@ export function HomeDashboard({
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text style={styles.dailySourceLabel}>NASA ↗</Text>
+                    <View style={styles.dailySourceActionContent}>
+                      <Text style={styles.dailySourceLabel}>NASA</Text>
+                      <AppIcon name="arrow-up-right" size={12} color="#5d38bd" />
+                    </View>
                   </Pressable>
                 </View>
               ) : isOfflineSample ? (
@@ -607,7 +616,7 @@ export function HomeDashboard({
             ]}
           >
             <View style={styles.challengeIcon}>
-              <Text style={styles.challengeIconText}>✓</Text>
+              <AppIcon name="list-checks" size={20} color="#a14e78" />
             </View>
             <View style={styles.challengeCopy}>
               <Text style={styles.challengeLabel}>SAMPLE CHALLENGE</Text>
@@ -616,7 +625,7 @@ export function HomeDashboard({
             </View>
             <View style={styles.challengeAction}>
               <Text style={styles.challengeActionText}>Start</Text>
-              <Text style={styles.challengeActionArrow}>↗</Text>
+              <AppIcon name="arrow-right" size={14} color="#5d38bd" />
             </View>
             </Pressable>
           </MotionView>
@@ -635,15 +644,15 @@ export function HomeDashboard({
               </Pressable>
             </View>
             <View style={styles.topicRow}>
-              <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} isDark={isDark} isDoomsday={isDoomsday} />
-              <TopicButton symbol="≡" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} isDark={isDark} isDoomsday={isDoomsday} />
-              <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} isDark={isDark} isDoomsday={isDoomsday} />
+              <TopicButton icon="calculator" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} isDark={isDark} isDoomsday={isDoomsday} />
+              <TopicButton icon="book-open-text" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} isDark={isDark} isDoomsday={isDoomsday} />
+              <TopicButton icon="lightbulb" kind="general" title="General" subtitle="5 units" onPress={onLearn} isDark={isDark} isDoomsday={isDoomsday} />
             </View>
           </MotionView>
 
           <MotionView delay={layout.splitLayout ? 165 : 275}>
             <View style={[styles.homeNote, isDark && darkStyles.subtleCard, isDoomsday && doomsdayStyles.subtleCard]}>
-              <Text style={styles.homeNoteIcon}>✦</Text>
+              <AppIcon name="book-open" size={18} color="#7957bc" />
               <View style={styles.homeNoteCopy}>
                 <Text style={[styles.homeNoteTitle, isDark && darkStyles.primaryText]}>Your pace, your path</Text>
                 <Text style={[styles.homeNoteText, isDark && darkStyles.bodyText]}>Explore lessons or create study materials whenever you’re ready.</Text>
@@ -656,7 +665,7 @@ export function HomeDashboard({
   );
 }
 
-function TopicButton({ symbol, kind, title, subtitle, onPress, isDark, isDoomsday }) {
+function TopicButton({ icon, kind, title, subtitle, onPress, isDark, isDoomsday }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -669,8 +678,12 @@ function TopicButton({ symbol, kind, title, subtitle, onPress, isDark, isDoomsda
         ])
       }
     >
-      <View style={[styles.topicSymbol, styles[`topic${kind}`]]}>
-        <Text style={[styles.topicSymbolText, styles[`topicText${kind}`]]}>{symbol}</Text>
+      <View
+        style={[styles.topicSymbol, styles[`topic${kind}`]]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <AppIcon name={icon} size={20} color={topicIconColors[kind]} />
       </View>
       <Text style={[styles.topicTitle, isDark && darkStyles.primaryText]}>{title}</Text>
       <Text style={[styles.topicSubtitle, isDark && darkStyles.mutedText]}>{subtitle}</Text>
@@ -722,13 +735,13 @@ export function DailyChallenge({ onBack, isDark, isDoomsday }) {
             PressableStyle({ pressed, hovered, focused }, styles.backButton)
           }
         >
-          <Text style={styles.backButtonText}>‹</Text>
+          <AppIcon name="chevron-left" size={20} color="#fff" />
         </Pressable>
         <View style={styles.challengeHeaderCopy}>
           <Text style={styles.challengeHeaderTitle}>Sample challenge</Text>
           <Text style={styles.challengeHeaderSubtitle}>Fixed question set · not personalized or refreshed daily</Text>
         </View>
-        <View style={styles.challengeHeaderBadge}><Text style={styles.challengeHeaderBadgeText}>✓</Text></View>
+        <View style={styles.challengeHeaderBadge}><AppIcon name="circle-check" size={18} color="#3f527c" /></View>
       </View>
       <View style={styles.challengeContent}>
         {!finished ? (
@@ -793,7 +806,7 @@ export function DailyChallenge({ onBack, isDark, isDoomsday }) {
               <Text style={styles.primaryActionText}>
                 {questionIndex === sampleChallengeQuestions.length - 1 ? 'See my result' : 'Next question'}
               </Text>
-              <Text style={styles.primaryActionArrow}>↗</Text>
+              <AppIcon name="arrow-right" size={17} color="#fff" />
             </Pressable>
           </>
         ) : (
@@ -815,7 +828,7 @@ export function DailyChallenge({ onBack, isDark, isDoomsday }) {
               }
             >
               <Text style={styles.primaryActionText}>Back to Home</Text>
-              <Text style={styles.primaryActionArrow}>↗</Text>
+              <AppIcon name="arrow-right" size={17} color="#fff" />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -848,7 +861,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, is
           <Text style={[styles.eyebrow, isDark && darkStyles.mutedText]}>YOUR LEARNING JOURNEY</Text>
           <Text style={[styles.progressTitle, isDark && darkStyles.primaryText]}>Progress</Text>
         </View>
-        <View style={styles.progressMark}><Text style={styles.progressMarkText}>↗</Text></View>
+        <View style={styles.progressMark}><AppIcon name="chart-no-axes-column-increasing" size={18} color="#5c38c4" /></View>
       </View>
       <View style={styles.progressHero}>
         <Text style={styles.progressHeroEyebrow}>A GOOD PLACE TO BEGIN</Text>
@@ -864,7 +877,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, is
           }
         >
           <Text style={styles.progressHeroActionText}>Explore lessons</Text>
-          <Text style={styles.progressHeroActionArrow}>↗</Text>
+          <AppIcon name="arrow-right" size={15} color="#663857" />
         </Pressable>
         <View style={styles.progressHeroOrbit} pointerEvents="none" />
       </View>
@@ -882,7 +895,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, is
             ])
           }
         >
-          <View style={[styles.progressStatIcon, styles.progressStatIconPurple]}><Text style={styles.progressStatIconText}>＋</Text></View>
+          <View style={[styles.progressStatIcon, styles.progressStatIconPurple]}><AppIcon name="file-text" size={18} color="#5c38c4" /></View>
           <Text style={[styles.progressStatValue, isDark && darkStyles.primaryText]}>{savedCount ?? '—'}</Text>
           <Text style={[styles.progressStatLabel, isDark && darkStyles.primaryText]}>Saved materials</Text>
           <Text style={[styles.progressStatHint, isDark && darkStyles.mutedText]}>
@@ -890,14 +903,16 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, is
           </Text>
         </Pressable>
         <View style={[styles.progressStatCard, isDark && darkStyles.card, isDoomsday && doomsdayStyles.card]}>
-          <View style={[styles.progressStatIcon, styles.progressStatIconTeal]}><Text style={styles.progressStatIconText}>✓</Text></View>
+          <View style={[styles.progressStatIcon, styles.progressStatIconTeal]}><AppIcon name="clock-3" size={18} color="#216e7a" /></View>
           <Text style={[styles.progressStatValue, isDark && darkStyles.primaryText]}>—</Text>
           <Text style={[styles.progressStatLabel, isDark && darkStyles.primaryText]}>Study sessions</Text>
           <Text style={[styles.progressStatHint, isDark && darkStyles.mutedText]}>Not tracked yet</Text>
         </View>
       </View>
       <View style={[styles.progressNotice, isDark && darkStyles.subtleCard, isDoomsday && doomsdayStyles.subtleCard]}>
-        <Text style={styles.progressNoticeIcon}>i</Text>
+        <View style={styles.progressNoticeIcon}>
+          <AppIcon name="info" size={12} color="#6f54a2" />
+        </View>
         <Text style={[styles.progressNoticeText, isDark && darkStyles.bodyText]}>
           Only your saved-material count is shown here. No study streak or activity totals are being estimated.
         </Text>
@@ -908,10 +923,10 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, is
 
 export function BottomNavigation({ active, onNavigate, isDark, isDoomsday }) {
   const items = [
-    { key: 'home', icon: '⌂', label: 'Home' },
-    { key: 'learn', icon: '▤', label: 'Learn' },
-    { key: 'create', icon: '＋', label: 'Create' },
-    { key: 'progress', icon: '▥', label: 'Progress' },
+    { key: 'home', icon: 'house', label: 'Home' },
+    { key: 'learn', icon: 'book-open', label: 'Learn' },
+    { key: 'create', icon: 'plus', label: 'Create' },
+    { key: 'progress', icon: 'chart-no-axes-column-increasing', label: 'Progress' },
   ];
   return (
     <View style={[
@@ -939,15 +954,12 @@ export function BottomNavigation({ active, onNavigate, isDark, isDoomsday }) {
               pressed && styles.pressed,
             ]}
           >
-            <AnimatedTabIcon
-              selected={selected}
-              style={[
-                styles.bottomNavIcon,
-                selected && styles.bottomNavIconSelected,
-                selected && isDoomsday && doomsdayStyles.accentText,
-              ]}
-            >
-              {item.icon}
+            <AnimatedTabIcon selected={selected} style={styles.bottomNavIconWrap}>
+              <AppIcon
+                name={item.icon}
+                size={20}
+                color={selected ? (isDoomsday ? '#b0de9f' : '#5d38c7') : '#998da2'}
+              />
             </AnimatedTabIcon>
             <Text style={[
               styles.bottomNavLabel,
@@ -1004,9 +1016,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#5d38c7',
   },
-  profileGlyph: { width: 21, height: 21, alignItems: 'center', justifyContent: 'center' },
-  profileHead: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff', marginBottom: 2 },
-  profileShoulders: { width: 15, height: 8, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: '#fff' },
   homeColumns: { width: '100%', gap: 22 },
   homeColumnsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   homeColumn: { minWidth: 0 },
@@ -1027,7 +1036,6 @@ const styles = StyleSheet.create({
   continueFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13 },
   continueAction: { color: '#efe9ff', fontSize: 9, fontWeight: '800' },
   continueArrow: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', borderRadius: 17 },
-  continueArrowText: { color: '#fff', fontSize: 17 },
   continueOrbit: { position: 'absolute', right: -37, top: -55, width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   sectionHeading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginBottom: 12 },
   sectionTitle: { color: '#251a36', fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.4 },
@@ -1045,34 +1053,26 @@ const styles = StyleSheet.create({
   dailySourceLabel: { color: '#5d38bd', fontSize: 8, fontWeight: '800' },
   textAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 9 },
   textActionLabel: { color: '#5d38bd', fontSize: 10, fontWeight: '800' },
-  textActionArrow: { color: '#5d38bd', fontSize: 15 },
   challengeCard: { minHeight: 78, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 20, padding: 12, borderWidth: 1, borderColor: '#ebe5f0', borderRadius: 17, backgroundColor: '#fff' },
   challengeIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#f8e7ef' },
-  challengeIconText: { color: '#a14e78', fontSize: 20, fontWeight: '800' },
   challengeCopy: { flex: 1, minWidth: 0 },
   challengeLabel: { color: '#9d4d75', fontSize: 7, lineHeight: 11, fontWeight: '800', letterSpacing: 0.8 },
   challengeTitle: { color: '#34283f', fontSize: 11, lineHeight: 15, fontWeight: '800', marginTop: 2 },
   challengeDescription: { color: '#958a9d', fontSize: 8, lineHeight: 12, marginTop: 3 },
   challengeAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   challengeActionText: { color: '#5d38bd', fontSize: 9, fontWeight: '800' },
-  challengeActionArrow: { color: '#5d38bd', fontSize: 14 },
   topicHeading: { marginTop: 0 },
   seeAllButton: { paddingHorizontal: 5, paddingVertical: 5 },
   seeAllText: { color: '#8f8498', fontSize: 9, fontWeight: '700' },
   topicRow: { flexDirection: 'row', gap: 8 },
   topicCard: { flex: 1, minWidth: 0, minHeight: 105, alignItems: 'flex-start', padding: 10, borderWidth: 1, borderColor: '#eee8f2', borderRadius: 15, backgroundColor: '#fbfafc' },
-  topicSymbol: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 11 },
-  topicSymbolText: { fontSize: 12, fontWeight: '800' },
+  topicSymbol: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 8, borderRadius: 13 },
   topicmath: { backgroundColor: '#e6eaf3' },
   topicwords: { backgroundColor: '#f7e7ef' },
   topicgeneral: { backgroundColor: '#e2f0f1' },
-  topicTextmath: { color: '#40547e' },
-  topicTextwords: { color: '#9c4e75' },
-  topicTextgeneral: { color: '#25707a' },
   topicTitle: { color: '#382c43', fontSize: 10, lineHeight: 14, fontWeight: '800' },
   topicSubtitle: { color: '#7c7186', fontSize: 8, lineHeight: 12, marginTop: 2 },
   homeNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 16, padding: 13, borderRadius: 15, backgroundColor: '#f4f0f8' },
-  homeNoteIcon: { color: '#7957bc', fontSize: 17, fontWeight: '800' },
   homeNoteCopy: { flex: 1 },
   homeNoteTitle: { color: '#453651', fontSize: 11, fontWeight: '800' },
   homeNoteText: { color: '#80748b', fontSize: 9, lineHeight: 14, marginTop: 4 },
@@ -1082,9 +1082,7 @@ const styles = StyleSheet.create({
   challengeHeaderTitle: { color: '#fff', fontSize: 23, fontWeight: '800' },
   challengeHeaderSubtitle: { color: '#d1d9eb', fontSize: 11, lineHeight: 16, marginTop: 5 },
   challengeHeaderBadge: { width: 35, height: 35, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#d7e1f5' },
-  challengeHeaderBadgeText: { color: '#3f527c', fontSize: 16, fontWeight: '800' },
   backButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.14)' },
-  backButtonText: { color: '#fff', fontSize: 31, lineHeight: 34 },
   challengeContent: { width: '100%', maxWidth: 620, alignSelf: 'center' },
   quizProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 25 },
   quizProgressTrack: { flex: 1, height: 5, overflow: 'hidden', borderRadius: 3, backgroundColor: '#ece7f1' },
@@ -1103,7 +1101,6 @@ const styles = StyleSheet.create({
   answerNoteBody: { color: '#71617a', fontSize: 10, lineHeight: 15, marginTop: 4 },
   primaryAction: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 18, paddingHorizontal: 18, borderRadius: 14, backgroundColor: '#5f39c9' },
   primaryActionText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  primaryActionArrow: { color: '#fff', fontSize: 17 },
   actionDisabled: { opacity: 0.45 },
   restartAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   restartActionText: { color: '#735f88', fontSize: 11, fontWeight: '700' },
@@ -1117,14 +1114,12 @@ const styles = StyleSheet.create({
   progressHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 },
   progressTitle: { color: '#251a36', fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -1 },
   progressMark: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#eee8f8' },
-  progressMarkText: { color: '#5c38c4', fontSize: 18, fontWeight: '800' },
   progressHero: { position: 'relative', overflow: 'hidden', padding: 22, borderRadius: 20, backgroundColor: '#9b4e76' },
   progressHeroEyebrow: { color: '#f0d5e2', fontSize: 8, fontWeight: '800', letterSpacing: 1.1 },
   progressHeroTitle: { maxWidth: 360, color: '#fff', fontSize: 22, lineHeight: 29, fontWeight: '800', marginTop: 8 },
   progressHeroBody: { maxWidth: 400, color: '#f0dbe4', fontSize: 11, lineHeight: 17, marginTop: 8 },
   progressHeroAction: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 16, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#fff' },
   progressHeroActionText: { color: '#663857', fontSize: 10, fontWeight: '800' },
-  progressHeroActionArrow: { color: '#663857', fontSize: 15 },
   progressHeroOrbit: { position: 'absolute', right: -35, bottom: -60, width: 155, height: 155, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 78 },
   progressSectionHeading: { marginTop: 25, marginBottom: 12 },
   progressCards: { flexDirection: 'row', gap: 10 },
@@ -1132,12 +1127,11 @@ const styles = StyleSheet.create({
   progressStatIcon: { width: 37, height: 37, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   progressStatIconPurple: { backgroundColor: '#eee8f8' },
   progressStatIconTeal: { backgroundColor: '#e2f0f1' },
-  progressStatIconText: { color: '#5c38c4', fontSize: 18, fontWeight: '800' },
   progressStatValue: { color: '#302442', fontSize: 23, fontWeight: '800', marginTop: 10 },
   progressStatLabel: { color: '#473a53', fontSize: 10, fontWeight: '800', marginTop: 3 },
   progressStatHint: { color: '#92869c', fontSize: 8, lineHeight: 12, marginTop: 4 },
   progressNotice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 12, padding: 13, borderRadius: 14, backgroundColor: '#f4f0f8' },
-  progressNoticeIcon: { width: 18, height: 18, textAlign: 'center', color: '#6f54a2', borderRadius: 9, backgroundColor: '#e8def5', fontSize: 12, lineHeight: 18, fontWeight: '800' },
+  progressNoticeIcon: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#e8def5' },
   progressNoticeText: { flex: 1, color: '#70647c', fontSize: 9, lineHeight: 14 },
   bottomNav: {
     position: 'absolute',
@@ -1162,8 +1156,7 @@ const styles = StyleSheet.create({
   bottomNavItem: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: 13 },
   bottomNavItemSelected: { backgroundColor: '#f2eef9' },
   bottomNavItemHovered: { backgroundColor: '#f7f4fb' },
-  bottomNavIcon: { color: '#998da2', fontSize: 18, lineHeight: 22, fontWeight: '700' },
-  bottomNavIconSelected: { color: '#5d38c7' },
+  bottomNavIconWrap: { width: 22, height: 24, alignItems: 'center', justifyContent: 'center' },
   bottomNavLabel: { color: '#92889b', fontSize: 8, lineHeight: 11, fontWeight: '700' },
   bottomNavLabelSelected: { color: '#5d38c7' },
   hovered: { opacity: 0.92 },

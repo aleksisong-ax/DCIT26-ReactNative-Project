@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import useResponsiveLayout from "./responsive";
 import { controlSize, interaction, palette, radii } from "./designTokens";
+import AppIcon from "./AppIcon";
 import {
   createImportedMaterialDrafts,
   IMPORT_MATERIAL_OPTIONS,
@@ -18,7 +19,7 @@ function getMaterialPreview(material) {
   }
   if (material.kind === "flashcards") {
     const first = material.cards[0];
-    return `${material.cards.length} cards · ${first.front} → ${first.back}`.slice(
+    return `${material.cards.length} cards · Front: ${first.front} · Back: ${first.back}`.slice(
       0,
       220,
     );
@@ -29,7 +30,26 @@ function getMaterialPreview(material) {
   );
 }
 
-function ImportAction({ label, onPress, disabled = false, primary = false }) {
+function ImportAction({
+  label,
+  onPress,
+  disabled = false,
+  primary = false,
+  iconLeft,
+  iconRight,
+}) {
+  const buttonText = (
+    <Text
+      style={[
+        styles.buttonText,
+        primary && styles.primaryButtonText,
+        (iconLeft || iconRight) && styles.buttonTextWithIcon,
+      ]}
+    >
+      {label}
+    </Text>
+  );
+  const iconColor = primary ? "#fff" : "#5523bf";
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,9 +65,13 @@ function ImportAction({ label, onPress, disabled = false, primary = false }) {
         disabled && interaction.disabled,
       ]}
     >
-      <Text style={[styles.buttonText, primary && styles.primaryButtonText]}>
-        {label}
-      </Text>
+      {iconLeft || iconRight ? (
+        <View style={styles.buttonContent}>
+          {iconLeft ? <AppIcon name={iconLeft} size={16} color={iconColor} /> : null}
+          {buttonText}
+          {iconRight ? <AppIcon name={iconRight} size={16} color={iconColor} /> : null}
+        </View>
+      ) : buttonText}
     </Pressable>
   );
 }
@@ -122,6 +146,7 @@ export default function DocumentImportPreview({
           {onRunOcr && documentFile.imageAsset ? (
             <View style={styles.ocrAction}>
               <ImportAction
+                iconLeft="scan-line"
                 label={
                   ocrRunning
                     ? ocrProgress || "Running local OCR…"
@@ -229,6 +254,7 @@ export default function DocumentImportPreview({
           </Text>
           <View style={styles.ocrAction}>
             <ImportAction
+              iconLeft="rotate-ccw"
               label="Refresh sample drafts"
               onPress={onRefreshDrafts}
               disabled={actionsDisabled}
@@ -271,7 +297,7 @@ export default function DocumentImportPreview({
                 ]}
               >
                 <View style={[styles.check, checked && styles.checkSelected]}>
-                  <Text style={styles.checkMark}>{checked ? "✓" : ""}</Text>
+                  {checked ? <AppIcon name="check" size={14} color="#fff" /> : null}
                 </View>
                 <View style={styles.choiceCopy}>
                   <Text style={styles.choiceTitle}>{option.label}</Text>
@@ -317,6 +343,7 @@ export default function DocumentImportPreview({
         ) : null}
         <ImportAction
           primary
+          iconLeft="plus"
           label={
             saving
               ? "Creating selected materials…"
@@ -334,16 +361,19 @@ export default function DocumentImportPreview({
       {/* Refresh drafts explicitly; refreshing during blur can cancel the button press that caused it. */}
       <View style={styles.actions}>
         <ImportAction
+          iconLeft="file-text"
           label="Import as editable notes"
           onPress={onCreateNotes}
           disabled={actionsDisabled}
         />
         <ImportAction
+          iconLeft="layers"
           label="Create flashcards · review/edit drafts or start blank"
           onPress={onCreateFlashcards}
           disabled={actionsDisabled}
         />
         <ImportAction
+          iconLeft="list-checks"
           label="Create quiz · review/edit drafts or start blank"
           onPress={onCreateQuiz}
           disabled={actionsDisabled}
@@ -460,7 +490,6 @@ const styles = {
     justifyContent: "center",
   },
   checkSelected: { backgroundColor: "#5921db", borderColor: "#5921db" },
-  checkMark: { color: "#fff", fontSize: 14, fontWeight: "800" },
   choiceCopy: { flex: 1 },
   choiceTitle: { color: "#342447", fontSize: 13, fontWeight: "800" },
   choiceDetail: { color: "#756981", fontSize: 12, lineHeight: 17, marginTop: 2 },
@@ -489,6 +518,8 @@ const styles = {
     paddingVertical: 10,
   },
   primaryButton: { backgroundColor: palette.brand, borderColor: palette.brand },
+  buttonContent: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  buttonTextWithIcon: { flex: 1, flexShrink: 1 },
   buttonText: {
     color: "#5523bf",
     fontSize: 13,
