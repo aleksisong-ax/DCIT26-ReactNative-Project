@@ -295,7 +295,6 @@ export default function App() {
                   <Text style={styles.arrowText}>↗</Text>
                 </View>
               </Pressable>
-              <Text style={styles.footnote}>SAMPLE CONTENT • MADE FOR PRACTICE</Text>
             </ScrollView>
           ) : (
             <>

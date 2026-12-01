@@ -505,7 +505,7 @@ export default function MyMaterials({ onExit }) {
     setError("");
     if (!isApiConfigured()) {
       setError(
-        "Set EXPO_PUBLIC_API_URL in the app environment before connecting. Local materials and OCR still work without the server.",
+        "Account creation requires a running StudyPrep API. Set EXPO_PUBLIC_API_URL to its base URL before connecting; local study features still work without the server.",
       );
       return;
     }
@@ -1472,8 +1472,11 @@ export default function MyMaterials({ onExit }) {
                   />
                   {!isApiConfigured() ? (
                     <Text style={styles.small}>
-                      API not configured. Set EXPO_PUBLIC_API_URL in the app
-                      environment; your local study features still work.
+                      Account creation requires a running StudyPrep API. This
+                      build has no EXPO_PUBLIC_API_URL. For GitHub Pages, deploy
+                      the API and MongoDB separately, then add the repository
+                      variable EXPO_PUBLIC_API_URL with the API's HTTPS base
+                      URL. Local study features still work.
                     </Text>
                   ) : null}
                   <Text style={styles.small}>

@@ -134,7 +134,7 @@ Vocabulary requests English entries from `https://freedictionaryapi.com/api/v1/e
 
 ## Deployment notes
 
-The existing GitHub Pages workflow builds a **static client only**. It cannot host Express or MongoDB. With no `EXPO_PUBLIC_API_URL` configured, the Pages build remains local-only and cloud/AI is unavailable; it does not call `localhost` on a visitor's device. To offer cloud features beyond local development, deploy the API and database separately over HTTPS, set the public API URL at client build time, configure the exact browser origin in `CLIENT_ORIGINS`, and review production security/privacy requirements. Do not publish a developer key or expose the local MongoDB service.
+The existing GitHub Pages workflow builds a **static client only**. It cannot host Express or MongoDB. With no `EXPO_PUBLIC_API_URL` configured, the Pages build remains local-only and cloud/AI is unavailable; it does not call `localhost` on a visitor's device. To enable account creation, cloud sync, or AI on Pages, first deploy the API and database separately over HTTPS. Then add a repository variable named `EXPO_PUBLIC_API_URL` with the API's HTTPS base URL; the Pages workflow passes it into the web export. Set the API's `CLIENT_ORIGINS` to the exact site origin (`https://aleksisong-ax.github.io`) and configure server-only `JWT_SECRET`, `MONGODB_URI`, and, if AI is wanted, `GEMINI_API_KEY`. Never put provider/database secrets into the client or GitHub Pages build. Without a hosted backend, the account button remains disabled. Do not expose the local MongoDB service.
 
 The `app.json` base path is set for `https://aleksisong-ax.github.io/DCIT26-ReactNative-Project/`. Change it for a different static hosting path.
 
