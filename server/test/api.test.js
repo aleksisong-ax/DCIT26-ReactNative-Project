@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "../src/app.js";
+import { createApp, parseTrustProxyHops } from "../src/app.js";
 
 function createMemoryModels() {
   const users = [];
@@ -22,9 +22,37 @@ function createMemoryModels() {
         error.code = 11000;
         throw error;
       }
-      const user = { _id: `user-${++nextUserId}`, ...record };
+      const user = {
+        _id: `user-${++nextUserId}`,
+        sessionVersion: 0,
+        ...record,
+      };
       users.push(user);
       return user;
+    }
+    static async findOneAndUpdate(query, update) {
+      const user = users.find((candidate) =>
+        Object.entries(query).every(([key, expected]) => {
+          if (
+            expected &&
+            typeof expected === "object" &&
+            Object.prototype.hasOwnProperty.call(expected, "$gt")
+          ) {
+            return (
+              new Date(candidate[key]).getTime() >
+              new Date(expected.$gt).getTime()
+            );
+          }
+          return candidate[key] === expected;
+        }),
+      );
+      if (!user) return null;
+      Object.assign(user, structuredClone(update.$set || {}));
+      for (const [key, amount] of Object.entries(update.$inc || {})) {
+        user[key] = (user[key] || 0) + amount;
+      }
+      for (const key of Object.keys(update.$unset || {})) delete user[key];
+      return structuredClone(user);
     }
   }
 
@@ -129,6 +157,167 @@ async function register(baseUrl) {
   assert.equal(response.status, 201);
   return response.json();
 }
+
+test("trust proxy configuration requires a bounded numeric hop count", () => {
+  assert.equal(parseTrustProxyHops(undefined), false);
+  assert.equal(parseTrustProxyHops("0"), false);
+  assert.equal(parseTrustProxyHops("1"), 1);
+  assert.throws(() => parseTrustProxyHops("true"), /hop count/);
+  assert.throws(() => parseTrustProxyHops("11"), /whole number/);
+});
+
+test("auth rate limits distinguish forwarded client IPs and return JSON retry guidance", async () => {
+  await withServer(
+    async (baseUrl) => {
+      const sendInvalidLogin = (clientIp) =>
+        fetch(`${baseUrl}/api/auth/login`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Forwarded-For": clientIp,
+          },
+          body: JSON.stringify({ email: "invalid", password: "password" }),
+        });
+
+      let response;
+      for (let attempt = 0; attempt < 9; attempt += 1) {
+        response = await sendInvalidLogin("203.0.113.10");
+      }
+      assert.equal(response.status, 429);
+      assert.equal(response.headers.get("content-type")?.includes("application/json"), true);
+      const rateError = await response.json();
+      assert.equal(rateError.error.code, "RATE_LIMITED");
+      assert.match(rateError.error.message, /Try again in about/);
+      assert.ok(Number(response.headers.get("Retry-After")) > 0);
+
+      response = await sendInvalidLogin("198.51.100.12");
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, "VALIDATION_ERROR");
+    },
+    { enableRateLimits: true, trustProxy: 1 },
+  );
+});
+
+test("password reset uses a one-time code, hides account existence, and revokes old sessions", async () => {
+  const sent = [];
+  await withServer(
+    async (baseUrl) => {
+      const session = await register(baseUrl);
+      const headers = { "Content-Type": "application/json" };
+      let response = await fetch(`${baseUrl}/api/auth/password/forgot`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: "unknown@example.test" }),
+      });
+      assert.equal(response.status, 202);
+      const unknownEmailResponse = await response.json();
+      assert.equal(sent.length, 0);
+
+      response = await fetch(`${baseUrl}/api/auth/password/forgot`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: "professional@example.test" }),
+      });
+      assert.equal(response.status, 202);
+      assert.deepEqual(await response.json(), unknownEmailResponse);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].to, "professional@example.test");
+      assert.match(sent[0].code, /^\d{12}$/);
+
+      response = await fetch(`${baseUrl}/api/auth/password/forgot`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: "professional@example.test" }),
+      });
+      assert.equal(response.status, 202);
+      assert.deepEqual(await response.json(), unknownEmailResponse);
+      assert.equal(sent.length, 1);
+
+      response = await fetch(`${baseUrl}/api/auth/password/reset`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: "professional@example.test",
+          code: "000000000000",
+          newPassword: "NewSecurePass!2027",
+        }),
+      });
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, "INVALID_RESET_CODE");
+
+      response = await fetch(`${baseUrl}/api/auth/password/reset`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: "professional@example.test",
+          code: sent[0].code,
+          newPassword: "NewSecurePass!2027",
+        }),
+      });
+      assert.equal(response.status, 200);
+
+      response = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      assert.equal(response.status, 401);
+
+      response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: "professional@example.test",
+          password: "SecurePass!2026",
+        }),
+      });
+      assert.equal(response.status, 401);
+
+      response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: "professional@example.test",
+          password: "NewSecurePass!2027",
+        }),
+      });
+      assert.equal(response.status, 200);
+
+      response = await fetch(`${baseUrl}/api/auth/password/reset`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: "professional@example.test",
+          code: sent[0].code,
+          newPassword: "AnotherSecurePass!2027",
+        }),
+      });
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, "INVALID_RESET_CODE");
+    },
+    {
+      passwordResetEmailConfigured: () => true,
+      passwordResetEmailSender: async (message) => sent.push(message),
+    },
+  );
+});
+
+test("password reset reports missing SMTP configuration without looking up accounts", async () => {
+  await withServer(
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/auth/password/forgot`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "unknown@example.test" }),
+      });
+      assert.equal(response.status, 503);
+      assert.equal(
+        (await response.json()).error.code,
+        "PASSWORD_RESET_UNAVAILABLE",
+      );
+    },
+    { passwordResetEmailConfigured: () => false },
+  );
+});
 
 test("API supports authenticated notes CRUD and keeps materials scoped to the account", async () => {
   await withServer(async (baseUrl) => {

@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
       maxlength: 254,
     },
     passwordHash: { type: String, required: true, select: false },
+    sessionVersion: { type: Number, required: true, default: 0, select: false },
+    passwordResetCodeHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+    passwordResetSentAt: { type: Date, select: false },
     adultProfessionalAttested: {
       type: Boolean,
       required: true,

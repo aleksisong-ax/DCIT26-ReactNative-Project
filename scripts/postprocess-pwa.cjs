@@ -1,0 +1,138 @@
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const projectRoot = path.resolve(__dirname, "..");
+const outputDirectory = path.join(projectRoot, "dist");
+const config = JSON.parse(
+  fs.readFileSync(path.join(projectRoot, "app.json"), "utf8"),
+);
+const rawBaseUrl = config.expo?.experiments?.baseUrl || "";
+const baseDirectory = rawBaseUrl.replace(/^\/+|\/+$/g, "");
+const basePath = baseDirectory ? `/${baseDirectory}/` : "/";
+const indexPath = path.join(outputDirectory, "index.html");
+const templatePath = path.join(projectRoot, "public", "service-worker.js");
+
+if (!fs.existsSync(indexPath)) {
+  throw new Error("PWA post-processing requires dist/index.html. Run the web export first.");
+}
+
+function listFiles(directory) {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    return entry.isDirectory() ? listFiles(entryPath) : [entryPath];
+  });
+}
+
+function toPosixRelative(filePath) {
+  return path.relative(outputDirectory, filePath).split(path.sep).join("/");
+}
+
+const requiredFiles = [
+  "index.html",
+  "manifest.json",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-512-maskable.png",
+];
+for (const relativePath of requiredFiles) {
+  if (!fs.existsSync(path.join(outputDirectory, relativePath))) {
+    throw new Error(`Missing required PWA export file: ${relativePath}`);
+  }
+}
+
+const precacheFiles = new Set(requiredFiles);
+const faviconPath = path.join(outputDirectory, "favicon.ico");
+if (fs.existsSync(faviconPath)) precacheFiles.add("favicon.ico");
+
+for (const filePath of listFiles(path.join(outputDirectory, "_expo", "static", "js", "web"))) {
+  if (filePath.endsWith(".js")) precacheFiles.add(toPosixRelative(filePath));
+}
+for (const filePath of listFiles(path.join(outputDirectory, "assets"))) {
+  precacheFiles.add(toPosixRelative(filePath));
+}
+
+const sortedFiles = [...precacheFiles].sort();
+for (const relativePath of sortedFiles) {
+  if (!fs.existsSync(path.join(outputDirectory, relativePath))) {
+    throw new Error(`PWA precache file does not exist: ${relativePath}`);
+  }
+}
+
+const headStart = "<!-- StudyPrep PWA metadata:start -->";
+const headEnd = "<!-- StudyPrep PWA metadata:end -->";
+const bodyStart = "<!-- StudyPrep PWA registration:start -->";
+const bodyEnd = "<!-- StudyPrep PWA registration:end -->";
+let html = fs.readFileSync(indexPath, "utf8");
+function stripPwaBlock(source, startMarker, endMarker) {
+  let result = source;
+  let startIndex = result.indexOf(startMarker);
+  while (startIndex !== -1) {
+    let cleanStart = startIndex;
+    while (cleanStart > 0 && /\s/.test(result[cleanStart - 1])) cleanStart -= 1;
+    let cleanEnd = result.indexOf(endMarker, startIndex);
+    if (cleanEnd === -1) throw new Error(`Missing PWA marker: ${endMarker}`);
+    cleanEnd += endMarker.length;
+    while (cleanEnd < result.length && /\s/.test(result[cleanEnd])) cleanEnd += 1;
+    result = `${result.slice(0, cleanStart)}${result.slice(cleanEnd)}`;
+    startIndex = result.indexOf(startMarker);
+  }
+  return result;
+}
+html = stripPwaBlock(html, headStart, headEnd);
+html = stripPwaBlock(html, bodyStart, bodyEnd);
+
+const buildHash = crypto.createHash("sha256");
+for (const relativePath of sortedFiles) {
+  buildHash.update(relativePath);
+  buildHash.update("\0");
+  buildHash.update(
+    relativePath === "index.html"
+      ? html.replace(/>\s+</g, "><")
+      : fs.readFileSync(path.join(outputDirectory, relativePath)),
+  );
+}
+const cacheVersion = buildHash.digest("hex").slice(0, 12);
+
+let serviceWorker = fs.readFileSync(templatePath, "utf8");
+if (
+  !serviceWorker.includes("__PWA_CACHE_VERSION__") ||
+  !serviceWorker.includes("__PWA_PRECACHE_FILES__")
+) {
+  throw new Error("PWA service-worker template is missing its build placeholders.");
+}
+serviceWorker = serviceWorker
+  .replaceAll("__PWA_CACHE_VERSION__", cacheVersion)
+  .replace("__PWA_PRECACHE_FILES__", JSON.stringify(sortedFiles.map((file) => `./${file}`), null, 2));
+fs.writeFileSync(path.join(outputDirectory, "service-worker.js"), serviceWorker);
+
+const publicUrl = (relativePath) => `${basePath}${relativePath}`;
+const headTags = [
+  headStart,
+  '<meta name="description" content="Create, save, and study your own notes, flashcards, and quizzes." />',
+  '<meta name="theme-color" content="#5030c6" />',
+  '<meta name="mobile-web-app-capable" content="yes" />',
+  '<meta name="apple-mobile-web-app-capable" content="yes" />',
+  '<meta name="apple-mobile-web-app-title" content="StudyPrep" />',
+  '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
+  `<link rel="manifest" href="${publicUrl("manifest.json")}" />`,
+  `<link rel="apple-touch-icon" sizes="180x180" href="${publicUrl("icons/apple-touch-icon.png")}" />`,
+  headEnd,
+].join("\n    ");
+if (!html.includes("</head>")) throw new Error("Could not find </head> in the web export.");
+html = html.replace("</head>", `\n    ${headTags}\n  </head>`);
+
+const registerScript = [
+  bodyStart,
+  `<script src="${publicUrl("pwa-register.js")}" defer></script>`,
+  bodyEnd,
+].join("\n  ");
+if (!html.includes("</body>")) throw new Error("Could not find </body> in the web export.");
+html = html.replace("</body>", `\n  ${registerScript}\n</body>`);
+fs.writeFileSync(indexPath, html);
+
+console.log(
+  `Prepared StudyPrep PWA: ${sortedFiles.length} precached files, scope ${basePath}, cache ${cacheVersion}.`,
+);

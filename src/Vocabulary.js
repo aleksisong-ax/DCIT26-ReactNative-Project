@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import useResponsiveLayout from './responsive';
+import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';
 
 // A small curated list keeps the daily word and the quiz topics predictable and appropriate for learners.
@@ -63,15 +65,18 @@ async function fetchDictionaryEntry(word, signal) {
   }
   throw new Error('No definition available');
 }
-function Action({ label, onPress, secondary = false }) {
+function Action({ label, onPress, secondary = false, style }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ pressed, hovered, focused }) => [
         styles.button,
         secondary && styles.secondary,
-        pressed && styles.pressed,
+        style,
+        hovered && styles.controlHovered,
+        focused && interaction.focus,
+        pressed && interaction.pressed,
       ]}
     >
       <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
@@ -114,6 +119,7 @@ function Credit({ entries = [] }) {
 }
 
 export default function Vocabulary({ onExit }) {
+  const layout = useResponsiveLayout();
   const [page, setPage] = useState('menu');
   const [mode, setMode] = useState('quiz');
   const [entries, setEntries] = useState([]);
@@ -224,16 +230,22 @@ export default function Vocabulary({ onExit }) {
   const currentQuestion = quizQuestions[questionIndex];
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: layout.pagePadding }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
           onPress={goBack}
-          style={styles.back}
+          hitSlop={4}
+          style={({ pressed, hovered, focused }) => [
+            styles.back,
+            hovered && styles.controlHovered,
+            focused && interaction.focus,
+            pressed && interaction.pressed,
+          ]}
         >
           <Text style={styles.backText}>‹</Text>
         </Pressable>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.headerTitle}>
             {page === 'menu'
               ? 'Vocabulary'
@@ -247,19 +259,30 @@ export default function Vocabulary({ onExit }) {
         </View>
       </View>
       <Entrance key={page} fill>
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.body,
+            { paddingHorizontal: layout.pagePadding, maxWidth: layout.contentMaxWidth },
+          ]}
+        >
           {page === 'menu' && (
             <>
               <Text style={styles.heading}>Explore words</Text>
               <Text style={styles.intro}>
                 Learn a new word or test your knowledge with dictionary definitions.
               </Text>
-              <View style={styles.menu}>
+              <View style={[styles.menu, layout.twoColumn && styles.menuWide]}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Word of the day"
                   onPress={startDaily}
-                  style={({ pressed }) => [styles.dailyFeature, pressed && styles.pressed]}
+                  style={({ pressed, hovered, focused }) => [
+                    styles.dailyFeature,
+                    layout.twoColumn && styles.dailyFeatureWide,
+                    hovered && styles.controlHovered,
+                    focused && interaction.focus,
+                    pressed && interaction.pressed,
+                  ]}
                 >
                   <Text style={styles.dailyLabel}>WORD OF THE DAY</Text>
                   <Text style={styles.dailyTitle}>Discover today’s word</Text>
@@ -269,11 +292,13 @@ export default function Vocabulary({ onExit }) {
                   secondary
                   label="Word quiz · choose the meaning"
                   onPress={() => startActivity('quiz')}
+                  style={layout.twoColumn ? styles.menuActionWide : undefined}
                 />
                 <Action
                   secondary
                   label="Vocabulary test · choose the word"
                   onPress={() => startActivity('test')}
+                  style={layout.twoColumn ? styles.menuActionWide : undefined}
                 />
               </View>
               <Text style={styles.note}>
@@ -340,7 +365,13 @@ export default function Vocabulary({ onExit }) {
                         setSelectedWord(option.word);
                         setSelectionError(false);
                       }}
-                      style={[styles.option, selectedWord === option.word && styles.optionSelected]}
+                      style={({ pressed, hovered, focused }) => [
+                        styles.option,
+                        selectedWord === option.word && styles.optionSelected,
+                        hovered && !answerChecked && styles.controlHovered,
+                        focused && !answerChecked && interaction.focus,
+                        pressed && !answerChecked && interaction.pressed,
+                      ]}
                     >
                       <Text style={styles.optionText}>
                         {mode === 'quiz' ? option.definition : option.word}
@@ -404,9 +435,9 @@ export default function Vocabulary({ onExit }) {
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: palette.surface },
   header: {
-    backgroundColor: '#5935c7',
+    backgroundColor: palette.brandHeader,
     paddingHorizontal: 25,
     paddingTop: 24,
     paddingBottom: 28,
@@ -416,43 +447,48 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: controlSize.minTap,
+    height: controlSize.minTap,
+    borderRadius: radii.pill,
     backgroundColor: '#7549e7',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: { fontSize: 30, lineHeight: 34, color: '#fff' },
-  headerTitle: { fontSize: 27, lineHeight: 33, fontWeight: '800', color: '#fff' },
+  headerTitle: { fontSize: 27, lineHeight: 33, fontWeight: '800', color: '#fff', flexShrink: 1 },
   headerSubtitle: { fontSize: 13, lineHeight: 19, color: '#e2d7ff', marginTop: 6 },
-  body: { padding: 25, paddingBottom: 45 },
+  body: { padding: 25, paddingBottom: 45, width: '100%', alignSelf: 'center' },
   heading: { fontSize: 23, fontWeight: '800', color: '#26163e' },
   intro: { fontSize: 14, lineHeight: 21, color: '#685a79', marginTop: 8, marginBottom: 20 },
   menu: { gap: 10 },
+  menuWide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  menuActionWide: { width: '48.8%' },
   dailyFeature: {
     minHeight: 145,
-    borderRadius: 20,
+    borderRadius: radii.panel,
     backgroundColor: '#1d707a',
     padding: 20,
     justifyContent: 'flex-end',
   },
+  dailyFeatureWide: { width: '100%' },
   dailyLabel: { fontSize: 10, letterSpacing: 1.1, fontWeight: '800', color: '#d7f2f2' },
   dailyTitle: { fontSize: 21, fontWeight: '800', color: '#fff', marginTop: 10 },
   dailyLink: { fontSize: 12, fontWeight: '700', color: '#fff', marginTop: 16 },
   button: {
-    minHeight: 50,
-    backgroundColor: '#5921db',
-    borderRadius: 14,
+    minHeight: controlSize.minButton,
+    backgroundColor: palette.brand,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
   buttonText: { color: '#fff', fontSize: 14, fontWeight: '800', textAlign: 'center' },
-  secondary: { backgroundColor: '#f1eafb' },
+  secondary: { backgroundColor: palette.brandSoft },
   secondaryText: { color: '#5523bf' },
-  pressed: { opacity: 0.7 },
+  controlHovered: { opacity: 0.94 },
   note: { fontSize: 12, lineHeight: 19, color: '#6d5f7b', marginTop: 18 },
   credit: { borderTopWidth: 1, borderTopColor: '#eee8f6', marginTop: 24, paddingTop: 14 },
   creditText: { fontSize: 12, lineHeight: 19, color: '#625572', marginBottom: 8 },

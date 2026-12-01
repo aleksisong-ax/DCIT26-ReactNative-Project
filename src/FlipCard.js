@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text } from 'react-native';
+import { interaction, palette, radii } from './designTokens';
 import useReducedMotion from './useReducedMotion';
+
+const styles = {
+  pressable: { width: '100%', borderRadius: radii.panel },
+  hovered: { opacity: 0.96 },
+  focused: { borderWidth: 2, borderColor: palette.focus },
+};
 
 // The visible face changes while the card is edge-on, so long text can size the card naturally.
 export default function FlipCard({
@@ -56,7 +63,14 @@ export default function FlipCard({
       accessibilityRole="button"
       accessibilityLabel={`Flip flashcard. ${label}: ${text}`}
       accessibilityHint="Shows the other side"
+      accessibilityState={{ expanded: flipped }}
       onPress={onFlip}
+      style={({ pressed, hovered, focused }) => [
+        styles.pressable,
+        hovered && styles.hovered,
+        focused && styles.focused,
+        pressed && interaction.pressed,
+      ]}
     >
       <Animated.View
         style={[

@@ -165,9 +165,11 @@ export const materialSchema = z
     }
   });
 
+const accountEmailSchema = z.string().trim().email().max(254);
+
 export const registerSchema = z
   .object({
-    email: z.string().trim().email().max(254),
+    email: accountEmailSchema,
     password: z.string().min(12).max(128),
     adultProfessionalAttested: z.literal(true),
   })
@@ -175,8 +177,20 @@ export const registerSchema = z
 
 export const loginSchema = z
   .object({
-    email: z.string().trim().email().max(254),
+    email: accountEmailSchema,
     password: z.string().min(1).max(128),
+  })
+  .strict();
+
+export const passwordResetRequestSchema = z
+  .object({ email: accountEmailSchema })
+  .strict();
+
+export const passwordResetSchema = z
+  .object({
+    email: accountEmailSchema,
+    code: z.string().regex(/^\d{12}$/),
+    newPassword: z.string().min(12).max(128),
   })
   .strict();
 

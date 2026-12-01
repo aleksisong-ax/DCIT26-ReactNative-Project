@@ -1,8 +1,17 @@
 import jwt from "jsonwebtoken";
 
-export function createAccessToken(userId, secret, expiresIn = "7d") {
+export function createAccessToken(
+  userId,
+  secret,
+  expiresIn = "7d",
+  sessionVersion = 0,
+) {
   return jwt.sign(
-    { sub: String(userId), adultProfessionalAttested: true },
+    {
+      sub: String(userId),
+      adultProfessionalAttested: true,
+      sessionVersion: Number.isInteger(sessionVersion) ? sessionVersion : 0,
+    },
     secret,
     {
       expiresIn,
@@ -21,11 +30,15 @@ export function verifyAccessToken(token, secret) {
   return {
     userId: decoded.sub,
     adultProfessionalAttested: decoded.adultProfessionalAttested === true,
+    sessionVersion:
+      Number.isInteger(decoded.sessionVersion) && decoded.sessionVersion >= 0
+        ? decoded.sessionVersion
+        : 0,
   };
 }
 
-export function requireAuth(secret) {
-  return (request, response, next) => {
+export function requireAuth(secret, UserModel) {
+  return async (request, response, next) => {
     const header = request.get("authorization") || "";
     const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header);
     if (!match) {
@@ -36,9 +49,10 @@ export function requireAuth(secret) {
         },
       });
     }
+
+    let auth;
     try {
-      request.auth = verifyAccessToken(match[1], secret);
-      return next();
+      auth = verifyAccessToken(match[1], secret);
     } catch {
       return response.status(401).json({
         error: {
@@ -47,5 +61,27 @@ export function requireAuth(secret) {
         },
       });
     }
+
+    if (UserModel) {
+      try {
+        const userQuery = UserModel.findOne({ _id: auth.userId });
+        const user = await (typeof userQuery?.select === "function"
+          ? userQuery.select("+sessionVersion")
+          : userQuery);
+        if (!user || Number(user.sessionVersion || 0) !== auth.sessionVersion) {
+          return response.status(401).json({
+            error: {
+              code: "INVALID_SESSION",
+              message: "Your session is invalid or expired. Sign in again.",
+            },
+          });
+        }
+      } catch (error) {
+        return next(error);
+      }
+    }
+
+    request.auth = auth;
+    return next();
   };
 }

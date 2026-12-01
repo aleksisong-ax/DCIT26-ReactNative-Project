@@ -28,6 +28,14 @@ Requires a valid email, password of 12–128 characters, and the adult/professio
 
 Request: `{ "email": "adult@example.test", "password": "..." }`. Returns the same session shape. Incorrect credentials use a generic `401` response.
 
+### `POST /api/auth/password/forgot`
+
+Request: `{ "email": "adult@example.test" }`. When SMTP is configured, the API asynchronously emails a 12-digit one-time code if that account exists and returns the same generic `202` response for known and unknown addresses. Codes expire after 15 minutes, are stored only as an HMAC, and are rate-limited per IP and per account. Delivery is best-effort; this prototype has no durable mail queue. If SMTP is not configured, returns `503 PASSWORD_RESET_UNAVAILABLE` without looking up the address.
+
+### `POST /api/auth/password/reset`
+
+Request: `{ "email": "adult@example.test", "code": "123456789012", "newPassword": "Use-a-new-unique-password!" }`. Requires a valid, unused code and a 12–128 character password. Success changes the password, consumes the code, and invalidates existing session tokens; then sign in with the new password.
+
 ### `GET /api/auth/me`
 
 Requires `Authorization: Bearer <JWT>`. Returns the authenticated account ID and attestation flag.
@@ -93,9 +101,10 @@ Provider key/quota errors return a generic, actionable message. No provider requ
 ## Security and errors
 
 - JSON body limit: 512 KB (notes and materials have narrower schema limits).
-- Auth route: eight requests per IP per 15 minutes; AI route: five per IP per hour.
+- Login/register routes: eight requests per IP per 15 minutes. Password reset routes: six requests per IP per 15 minutes plus a one-minute resend cooldown per account. AI route: five per IP per hour. On Render, configure `TRUST_PROXY=1`; local direct access defaults to trusting no forwarded headers. Never use the unrestricted `true` setting.
+- Password reset uses SMTP configured only on the API host (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`). No reset email is sent until all required SMTP settings are valid.
 - CORS uses the `CLIENT_ORIGINS` allowlist. Native clients generally omit `Origin`; they still require bearer auth.
-- Common status codes: `400` invalid input, `401` no/invalid session, `403` account not eligible, `404` not found, `409` duplicate account/material, `413` oversized body, `422` insufficient AI source content, `429` rate/quota limit, `500` generic server error, `503` key/network unavailable.
+- Common status codes: `400` invalid input or reset code, `401` no/invalid session, `403` account not eligible, `404` not found, `409` duplicate account/material, `413` oversized body, `422` insufficient AI source content, `429` rate/quota limit, `500` generic server error, `503` key/network or SMTP reset configuration unavailable.
 
 ## Local API calls
 

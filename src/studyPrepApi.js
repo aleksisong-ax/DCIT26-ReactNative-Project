@@ -8,11 +8,12 @@ const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL
   : "";
 
 export class StudyPrepApiError extends Error {
-  constructor(code, message, status = 0) {
+  constructor(code, message, status = 0, details = null) {
     super(message);
     this.name = "StudyPrepApiError";
     this.code = code;
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -59,12 +60,25 @@ export async function apiRequest(path, { method = "GET", token, body } = {}) {
   }
   if (!response.ok) {
     const detail = payload?.error;
+    const retryAfterSeconds = Number.parseInt(
+      response.headers.get("Retry-After") || "",
+      10,
+    );
+    const fallbackMessage =
+      response.status === 429
+        ? Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+          ? `Too many requests. Please wait about ${retryAfterSeconds} seconds, then try again.`
+          : "Too many requests. Please wait before trying again."
+        : `StudyPrep API returned ${response.status}. Try again later.`;
     throw new StudyPrepApiError(
-      typeof detail?.code === "string" ? detail.code : "API_ERROR",
-      typeof detail?.message === "string"
-        ? detail.message
-        : `StudyPrep API returned ${response.status}. Try again later.`,
+      typeof detail?.code === "string"
+        ? detail.code
+        : response.status === 429
+          ? "RATE_LIMITED"
+          : "API_ERROR",
+      typeof detail?.message === "string" ? detail.message : fallbackMessage,
       response.status,
+      Array.isArray(detail?.details) ? detail.details : null,
     );
   }
   return payload;

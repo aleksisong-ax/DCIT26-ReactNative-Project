@@ -42,7 +42,7 @@ try {
 const app = createApp({ jwtSecret });
 const server = app.listen(port, "0.0.0.0", () => {
   console.log(
-    `StudyPrep API listening on 0.0.0.0:${port}; Gemini configured: ${Boolean(process.env.GEMINI_API_KEY)}.`,
+    `StudyPrep API listening on 0.0.0.0:${port}; Gemini configured: ${Boolean(process.env.GEMINI_API_KEY)}; trusted proxy hops: ${app.get("trust proxy") || 0}.`,
   );
 });
 

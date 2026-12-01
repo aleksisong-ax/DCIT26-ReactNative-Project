@@ -12,7 +12,7 @@
     "preweb": "npm run prepare:web-assets",
     "export": "expo export",
     "preexport": "npm run prepare:web-assets",
-    "export:web": "npm run prepare:web-assets && expo export --platform web",
+    "export:web": "npm run prepare:web-assets && expo export --platform web && node scripts/postprocess-pwa.cjs",
     "prepare:pdf-assets": "node scripts/prepare-pdf-assets.cjs",
     "prepare:ocr-assets": "node scripts/prepare-ocr-assets.cjs",
     "prepare:web-assets": "npm run prepare:pdf-assets && npm run prepare:ocr-assets",

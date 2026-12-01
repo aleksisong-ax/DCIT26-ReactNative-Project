@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import useResponsiveLayout, { widthForColumns } from "./responsive";
+import { controlSize, interaction, palette, radii } from "./designTokens";
 import {
   Image,
   Linking,
@@ -55,6 +57,10 @@ const createMaterialId = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const normalizeAnswer = (value) =>
   value.trim().replace(/\s+/g, " ").toLowerCase();
+const isValidAccountEmail = (value) => {
+  const email = value.trim();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
 
 function isImageAsset(asset) {
   const extension =
@@ -206,17 +212,21 @@ function getCorrectAnswer(question) {
     : question.options[question.correctIndex];
 }
 
-function Action({ label, onPress, secondary, disabled }) {
+function Action({ label, onPress, secondary, disabled, style }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ pressed, hovered, focused }) => [
         styles.button,
         secondary && styles.secondary,
-        (pressed || disabled) && { opacity: 0.65 },
+        style,
+        hovered && !disabled && styles.buttonHovered,
+        focused && !disabled && interaction.focus,
+        pressed && !disabled && interaction.pressed,
+        disabled && interaction.disabled,
       ]}
     >
       <Text style={[styles.buttonText, secondary && styles.secondaryText]}>
@@ -235,34 +245,86 @@ function Field({
   keyboardType,
   autoCapitalize,
   autoCorrect,
+  helperText,
+  warning,
+  maxLength,
 }) {
+  const [focused, setFocused] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#80758e"
-        multiline={multiline}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        autoCorrect={autoCorrect}
-        style={[styles.input, multiline && styles.multiline]}
-      />
+      <View style={secureTextEntry ? styles.passwordInputWrap : undefined}>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={warning || helperText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#80758e"
+          multiline={multiline}
+          maxLength={maxLength}
+          secureTextEntry={secureTextEntry && !passwordVisible}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={autoCorrect}
+          style={[
+            styles.input,
+            secureTextEntry && styles.passwordInput,
+            multiline && styles.multiline,
+            focused && styles.inputFocused,
+          ]}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Hide password" : "Show password"}
+            accessibilityHint={passwordVisible ? "Hides the password" : "Shows the password"}
+            accessibilityState={{ selected: passwordVisible }}
+            hitSlop={8}
+            onPress={() => setPasswordVisible((visible) => !visible)}
+            style={({ pressed, hovered, focused: toggleFocused }) => [
+              styles.passwordToggle,
+              hovered && styles.controlHovered,
+              toggleFocused && interaction.focus,
+              pressed && interaction.pressed,
+            ]}
+          >
+            <View style={styles.passwordEye}>
+              <View style={styles.passwordEyeOutline}>
+                <View style={styles.passwordEyePupil} />
+              </View>
+              {!passwordVisible ? <View style={styles.passwordEyeSlash} /> : null}
+            </View>
+          </Pressable>
+        ) : null}
+      </View>
+      {warning ? (
+        <Text accessibilityRole="alert" style={styles.fieldWarning}>
+          {warning}
+        </Text>
+      ) : helperText ? (
+        <Text style={styles.fieldHint}>{helperText}</Text>
+      ) : null}
     </View>
   );
 }
-function Header({ title, subtitle, back }) {
+function Header({ title, subtitle, back, style }) {
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, style]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
         onPress={back}
-        style={styles.back}
+        hitSlop={4}
+        style={({ pressed, hovered, focused }) => [
+          styles.back,
+          hovered && styles.backHovered,
+          focused && interaction.focus,
+          pressed && interaction.pressed,
+        ]}
       >
         <Text style={styles.backText}>‹</Text>
       </Pressable>
@@ -276,9 +338,10 @@ function Header({ title, subtitle, back }) {
   );
 }
 function getHeaderTitle(page, materialKind, noteType, selectedMaterial) {
-  if (page === "list") return "My materials";
+  if (page === "list") return "Your materials";
   if (page === "import") return "Import document";
   if (page === "account") return "Cloud account & AI";
+  if (page === "passwordReset") return "Reset password";
   if (page === "ai") return "Generate with AI";
   if (page === "rename") return "Edit material title";
   if (page !== "create") return selectedMaterial?.title || "My materials";
@@ -292,7 +355,8 @@ function getHeaderTitle(page, materialKind, noteType, selectedMaterial) {
   return "New quiz";
 }
 
-export default function MyMaterials({ onExit }) {
+export default function MyMaterials({ onExit, onPageChange, bottomNavVisible = false }) {
+  const layout = useResponsiveLayout();
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [storageError, setStorageError] = useState("");
@@ -308,8 +372,18 @@ export default function MyMaterials({ onExit }) {
     useState(false);
   const [cloudSyncConsent, setCloudSyncConsent] = useState(false);
   const [accountBusy, setAccountBusy] = useState(false);
+  const [accountValidationAttempted, setAccountValidationAttempted] =
+    useState(false);
+  const [passwordResetEmail, setPasswordResetEmail] = useState("");
+  const [passwordResetCode, setPasswordResetCode] = useState("");
+  const [passwordResetNewPassword, setPasswordResetNewPassword] = useState("");
+  const [passwordResetCodeSent, setPasswordResetCodeSent] = useState(false);
+  const [passwordResetComplete, setPasswordResetComplete] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [passwordResetMessage, setPasswordResetMessage] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const [selectionDraftText, setSelectionDraftText] = useState("");
+  const [selectionFocused, setSelectionFocused] = useState(false);
   const [selectionCandidate, setSelectionCandidate] = useState("");
   const [confirmedSelectedText, setConfirmedSelectedText] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
@@ -322,6 +396,9 @@ export default function MyMaterials({ onExit }) {
     DEFAULT_IMPORT_SELECTION,
   );
   const [page, setPage] = useState("list");
+  useEffect(() => {
+    onPageChange?.(page);
+  }, [onPageChange, page]);
   const [materialKind, setMaterialKind] = useState("quiz");
   const [noteType, setNoteType] = useState("notes");
   const [materialTitle, setMaterialTitle] = useState("");
@@ -527,15 +604,32 @@ export default function MyMaterials({ onExit }) {
       );
       return;
     }
+    setAccountValidationAttempted(true);
+    if (!isValidAccountEmail(accountEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (!accountPassword) {
+      setError("Enter your password.");
+      return;
+    }
+    if (accountPassword.length > 128) {
+      setError("Password must be 128 characters or fewer.");
+      return;
+    }
+    if (accountMode === "register" && accountPassword.length < 12) {
+      setError("For a new account, use a password with at least 12 characters.");
+      return;
+    }
     if (!cloudSyncConsent) {
       setError(
-        "Confirm that you want to sync your saved text-based materials to the configured StudyPrep API and MongoDB. Source images and PDFs are never uploaded.",
+        "Select the cloud-sync consent box to connect this account. Source images and PDFs are never uploaded.",
       );
       return;
     }
     if (accountMode === "register" && !adultProfessionalAttested) {
       setError(
-        "To create a cloud/AI account, confirm that you are 18+ and will use Gemini only for professional or business learning.",
+        "The adult/professional-use attestation is required to create a cloud account. Only confirm it if both statements are true.",
       );
       return;
     }
@@ -586,15 +680,129 @@ export default function MyMaterials({ onExit }) {
       setSession(result);
       setAccountPassword("");
       setAdultProfessionalAttested(false);
+      setAccountValidationAttempted(false);
       setError("");
       setPage("list");
     } catch (accountError) {
+      const fieldMessages = Array.isArray(accountError?.details)
+        ? accountError.details
+            .map((issue) => {
+              if (issue?.path === "email") return "Enter a valid email address.";
+              if (issue?.path === "password") {
+                return accountMode === "register"
+                  ? "Password must be 12–128 characters."
+                  : "Password must be 1–128 characters.";
+              }
+              if (issue?.path === "adultProfessionalAttested") {
+                return "Confirm the adult/professional-use attestation only if it is true for you.";
+              }
+              return typeof issue?.message === "string" ? issue.message : "";
+            })
+            .filter(Boolean)
+        : [];
+      const distinctFieldMessages = [...new Set(fieldMessages)];
       setError(
-        accountError?.message ||
-          "Could not connect this account. Check the server and account details.",
+        accountError?.code === "VALIDATION_ERROR" && distinctFieldMessages.length
+          ? `Check the account fields: ${distinctFieldMessages.join(" ")}`
+          : accountError?.message ||
+              "Could not connect this account. Check the server and account details.",
       );
     } finally {
       setAccountBusy(false);
+    }
+  }
+
+  function openPasswordReset() {
+    setPasswordResetEmail(accountEmail);
+    setPasswordResetCode("");
+    setPasswordResetNewPassword("");
+    setPasswordResetCodeSent(false);
+    setPasswordResetComplete(false);
+    setPasswordResetMessage("");
+    setError("");
+    setPage("passwordReset");
+  }
+
+  async function requestPasswordReset() {
+    setError("");
+    setPasswordResetMessage("");
+    if (!isValidAccountEmail(passwordResetEmail)) {
+      setError("Enter the valid email address for your account.");
+      return;
+    }
+    if (!isApiConfigured()) {
+      setError("Password reset requires a configured StudyPrep API.");
+      return;
+    }
+
+    setPasswordResetBusy(true);
+    try {
+      const result = await apiRequest("/api/auth/password/forgot", {
+        method: "POST",
+        body: { email: passwordResetEmail.trim() },
+      });
+      setPasswordResetCodeSent(true);
+      setPasswordResetMessage(
+        result?.message ||
+          "If an account exists for that email, a reset code will be sent. Check your inbox and spam folder.",
+      );
+    } catch (resetError) {
+      setError(
+        resetError?.message ||
+          "Could not request a reset code. Try again later or contact the project administrator.",
+      );
+    } finally {
+      setPasswordResetBusy(false);
+    }
+  }
+
+  async function completePasswordReset() {
+    setError("");
+    setPasswordResetMessage("");
+    if (!isValidAccountEmail(passwordResetEmail)) {
+      setError("Enter the valid email address for your account.");
+      return;
+    }
+    if (!/^\d{12}$/.test(passwordResetCode.trim())) {
+      setError("Enter the 12-digit code from the reset email.");
+      return;
+    }
+    if (passwordResetNewPassword.length < 12) {
+      setError("Use a new password with at least 12 characters.");
+      return;
+    }
+    if (passwordResetNewPassword.length > 128) {
+      setError("Password must be 128 characters or fewer.");
+      return;
+    }
+
+    setPasswordResetBusy(true);
+    try {
+      const result = await apiRequest("/api/auth/password/reset", {
+        method: "POST",
+        body: {
+          email: passwordResetEmail.trim(),
+          code: passwordResetCode.trim(),
+          newPassword: passwordResetNewPassword,
+        },
+      });
+      setPasswordResetComplete(true);
+      setPasswordResetCodeSent(false);
+      setPasswordResetCode("");
+      setPasswordResetNewPassword("");
+      setAccountPassword("");
+      setAccountEmail(passwordResetEmail.trim());
+      setAccountMode("login");
+      setPasswordResetMessage(
+        result?.message || "Password reset complete. Sign in with your new password.",
+      );
+    } catch (resetError) {
+      setError(
+        resetError?.message ||
+          "Could not reset the password. The code may be invalid or expired; request a new one and try again.",
+      );
+    } finally {
+      setPasswordResetBusy(false);
     }
   }
 
@@ -603,6 +811,7 @@ export default function MyMaterials({ onExit }) {
     setSession(null);
     setCloudSyncConsent(false);
     setAdultProfessionalAttested(false);
+    setAccountValidationAttempted(false);
     setSyncError("");
     setError("");
     setPage("list");
@@ -1170,7 +1379,10 @@ export default function MyMaterials({ onExit }) {
       setPage("list");
     } else if (page === "result") setPage("detail");
     else if (page === "account") setPage("list");
-    else if (page === "ai") {
+    else if (page === "passwordReset") {
+      setPasswordResetComplete(false);
+      setPage("account");
+    } else if (page === "ai") {
       setAiConsent(false);
       setPage("detail");
     } else if (page === "rename") setPage("detail");
@@ -1194,21 +1406,33 @@ export default function MyMaterials({ onExit }) {
                 ? "Only the text you select and confirm can be sent."
                 : page === "account"
                   ? "Local study features work without an account."
-                  : ""
+                  : page === "passwordReset"
+                    ? "Email code expires after 15 minutes."
+                    : ""
         }
         back={goBack}
+        style={{ paddingHorizontal: layout.pagePadding }}
       />
       <Entrance key={page} fill>
         <ScrollView
-          contentContainerStyle={styles.body}
+          contentContainerStyle={[
+            styles.body,
+            {
+              paddingHorizontal: layout.pagePadding,
+              paddingBottom: bottomNavVisible ? 124 : 45,
+              maxWidth: layout.contentMaxWidth,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         >
           {page === "list" && (
             <>
               <Text style={styles.heading}>Create study material</Text>
               <Text style={styles.intro}>
                 Choose a format: quiz, flashcards, notes, summary, or reviewer.
-                Quiz formats can be mixed in one quiz.
+                Quiz formats can be mixed in one quiz. All options work offline
+                and save on this device; cloud syncing is optional.
               </Text>
               <View style={styles.cloudCard}>
                 <Text style={styles.cloudHeading}>
@@ -1296,7 +1520,10 @@ export default function MyMaterials({ onExit }) {
                     onPress: () => startCreateQuizShortcut("true_false"),
                   },
                 ].map(({ label, onPress }) => (
-                  <View key={label} style={styles.createGridItem}>
+                  <View
+                    key={label}
+                    style={[styles.createGridItem, { width: widthForColumns(layout.gridColumns) }]}
+                  >
                     <Action
                       label={label}
                       onPress={onPress}
@@ -1341,7 +1568,12 @@ export default function MyMaterials({ onExit }) {
                   accessibilityRole="button"
                   accessibilityLabel={`Open ${item.title}`}
                   onPress={() => openMaterial(item)}
-                  style={styles.material}
+                  style={({ pressed, hovered, focused }) => [
+                    styles.material,
+                    hovered && styles.materialHovered,
+                    focused && interaction.focus,
+                    pressed && interaction.pressed,
+                  ]}
                 >
                   <View style={styles.materialIcon}>
                     <Text style={styles.iconText}>
@@ -1424,12 +1656,15 @@ export default function MyMaterials({ onExit }) {
                         }}
                         onPress={() => {
                           setAccountMode(mode.value);
+                          setAccountValidationAttempted(false);
                           setError("");
                         }}
-                        style={[
+                        style={({ pressed, hovered, focused }) => [
                           styles.accountMode,
-                          accountMode === mode.value &&
-                            styles.accountModeSelected,
+                          accountMode === mode.value && styles.accountModeSelected,
+                          hovered && styles.controlHovered,
+                          focused && interaction.focus,
+                          pressed && interaction.pressed,
                         ]}
                       >
                         <Text
@@ -1447,26 +1682,82 @@ export default function MyMaterials({ onExit }) {
                   <Field
                     label="Email"
                     value={accountEmail}
-                    onChangeText={setAccountEmail}
+                    onChangeText={(value) => {
+                      setAccountEmail(value);
+                      setError("");
+                    }}
                     placeholder="you@example.com"
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
+                    warning={
+                      accountValidationAttempted && !isValidAccountEmail(accountEmail)
+                        ? "Enter a valid email address (254 characters maximum)."
+                        : undefined
+                    }
                   />
                   <Field
-                    label="Password · at least 12 characters"
+                    label={
+                      accountMode === "register"
+                        ? "Password · 12–128 characters"
+                        : "Password"
+                    }
                     value={accountPassword}
-                    onChangeText={setAccountPassword}
+                    onChangeText={(value) => {
+                      setAccountPassword(value);
+                      setError("");
+                    }}
                     placeholder="Enter your password"
                     secureTextEntry
                     autoCapitalize="none"
                     autoCorrect={false}
+                    helperText={
+                      accountMode === "register"
+                        ? "New accounts require a password between 12 and 128 characters."
+                        : "Enter the password for this account."
+                    }
+                    warning={
+                      accountValidationAttempted && !accountPassword
+                        ? "Enter your password."
+                        : accountValidationAttempted && accountPassword.length > 128
+                          ? "Password must be 128 characters or fewer."
+                          : accountValidationAttempted &&
+                              accountMode === "register" &&
+                              accountPassword.length < 12
+                            ? "Use at least 12 characters to create an account."
+                            : undefined
+                    }
                   />
+                  {accountMode === "login" ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Forgot password"
+                      onPress={openPasswordReset}
+                      style={({ pressed, hovered, focused }) => [
+                        styles.forgotPassword,
+                        hovered && styles.controlHovered,
+                        focused && interaction.focus,
+                        pressed && interaction.pressed,
+                      ]}
+                    >
+                      <Text style={styles.forgotPasswordText}>
+                        Forgot password?
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: cloudSyncConsent }}
-                    onPress={() => setCloudSyncConsent((value) => !value)}
-                    style={styles.checkboxRow}
+                    onPress={() => {
+                      setCloudSyncConsent((value) => !value);
+                      setError("");
+                    }}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.checkboxRow,
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
+                    ]}
                   >
                     <View
                       style={[
@@ -1486,16 +1777,27 @@ export default function MyMaterials({ onExit }) {
                       confidential material.
                     </Text>
                   </Pressable>
+                  {accountValidationAttempted && !cloudSyncConsent ? (
+                    <Text accessibilityRole="alert" style={styles.fieldWarning}>
+                      Cloud-sync consent is required to connect this account.
+                    </Text>
+                  ) : null}
                   {accountMode === "register" ? (
                     <Pressable
                       accessibilityRole="checkbox"
                       accessibilityState={{
                         checked: adultProfessionalAttested,
                       }}
-                      onPress={() =>
-                        setAdultProfessionalAttested((value) => !value)
-                      }
-                      style={styles.checkboxRow}
+                      onPress={() => {
+                        setAdultProfessionalAttested((value) => !value);
+                        setError("");
+                      }}
+                      style={({ pressed, hovered, focused }) => [
+                        styles.checkboxRow,
+                        hovered && styles.controlHovered,
+                        focused && interaction.focus,
+                        pressed && interaction.pressed,
+                      ]}
                     >
                       <View
                         style={[
@@ -1513,6 +1815,21 @@ export default function MyMaterials({ onExit }) {
                         service or for under-18 users.
                       </Text>
                     </Pressable>
+                  ) : null}
+                  {accountMode === "register" &&
+                  accountValidationAttempted &&
+                  !adultProfessionalAttested ? (
+                    <Text accessibilityRole="alert" style={styles.fieldWarning}>
+                      This attestation is required only if you are 18+ and will
+                      use Gemini for professional or business learning.
+                    </Text>
+                  ) : null}
+                  {accountMode === "register" ? (
+                    <Text style={styles.fieldHint}>
+                      Only attest if both statements are true. If they do not
+                      apply, leave this unchecked; local study features remain
+                      available without a cloud account.
+                    </Text>
                   ) : null}
                   {error ? (
                     <Text accessibilityRole="alert" style={styles.error}>
@@ -1542,9 +1859,10 @@ export default function MyMaterials({ onExit }) {
                   <Text style={styles.small}>
                     StudyPrep stores an email and password hash for sign-in. It
                     does not collect date of birth; account creation relies on
-                    your truthful adult/professional attestation. This classroom
-                    implementation does not include email verification or
-                    account recovery.
+                    your truthful adult/professional attestation. Email reset
+                    codes work when the API has SMTP configured. Email
+                    verification is not included; contact the project
+                    administrator if a reset email does not arrive.
                   </Text>
                   <Text
                     accessibilityRole="link"
@@ -1555,6 +1873,129 @@ export default function MyMaterials({ onExit }) {
                   >
                     Review Google's current Gemini API terms
                   </Text>
+                </>
+              )}
+            </>
+          )}
+          {page === "passwordReset" && (
+            <>
+              {passwordResetComplete ? (
+                <>
+                  <Text style={styles.heading}>Password updated</Text>
+                  <View style={styles.noticeCard}>
+                    <Text style={styles.noticeCardText}>
+                      {passwordResetMessage ||
+                        "Your password was reset. Sign in with the new password."}
+                    </Text>
+                  </View>
+                  <Action
+                    label="Back to sign in"
+                    onPress={() => {
+                      setPasswordResetComplete(false);
+                      setPasswordResetMessage("");
+                      setError("");
+                      setPage("account");
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <Text style={styles.heading}>Reset your password</Text>
+                  <Text style={styles.intro}>
+                    Enter the email address for your account. We’ll send a
+                    one-time reset code if an account matches; it expires after
+                    15 minutes.
+                  </Text>
+                  <Field
+                    label="Email"
+                    value={passwordResetEmail}
+                    onChangeText={(value) => {
+                      setPasswordResetEmail(value);
+                      setError("");
+                    }}
+                    placeholder="you@example.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    helperText="Check your inbox and spam folder. If the message does not arrive, contact the project administrator."
+                  />
+                  {passwordResetCodeSent ? (
+                    <>
+                      <View style={styles.noticeCard}>
+                        <Text style={styles.noticeCardText}>
+                          {passwordResetMessage}
+                        </Text>
+                      </View>
+                      <Field
+                        label="12-digit reset code"
+                        value={passwordResetCode}
+                        onChangeText={(value) => {
+                          setPasswordResetCode(value.replace(/\D/g, ""));
+                          setError("");
+                        }}
+                        placeholder="Enter the code from your email"
+                        keyboardType="number-pad"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={12}
+                      />
+                      <Field
+                        label="New password · 12–128 characters"
+                        value={passwordResetNewPassword}
+                        onChangeText={(value) => {
+                          setPasswordResetNewPassword(value);
+                          setError("");
+                        }}
+                        placeholder="Choose a new password"
+                        secureTextEntry
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        maxLength={128}
+                        helperText="Use at least 12 characters and no more than 128."
+                      />
+                      <Action
+                        label={passwordResetBusy ? "Resetting…" : "Reset password"}
+                        onPress={completePasswordReset}
+                        disabled={passwordResetBusy || !isApiConfigured()}
+                      />
+                      <View style={{ marginTop: 10 }}>
+                        <Action
+                          secondary
+                          label={passwordResetBusy ? "Sending…" : "Send another code"}
+                          onPress={requestPasswordReset}
+                          disabled={passwordResetBusy || !isApiConfigured()}
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <Action
+                      label={passwordResetBusy ? "Sending…" : "Send reset code"}
+                      onPress={requestPasswordReset}
+                      disabled={passwordResetBusy || !isApiConfigured()}
+                    />
+                  )}
+                  {error ? (
+                    <Text accessibilityRole="alert" style={styles.error}>
+                      {error}
+                    </Text>
+                  ) : null}
+                  {!isApiConfigured() ? (
+                    <Text style={styles.small}>
+                      Password reset needs the StudyPrep API to be configured.
+                      Local study materials remain available on this device.
+                    </Text>
+                  ) : null}
+                  <View style={{ marginTop: 10 }}>
+                    <Action
+                      secondary
+                      label="Back to sign in"
+                      onPress={() => {
+                        setError("");
+                        setPasswordResetComplete(false);
+                        setPage("account");
+                      }}
+                    />
+                  </View>
                 </>
               )}
             </>
@@ -1611,6 +2052,8 @@ export default function MyMaterials({ onExit }) {
               <Text style={styles.label}>SOURCE NOTE · SELECT TEXT ONLY</Text>
               <TextInput
                 accessibilityLabel="Select text from the saved note"
+                onFocus={() => setSelectionFocused(true)}
+                onBlur={() => setSelectionFocused(false)}
                 multiline
                 maxLength={100_000}
                 onChangeText={updateSelectionDraft}
@@ -1619,7 +2062,7 @@ export default function MyMaterials({ onExit }) {
                 selectTextOnFocus={false}
                 textAlignVertical="top"
                 value={selectionDraftText}
-                style={styles.selectionInput}
+                style={[styles.selectionInput, selectionFocused && styles.inputFocused]}
               />
               <Text style={styles.small}>
                 Highlight at least 80 characters. Only the highlighted passage
@@ -1659,7 +2102,12 @@ export default function MyMaterials({ onExit }) {
                       setConfirmedSelectedText("");
                       setAiConsent(false);
                     }}
-                    style={styles.clearSelection}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.clearSelection,
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
+                    ]}
                   >
                     <Text style={styles.termsLink}>Clear confirmed text</Text>
                   </Pressable>
@@ -1667,7 +2115,12 @@ export default function MyMaterials({ onExit }) {
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: aiConsent }}
                     onPress={() => setAiConsent((value) => !value)}
-                    style={styles.checkboxRow}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.checkboxRow,
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
+                    ]}
                   >
                     <View
                       style={[
@@ -1860,9 +2313,12 @@ export default function MyMaterials({ onExit }) {
                             onPress={() =>
                               updateQuestion(questionIndex, "type", value)
                             }
-                            style={[
+                            style={({ pressed, hovered, focused }) => [
                               styles.chip,
                               question.type === value && styles.chipSelected,
+                              hovered && styles.controlHovered,
+                              focused && interaction.focus,
+                              pressed && interaction.pressed,
                             ]}
                           >
                             <Text
@@ -1916,10 +2372,13 @@ export default function MyMaterials({ onExit }) {
                                     optionIndex,
                                   )
                                 }
-                                style={[
+                                style={({ pressed, hovered, focused }) => [
                                   styles.radio,
                                   question.correctIndex === optionIndex &&
                                     styles.radioSelected,
+                                  hovered && styles.controlHovered,
+                                  focused && interaction.focus,
+                                  pressed && interaction.pressed,
                                 ]}
                               >
                                 <Text style={styles.radioText}>
@@ -2101,10 +2560,12 @@ export default function MyMaterials({ onExit }) {
                         disabled={answerChecked}
                         onPress={() => setAnswerResponse(optionIndex)}
                         key={optionIndex}
-                        style={[
+                        style={({ pressed, hovered, focused }) => [
                           styles.answer,
-                          answerResponse === optionIndex &&
-                            styles.answerSelected,
+                          answerResponse === optionIndex && styles.answerSelected,
+                          hovered && styles.controlHovered,
+                          focused && interaction.focus,
+                          pressed && !answerChecked && interaction.pressed,
                         ]}
                       >
                         <Text style={styles.answerText}>
@@ -2224,9 +2685,9 @@ export default function MyMaterials({ onExit }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
+  container: { flex: 1, backgroundColor: palette.surface },
   header: {
-    backgroundColor: "#5935c7",
+    backgroundColor: palette.brandHeader,
     paddingHorizontal: 25,
     paddingTop: 24,
     paddingBottom: 28,
@@ -2236,15 +2697,16 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: controlSize.minTap,
+    height: controlSize.minTap,
+    borderRadius: radii.pill,
     backgroundColor: "#7549e7",
     alignItems: "center",
     justifyContent: "center",
   },
+  backHovered: { opacity: 0.9 },
   backText: { fontSize: 30, lineHeight: 34, color: "#fff" },
-  headerCopy: { flex: 1 },
+  headerCopy: { flex: 1, minWidth: 0 },
   headerTitle: {
     fontSize: 27,
     lineHeight: 33,
@@ -2258,9 +2720,9 @@ const styles = StyleSheet.create({
     color: "#e2d7ff",
     marginTop: 6,
   },
-  body: { padding: 25, paddingBottom: 45 },
+  body: { padding: 25, paddingBottom: 45, width: "100%", alignSelf: "center" },
   eyebrow: {
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 1.3,
     fontWeight: "800",
     color: "#7e6c9a",
@@ -2285,7 +2747,7 @@ const styles = StyleSheet.create({
   },
   cloudHeading: { fontSize: 15, fontWeight: "800", color: "#2d1c45" },
   cloudCopy: { fontSize: 13, lineHeight: 19, color: "#5e526c" },
-  cloudFinePrint: { fontSize: 11, lineHeight: 16, color: "#6d5a83" },
+  cloudFinePrint: { fontSize: 12, lineHeight: 18, color: "#6d5a83" },
   noticeCard: {
     backgroundColor: "#f4effb",
     borderRadius: 14,
@@ -2296,12 +2758,16 @@ const styles = StyleSheet.create({
   accountModeRow: { flexDirection: "row", gap: 9, marginBottom: 18 },
   accountMode: {
     flex: 1,
+    minHeight: controlSize.minTap,
     borderWidth: 1,
     borderColor: "#d9cde8",
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: radii.control,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: "center",
+    justifyContent: "center",
   },
+  controlHovered: { opacity: 0.94 },
   accountModeSelected: { backgroundColor: "#5921db", borderColor: "#5921db" },
   accountModeText: { fontSize: 13, fontWeight: "700", color: "#513b6b" },
   accountModeTextSelected: { color: "#fff" },
@@ -2337,6 +2803,19 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
     marginTop: 12,
+  },
+  forgotPassword: {
+    alignSelf: "flex-start",
+    minHeight: controlSize.minTap,
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    marginBottom: 2,
+  },
+  forgotPasswordText: {
+    color: "#5523bf",
+    fontSize: 13,
+    fontWeight: "700",
+    textDecorationLine: "underline",
   },
   selectionInput: {
     borderWidth: 1,
@@ -2376,9 +2855,11 @@ const styles = StyleSheet.create({
   },
   createGridItem: { width: "48%", marginBottom: 8 },
   button: {
-    minHeight: 50,
-    backgroundColor: "#5921db",
-    borderRadius: 14,
+    minHeight: controlSize.minButton,
+    backgroundColor: palette.brand,
+    borderRadius: radii.control,
+    borderWidth: 1,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,
@@ -2390,19 +2871,22 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "center",
   },
-  secondary: { backgroundColor: "#f1eafb" },
+  secondary: { backgroundColor: palette.brandSoft },
   secondaryText: { color: "#5523bf" },
+  buttonHovered: interaction.hovered,
   material: {
+    minWidth: 0,
     backgroundColor: "#faf9fc",
     borderWidth: 1,
     borderColor: "#eee8f6",
-    borderRadius: 16,
+    borderRadius: radii.card,
     marginBottom: 10,
     padding: 14,
     flexDirection: "row",
     gap: 12,
     alignItems: "center",
   },
+  materialHovered: { borderColor: palette.borderStrong },
   materialIcon: {
     width: 45,
     height: 45,
@@ -2413,7 +2897,7 @@ const styles = StyleSheet.create({
   },
   iconText: { fontSize: 21, color: "#5a24d4" },
   materialType: {
-    fontSize: 9,
+    fontSize: 10,
     letterSpacing: 1,
     fontWeight: "800",
     color: "#806da0",
@@ -2426,17 +2910,61 @@ const styles = StyleSheet.create({
   },
   arrow: { fontSize: 19, color: "#846ba8" },
   field: { marginBottom: 16 },
+  fieldHint: { color: "#766a83", fontSize: 12, lineHeight: 18, marginTop: 6 },
+  fieldWarning: { color: palette.error, fontSize: 13, lineHeight: 19, marginTop: 6 },
   label: { fontSize: 13, fontWeight: "700", color: "#3c2a53", marginBottom: 8 },
   input: {
     borderWidth: 1,
-    borderColor: "#d8cce7",
-    borderRadius: 12,
-    backgroundColor: "#fff",
-    color: "#291a40",
+    borderColor: palette.borderStrong,
+    borderRadius: radii.control,
+    backgroundColor: palette.surface,
+    color: palette.text,
     fontSize: 15,
-    minHeight: 48,
+    minHeight: controlSize.minInput,
     paddingHorizontal: 14,
     paddingVertical: 11,
+  },
+  inputFocused: { borderColor: palette.focus, borderWidth: 2 },
+  passwordInputWrap: { position: "relative" },
+  passwordInput: { paddingRight: 58 },
+  passwordToggle: {
+    position: "absolute",
+    right: 4,
+    top: 2,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+  },
+  passwordEye: {
+    width: 24,
+    height: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  passwordEyeOutline: {
+    width: 21,
+    height: 13,
+    borderWidth: 1.7,
+    borderColor: palette.textSoft,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  passwordEyePupil: {
+    width: 5,
+    height: 5,
+    borderRadius: radii.pill,
+    backgroundColor: palette.textSoft,
+  },
+  passwordEyeSlash: {
+    position: "absolute",
+    width: 26,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: palette.textSoft,
+    transform: [{ rotate: "-42deg" }],
   },
   multiline: { minHeight: 85, textAlignVertical: "top" },
   editorCard: {
@@ -2446,7 +2974,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   cardHeading: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1,
     color: "#7044bb",
@@ -2454,11 +2982,14 @@ const styles = StyleSheet.create({
   },
   typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   chip: {
+    minHeight: controlSize.minTap,
     borderWidth: 1,
     borderColor: "#d7cae9",
-    borderRadius: 20,
+    borderRadius: radii.pill,
     paddingVertical: 9,
     paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
   chipSelected: { backgroundColor: "#5b24d8", borderColor: "#5b24d8" },
   chipText: { fontSize: 12, fontWeight: "700", color: "#513b6b" },
@@ -2470,9 +3001,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   radio: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: controlSize.minTap,
+    height: controlSize.minTap,
+    borderRadius: radii.pill,
     borderColor: "#9e88bc",
     borderWidth: 2,
     alignItems: "center",

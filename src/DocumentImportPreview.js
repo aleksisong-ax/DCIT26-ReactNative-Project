@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
+import useResponsiveLayout from "./responsive";
+import { controlSize, interaction, palette, radii } from "./designTokens";
 import {
   createImportedMaterialDrafts,
   IMPORT_MATERIAL_OPTIONS,
@@ -34,10 +36,13 @@ function ImportAction({ label, onPress, disabled = false, primary = false }) {
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ pressed, hovered, focused }) => [
         styles.button,
         primary && styles.primaryButton,
-        (pressed || disabled) && styles.pressed,
+        hovered && !disabled && styles.hovered,
+        focused && !disabled && interaction.focus,
+        pressed && !disabled && interaction.pressed,
+        disabled && interaction.disabled,
       ]}
     >
       <Text style={[styles.buttonText, primary && styles.primaryButtonText]}>
@@ -63,6 +68,8 @@ export default function DocumentImportPreview({
   saving,
   error,
 }) {
+  const layout = useResponsiveLayout();
+  const [textFocused, setTextFocused] = useState(false);
   const hasCurrentDrafts = documentFile.draftsText === documentFile.text;
   const cards = hasCurrentDrafts ? documentFile.cards : [];
   const questions = hasCurrentDrafts ? documentFile.questions : [];
@@ -136,7 +143,10 @@ export default function DocumentImportPreview({
             accessible
             resizeMode="contain"
             source={{ uri: documentFile.imageUri }}
-            style={styles.image}
+            style={[
+              styles.image,
+              { height: layout.phone ? 200 : layout.tablet ? 280 : 320 },
+            ]}
           />
           <Text style={styles.small}>
             Keep this image visible while you review or transcribe the text.
@@ -158,7 +168,7 @@ export default function DocumentImportPreview({
           ? "TRANSCRIBE OR EDIT TEXT"
           : "REVIEW AND EDIT EXTRACTED TEXT"}
       </Text>
-      <View style={styles.textPreview}>
+      <View style={[styles.textPreview, textFocused && styles.textPreviewFocused]}>
         <TextInput
           accessibilityLabel={
             documentFile.needsManualTranscription
@@ -166,6 +176,8 @@ export default function DocumentImportPreview({
               : "Extracted text, editable"
           }
           editable={!actionsDisabled}
+          onFocus={() => setTextFocused(true)}
+          onBlur={() => setTextFocused(false)}
           multiline
           maxLength={100_000}
           onChangeText={onTextChange}
@@ -175,7 +187,7 @@ export default function DocumentImportPreview({
               : "Review and edit the extracted text here"
           }
           scrollEnabled
-          style={styles.previewInput}
+          style={[styles.previewInput, { height: layout.phone ? 220 : 300 }]}
           textAlignVertical="top"
           value={documentFile.text}
         />
@@ -249,10 +261,13 @@ export default function DocumentImportPreview({
                 accessibilityState={{ checked, disabled: actionsDisabled || !hasText }}
                 disabled={actionsDisabled || !hasText}
                 onPress={() => onToggleMaterialType(option.value)}
-                style={({ pressed }) => [
+                style={({ pressed, hovered, focused }) => [
                   styles.choiceRow,
                   checked && styles.choiceRowSelected,
-                  (pressed || actionsDisabled || !hasText) && styles.pressed,
+                  hovered && !actionsDisabled && hasText && styles.hovered,
+                  focused && !actionsDisabled && hasText && interaction.focus,
+                  pressed && !actionsDisabled && hasText && interaction.pressed,
+                  (actionsDisabled || !hasText) && interaction.disabled,
                 ]}
               >
                 <View style={[styles.check, checked && styles.checkSelected]}>
@@ -378,7 +393,7 @@ const styles = {
   },
   image: { width: "100%", height: 260 },
   sectionLabel: {
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 1,
     fontWeight: "800",
     color: "#806da0",
@@ -391,6 +406,7 @@ const styles = {
     borderRadius: 14,
     padding: 14,
   },
+  textPreviewFocused: { borderColor: palette.focus },
   previewInput: {
     height: 240,
     fontSize: 14,
@@ -405,7 +421,7 @@ const styles = {
     backgroundColor: "#f8f5fd",
   },
   draftLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     color: "#7044bb",
     marginTop: 8,
@@ -447,7 +463,7 @@ const styles = {
   checkMark: { color: "#fff", fontSize: 14, fontWeight: "800" },
   choiceCopy: { flex: 1 },
   choiceTitle: { color: "#342447", fontSize: 13, fontWeight: "800" },
-  choiceDetail: { color: "#756981", fontSize: 11, lineHeight: 16, marginTop: 2 },
+  choiceDetail: { color: "#756981", fontSize: 12, lineHeight: 17, marginTop: 2 },
   generatedPreview: {
     borderRadius: 12,
     backgroundColor: "#f8f5fd",
@@ -462,17 +478,17 @@ const styles = {
   generatedText: { color: "#5e526c", fontSize: 12, lineHeight: 17, marginTop: 4 },
   actions: { gap: 9, marginTop: 20 },
   button: {
-    minHeight: 48,
-    borderRadius: 13,
+    minHeight: controlSize.minButton,
+    borderRadius: radii.control,
     borderWidth: 1,
-    borderColor: "#d8cce7",
-    backgroundColor: "#f4effb",
+    borderColor: palette.borderStrong,
+    backgroundColor: palette.brandSoft,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  primaryButton: { backgroundColor: "#5921db", borderColor: "#5921db" },
+  primaryButton: { backgroundColor: palette.brand, borderColor: palette.brand },
   buttonText: {
     color: "#5523bf",
     fontSize: 13,
@@ -480,6 +496,6 @@ const styles = {
     textAlign: "center",
   },
   primaryButtonText: { color: "#fff" },
-  pressed: { opacity: 0.65 },
+  hovered: { opacity: 0.94 },
   small: { color: "#766a83", fontSize: 12, lineHeight: 18, marginTop: 12 },
 };

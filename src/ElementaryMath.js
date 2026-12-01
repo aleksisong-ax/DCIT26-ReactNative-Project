@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import useResponsiveLayout, { widthForColumns } from './responsive';
+import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';
 import { mathTiers } from './mathLessons';
 import { additionalMathPractice } from './mathPractice';
 
 export default function ElementaryMath({ onExit }) {
+  const layout = useResponsiveLayout();
   const [tierIndex, setTierIndex] = useState(null);
   const [lessonIndex, setLessonIndex] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -39,12 +42,18 @@ export default function ElementaryMath({ onExit }) {
   }
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: layout.pagePadding }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
           onPress={goBack}
-          style={styles.back}
+          hitSlop={4}
+          style={({ pressed, hovered, focused }) => [
+            styles.back,
+            hovered && styles.controlHovered,
+            focused && interaction.focus,
+            pressed && interaction.pressed,
+          ]}
         >
           <Text style={styles.backText}>‹</Text>
         </Pressable>
@@ -56,58 +65,80 @@ export default function ElementaryMath({ onExit }) {
         </View>
       </View>
       <Entrance key={`${tierIndex}-${lessonIndex}`} fill>
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.body,
+            { paddingHorizontal: layout.pagePadding, maxWidth: layout.contentMaxWidth },
+          ]}
+        >
           {!tier && (
             <>
               <Text style={styles.heading}>Choose a learning tier</Text>
               <Text style={styles.intro}>Explore four focus areas at the level that fits you.</Text>
-              {mathTiers.map((tierOption, tierPosition) => (
-                <Pressable
-                  key={tierOption.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${tierOption.title}, ${tierOption.grades}`}
-                  onPress={() => setTierIndex(tierPosition)}
-                  style={({ pressed }) => [
-                    styles.tierCard,
-                    tierPosition === 1 && styles.tierCardSecond,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.tierGrades}>{tierOption.grades.toUpperCase()}</Text>
-                  <Text style={styles.tierTitle}>{tierOption.title}</Text>
-                  <Text style={styles.tierDescription}>{tierOption.description}</Text>
-                  <Text style={styles.tierAction}>Explore lessons →</Text>
-                </Pressable>
-              ))}
+              <View style={styles.choiceGrid}>
+                {mathTiers.map((tierOption, tierPosition) => (
+                  <Pressable
+                    key={tierOption.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${tierOption.title}, ${tierOption.grades}`}
+                    onPress={() => setTierIndex(tierPosition)}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.tierCard,
+                      { width: layout.twoColumn ? widthForColumns(2) : '100%' },
+                      tierPosition === 1 && styles.tierCardSecond,
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
+                    ]}
+                  >
+                    <Text style={styles.tierGrades}>
+                      {tierOption.grades.toUpperCase()}
+                    </Text>
+                    <Text style={styles.tierTitle}>{tierOption.title}</Text>
+                    <Text style={styles.tierDescription}>
+                      {tierOption.description}
+                    </Text>
+                    <Text style={styles.tierAction}>Explore lessons →</Text>
+                  </Pressable>
+                ))}
+              </View>
             </>
           )}
           {tier && !lesson && (
             <>
               <Text style={styles.heading}>Focus areas</Text>
               <Text style={styles.intro}>{tier.description}</Text>
-              {tier.lessons.map((lessonOption, lessonPosition) => (
-                <Pressable
-                  key={lessonOption.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${lessonOption.title}`}
-                  onPress={() => {
-                    resetPractice();
-                    setLessonIndex(lessonPosition);
-                  }}
-                  style={({ pressed }) => [styles.lessonCard, pressed && styles.pressed]}
-                >
-                  <View style={styles.iconBox}>
-                    <Text style={styles.iconText}>{lessonOption.icon}</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.lessonTitle}>{lessonOption.title}</Text>
-                    <Text style={styles.lessonMeta}>
-                      {lessonOption.topics.length} topics · 10 practice questions
-                    </Text>
-                  </View>
-                  <Text style={styles.arrow}>↗</Text>
-                </Pressable>
-              ))}
+              <View style={styles.choiceGrid}>
+                {tier.lessons.map((lessonOption, lessonPosition) => (
+                  <Pressable
+                    key={lessonOption.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${lessonOption.title}`}
+                    onPress={() => {
+                      resetPractice();
+                      setLessonIndex(lessonPosition);
+                    }}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.lessonCard,
+                      { width: layout.twoColumn ? widthForColumns(2) : '100%' },
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
+                    ]}
+                  >
+                    <View style={styles.iconBox}>
+                      <Text style={styles.iconText}>{lessonOption.icon}</Text>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.lessonTitle}>{lessonOption.title}</Text>
+                      <Text style={styles.lessonMeta}>
+                        {lessonOption.topics.length} topics · 10 practice questions
+                      </Text>
+                    </View>
+                    <Text style={styles.arrow}>↗</Text>
+                  </Pressable>
+                ))}
+              </View>
             </>
           )}
           {lesson && (
@@ -116,12 +147,20 @@ export default function ElementaryMath({ onExit }) {
               <Text style={styles.intro}>
                 Explore each idea, then try the practice questions below.
               </Text>
-              {lesson.topics.map(([title, text]) => (
-                <View style={styles.topicCard} key={title}>
-                  <Text style={styles.topicTitle}>{title}</Text>
-                  <Text style={styles.topicText}>{text}</Text>
-                </View>
-              ))}
+              <View style={styles.choiceGrid}>
+                {lesson.topics.map(([title, text]) => (
+                  <View
+                    key={title}
+                    style={[
+                      styles.topicCard,
+                      { width: layout.twoColumn ? widthForColumns(2) : '100%' },
+                    ]}
+                  >
+                    <Text style={styles.topicTitle}>{title}</Text>
+                    <Text style={styles.topicText}>{text}</Text>
+                  </View>
+                ))}
+              </View>
               <Text style={[styles.heading, styles.practiceHeading]}>Try it yourself</Text>
               <View style={styles.practiceCard}>
                 <Text style={styles.progress}>
@@ -148,10 +187,12 @@ export default function ElementaryMath({ onExit }) {
                         [questionIndex]: optionIndex,
                       }))
                     }
-                    style={({ pressed }) => [
+                    style={({ pressed, hovered, focused }) => [
                       styles.option,
                       selectedAnswerIndex === optionIndex && styles.optionSelected,
-                      pressed && styles.pressed,
+                      hovered && styles.controlHovered,
+                      focused && interaction.focus,
+                      pressed && interaction.pressed,
                     ]}
                   >
                     <Text style={styles.optionText}>{option}</Text>
@@ -171,7 +212,13 @@ export default function ElementaryMath({ onExit }) {
                     accessibilityState={{ disabled: questionIndex === 0 }}
                     disabled={questionIndex === 0}
                     onPress={() => setQuestionIndex((previousIndex) => previousIndex - 1)}
-                    style={[styles.navButton, questionIndex === 0 && styles.navDisabled]}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.navButton,
+                      questionIndex === 0 && styles.navDisabled,
+                      hovered && questionIndex !== 0 && styles.controlHovered,
+                      focused && questionIndex !== 0 && interaction.focus,
+                      pressed && questionIndex !== 0 && interaction.pressed,
+                    ]}
                   >
                     <Text style={styles.navText}>← Previous</Text>
                   </Pressable>
@@ -182,9 +229,12 @@ export default function ElementaryMath({ onExit }) {
                     }}
                     disabled={questionIndex === practiceQuestions.length - 1}
                     onPress={() => setQuestionIndex((previousIndex) => previousIndex + 1)}
-                    style={[
+                    style={({ pressed, hovered, focused }) => [
                       styles.navButton,
                       questionIndex === practiceQuestions.length - 1 && styles.navDisabled,
+                      hovered && questionIndex !== practiceQuestions.length - 1 && styles.controlHovered,
+                      focused && questionIndex !== practiceQuestions.length - 1 && interaction.focus,
+                      pressed && questionIndex !== practiceQuestions.length - 1 && interaction.pressed,
                     ]}
                   >
                     <Text style={styles.navText}>Next →</Text>
@@ -199,9 +249,9 @@ export default function ElementaryMath({ onExit }) {
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: palette.surface },
   header: {
-    backgroundColor: '#5935c7',
+    backgroundColor: palette.brandHeader,
     paddingHorizontal: 25,
     paddingTop: 24,
     paddingBottom: 28,
@@ -211,33 +261,35 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: controlSize.minTap,
+    height: controlSize.minTap,
+    borderRadius: radii.pill,
     backgroundColor: '#7549e7',
     alignItems: 'center',
     justifyContent: 'center',
   },
   backText: { fontSize: 30, lineHeight: 34, color: '#fff' },
-  headerText: { flex: 1 },
-  headerTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#fff' },
+  headerText: { flex: 1, minWidth: 0 },
+  headerTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#fff', flexShrink: 1 },
   headerSubtitle: { fontSize: 13, lineHeight: 19, color: '#e2d7ff', marginTop: 6 },
-  body: { padding: 25, paddingBottom: 45 },
+  body: { padding: 25, paddingBottom: 45, width: '100%', alignSelf: 'center' },
+  choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   heading: { fontSize: 22, fontWeight: '800', color: '#26163e' },
   intro: { fontSize: 14, lineHeight: 21, color: '#695d78', marginTop: 8, marginBottom: 22 },
-  tierCard: { backgroundColor: '#5935c7', borderRadius: 18, padding: 21, marginBottom: 12 },
+  tierCard: { backgroundColor: palette.brandHeader, borderRadius: radii.panel, padding: 21, marginBottom: 12 },
   tierCardSecond: { backgroundColor: '#1f7180' },
   tierGrades: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: '#f1eaff' },
   tierTitle: { fontSize: 22, fontWeight: '800', color: '#fff', marginTop: 6 },
   tierDescription: { fontSize: 14, lineHeight: 20, color: '#fff', marginTop: 7 },
   tierAction: { fontSize: 13, fontWeight: '800', color: '#fff', marginTop: 17 },
-  pressed: { opacity: 0.7 },
+  controlHovered: { opacity: 0.94 },
   lessonCard: {
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: radii.card,
     borderWidth: 1,
     borderColor: '#eae4f1',
     backgroundColor: '#faf9fc',
@@ -255,11 +307,11 @@ const styles = StyleSheet.create({
   lessonTitle: { fontSize: 16, fontWeight: '800', color: '#302442' },
   lessonMeta: { fontSize: 12, color: '#6e617b', marginTop: 5 },
   arrow: { fontSize: 19, color: '#6c558b' },
-  topicCard: { padding: 17, borderRadius: 15, backgroundColor: '#f7f3fc', marginBottom: 10 },
+  topicCard: { padding: 17, borderRadius: radii.control, backgroundColor: '#f7f3fc', marginBottom: 10 },
   topicTitle: { fontSize: 15, fontWeight: '800', color: '#432772' },
   topicText: { fontSize: 14, lineHeight: 21, color: '#40334f', marginTop: 7 },
   practiceHeading: { marginTop: 24, marginBottom: 14 },
-  practiceCard: { padding: 18, borderRadius: 18, borderWidth: 1, borderColor: '#e7dff1' },
+  practiceCard: { padding: 18, borderRadius: radii.panel, borderWidth: 1, borderColor: '#e7dff1' },
   progress: {
     fontSize: 11,
     fontWeight: '800',
@@ -270,7 +322,7 @@ const styles = StyleSheet.create({
   navigation: { flexDirection: 'row', gap: 10, marginTop: 18 },
   navButton: {
     flex: 1,
-    minHeight: 44,
+    minHeight: controlSize.minTap,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
