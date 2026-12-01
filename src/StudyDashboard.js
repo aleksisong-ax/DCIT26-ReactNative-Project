@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ImageBackground,
+  Animated,
+  Easing,
   Linking,
   Pressable,
   ScrollView,
@@ -12,6 +14,7 @@ import {
 import useResponsiveLayout from './responsive';
 import { interaction, palette } from './designTokens';
 import PwaInstallControl from './PwaInstallControl';
+import useReducedMotion from './useReducedMotion';
 
 // A fixed general-knowledge sample set; it is not personalized or refreshed daily.
 const sampleChallengeQuestions = [
@@ -198,6 +201,113 @@ function ProfileGlyph() {
   );
 }
 
+function MotionView({ children, delay = 0, style }) {
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    progress.stopAnimation();
+    if (reduceMotion) {
+      progress.setValue(1);
+      return undefined;
+    }
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      delay,
+      duration: 360,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [delay, progress, reduceMotion]);
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [14, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function AnimatedProgress({ value }) {
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(value)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(value);
+      return undefined;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: value,
+      duration: 420,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reduceMotion, value]);
+  return (
+    <Animated.View
+      style={[
+        styles.quizProgressFill,
+        {
+          width: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: ['0%', '100%'],
+          }),
+        },
+      ]}
+    />
+  );
+}
+
+function AnimatedTabIcon({ selected, style, children }) {
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.setValue(selected ? 1 : 0);
+      return undefined;
+    }
+    Animated.spring(progress, {
+      toValue: selected ? 1 : 0,
+      damping: 14,
+      stiffness: 220,
+      mass: 0.7,
+      useNativeDriver: true,
+    }).start();
+  }, [progress, reduceMotion, selected]);
+  return (
+    <Animated.Text
+      style={[
+        style,
+        {
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
+            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.Text>
+  );
+}
+
 export function HomeDashboard({
   onContinue,
   onDaily,
@@ -338,51 +448,56 @@ export function HomeDashboard({
         },
       ]}
     >
-      <View style={styles.homeHeader}>
-        <View style={styles.homeGreeting}>
-          <Text numberOfLines={1} style={styles.eyebrow}>{dateLabel}</Text>
-          <Text style={styles.homeTitle}>{greeting}</Text>
+      <MotionView>
+        <View style={styles.homeHeader}>
+          <View style={styles.homeGreeting}>
+            <Text numberOfLines={1} style={styles.eyebrow}>{dateLabel}</Text>
+            <Text style={styles.homeTitle}>{greeting}</Text>
+          </View>
+          <View style={styles.homeHeaderActions}>
+            <PwaInstallControl />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open your materials and optional cloud settings"
+              onPress={onAccount}
+              style={({ pressed, hovered, focused }) =>
+                PressableStyle({ pressed, hovered, focused }, styles.accountButton)
+              }
+            >
+              <ProfileGlyph />
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.homeHeaderActions}>
-          <PwaInstallControl />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open your materials and optional cloud settings"
-            onPress={onAccount}
-            style={({ pressed, hovered, focused }) =>
-              PressableStyle({ pressed, hovered, focused }, styles.accountButton)
-            }
-          >
-            <ProfileGlyph />
-          </Pressable>
-        </View>
-      </View>
+      </MotionView>
 
       <View style={[styles.homeColumns, layout.splitLayout && styles.homeColumnsWide]}>
         <View style={[styles.homeColumn, layout.splitLayout && styles.homePrimary]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Start Learning how to learn"
-            onPress={onContinue}
-            style={({ pressed, hovered, focused }) =>
-              PressableStyle({ pressed, hovered, focused }, styles.continueCard)
-            }
-          >
-            <Text style={styles.continueLabel}>START LEARNING</Text>
-            <Text style={styles.continueTitle}>Learning how to learn</Text>
-            <Text style={styles.continueSubtitle}>Unit 01 · Flashcard, quiz, or reviewer</Text>
-            <View style={styles.continueFooter}>
-              <Text style={styles.continueAction}>Choose how to study</Text>
-              <View style={styles.continueArrow}><Text style={styles.continueArrowText}>↗</Text></View>
-            </View>
-            <View style={styles.continueOrbit} pointerEvents="none" />
-          </Pressable>
+          <MotionView delay={55}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Start Learning how to learn"
+              onPress={onContinue}
+              style={({ pressed, hovered, focused }) =>
+                PressableStyle({ pressed, hovered, focused }, styles.continueCard)
+              }
+            >
+              <Text style={styles.continueLabel}>START LEARNING</Text>
+              <Text style={styles.continueTitle}>Learning how to learn</Text>
+              <Text style={styles.continueSubtitle}>Unit 01 · Flashcard, quiz, or reviewer</Text>
+              <View style={styles.continueFooter}>
+                <Text style={styles.continueAction}>Choose how to study</Text>
+                <View style={styles.continueArrow}><Text style={styles.continueArrowText}>↗</Text></View>
+              </View>
+              <View style={styles.continueOrbit} pointerEvents="none" />
+            </Pressable>
+          </MotionView>
 
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Featured discovery</Text>
-            <Text style={styles.dailyBadge}>{discoveryBadge}</Text>
-          </View>
-          <View style={[styles.dailyCard, revealed && styles.dailyCardRevealed]}>
+          <MotionView delay={110}>
+            <View style={styles.sectionHeading}>
+              <Text style={styles.sectionTitle}>Featured discovery</Text>
+              <Text style={styles.dailyBadge}>{discoveryBadge}</Text>
+            </View>
+            <View style={[styles.dailyCard, revealed && styles.dailyCardRevealed]}>
             <ImageBackground
               source={discoveryImageSource}
               resizeMode="cover"
@@ -443,11 +558,13 @@ export function HomeDashboard({
                 </Text>
               ) : null}
             </View>
-          </View>
+            </View>
+          </MotionView>
         </View>
 
         <View style={[styles.homeColumn, layout.splitLayout && styles.homeSecondary]}>
-          <Pressable
+          <MotionView delay={layout.splitLayout ? 55 : 165}>
+            <Pressable
             accessibilityRole="button"
             accessibilityLabel="Start a five-question sample challenge; this fixed set is not personalized"
             onPress={onDaily}
@@ -467,33 +584,38 @@ export function HomeDashboard({
               <Text style={styles.challengeActionText}>Start</Text>
               <Text style={styles.challengeActionArrow}>↗</Text>
             </View>
-          </Pressable>
-
-          <View style={[styles.sectionHeading, styles.topicHeading]}>
-            <Text style={styles.sectionTitle}>Explore by topic</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onLearn}
-              style={({ pressed, hovered, focused }) =>
-                PressableStyle({ pressed, hovered, focused }, styles.seeAllButton)
-              }
-            >
-              <Text style={styles.seeAllText}>See all</Text>
             </Pressable>
-          </View>
-          <View style={styles.topicRow}>
-            <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} />
-            <TopicButton symbol="Aa" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} />
-            <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} />
-          </View>
+          </MotionView>
 
-          <View style={styles.homeNote}>
-            <Text style={styles.homeNoteIcon}>✦</Text>
-            <View style={styles.homeNoteCopy}>
-              <Text style={styles.homeNoteTitle}>Your pace, your path</Text>
-              <Text style={styles.homeNoteText}>Explore lessons or create study materials whenever you’re ready.</Text>
+          <MotionView delay={layout.splitLayout ? 110 : 220}>
+            <View style={[styles.sectionHeading, styles.topicHeading]}>
+              <Text style={styles.sectionTitle}>Explore by topic</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onLearn}
+                style={({ pressed, hovered, focused }) =>
+                  PressableStyle({ pressed, hovered, focused }, styles.seeAllButton)
+                }
+              >
+                <Text style={styles.seeAllText}>See all</Text>
+              </Pressable>
             </View>
-          </View>
+            <View style={styles.topicRow}>
+              <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} />
+              <TopicButton symbol="Aa" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} />
+              <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} />
+            </View>
+          </MotionView>
+
+          <MotionView delay={layout.splitLayout ? 165 : 275}>
+            <View style={styles.homeNote}>
+              <Text style={styles.homeNoteIcon}>✦</Text>
+              <View style={styles.homeNoteCopy}>
+                <Text style={styles.homeNoteTitle}>Your pace, your path</Text>
+                <Text style={styles.homeNoteText}>Explore lessons or create study materials whenever you’re ready.</Text>
+              </View>
+            </View>
+          </MotionView>
         </View>
       </View>
     </ScrollView>
@@ -576,7 +698,7 @@ export function DailyChallenge({ onBack }) {
           <>
             <View style={styles.quizProgressRow}>
               <View style={styles.quizProgressTrack}>
-                <View style={[styles.quizProgressFill, { width: `${((questionIndex + 1) / sampleChallengeQuestions.length) * 100}%` }]} />
+                <AnimatedProgress value={(questionIndex + 1) / sampleChallengeQuestions.length} />
               </View>
               <Text style={styles.quizProgressLabel}>{questionIndex + 1} / {sampleChallengeQuestions.length}</Text>
             </View>
@@ -605,12 +727,14 @@ export function DailyChallenge({ onBack }) {
               ))}
             </View>
             {selectedAnswer !== null ? (
-              <View style={[styles.answerNote, selectedAnswer === question.answer && styles.answerNoteCorrect]}>
-                <Text style={styles.answerNoteTitle}>
-                  {selectedAnswer === question.answer ? 'Correct' : `Answer: ${question.options[question.answer]}`}
-                </Text>
-                <Text style={styles.answerNoteBody}>{question.note}</Text>
-              </View>
+              <MotionView key={`${questionIndex}-${selectedAnswer}`}>
+                <View style={[styles.answerNote, selectedAnswer === question.answer && styles.answerNoteCorrect]}>
+                  <Text style={styles.answerNoteTitle}>
+                    {selectedAnswer === question.answer ? 'Correct' : `Answer: ${question.options[question.answer]}`}
+                  </Text>
+                  <Text style={styles.answerNoteBody}>{question.note}</Text>
+                </View>
+              </MotionView>
             ) : null}
             <Pressable
               accessibilityRole="button"
@@ -764,7 +888,12 @@ export function BottomNavigation({ active, onNavigate }) {
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[styles.bottomNavIcon, selected && styles.bottomNavIconSelected]}>{item.icon}</Text>
+            <AnimatedTabIcon
+              selected={selected}
+              style={[styles.bottomNavIcon, selected && styles.bottomNavIconSelected]}
+            >
+              {item.icon}
+            </AnimatedTabIcon>
             <Text style={[styles.bottomNavLabel, selected && styles.bottomNavLabelSelected]}>{item.label}</Text>
           </Pressable>
         );

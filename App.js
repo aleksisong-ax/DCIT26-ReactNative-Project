@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MyMaterials from './src/MyMaterials';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
@@ -13,6 +13,7 @@ import { interaction, palette, radii } from './src/designTokens';
 import Vocabulary from './src/Vocabulary';
 import FlipCard from './src/FlipCard';
 import Entrance from './src/Entrance';
+import useReducedMotion from './src/useReducedMotion';
 import ElementaryMath from './src/ElementaryMath';
 import {
   SafeAreaView,
@@ -24,6 +25,8 @@ import {
   Pressable,
   StyleSheet,
   StatusBar,
+  Animated,
+  Easing,
 } from 'react-native';
 
 const sampleUnits = [
@@ -192,6 +195,119 @@ function Brand({ light = false }) {
     </View>
   );
 }
+
+function WelcomeHero({ wide = false }) {
+  const reduceMotion = useReducedMotion();
+  const float = useRef(new Animated.Value(0)).current;
+  const orbit = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    float.stopAnimation();
+    orbit.stopAnimation();
+    if (reduceMotion) {
+      float.setValue(0);
+      orbit.setValue(0);
+      return undefined;
+    }
+    const floating = Animated.loop(
+      Animated.sequence([
+        Animated.timing(float, {
+          toValue: 1,
+          duration: 2200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(float, {
+          toValue: 0,
+          duration: 2200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    const rotating = Animated.loop(
+      Animated.timing(orbit, {
+        toValue: 1,
+        duration: 18000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    floating.start();
+    rotating.start();
+    return () => {
+      floating.stop();
+      rotating.stop();
+    };
+  }, [float, orbit, reduceMotion]);
+
+  const floatingTransform = {
+    transform: [
+      { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) },
+      { rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['9deg', '6deg'] }) },
+    ],
+  };
+  return (
+    <View
+      style={[styles.heroArt, wide && styles.heroArtWide]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Animated.View
+        style={[
+          styles.orbitOne,
+          {
+            transform: [
+              {
+                rotate: orbit.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', '360deg'],
+                }),
+              },
+            ],
+          },
+        ]}
+      />
+      <View style={styles.orbitTwo} />
+      <View style={styles.paperBack} />
+      <Animated.View style={[styles.paper, floatingTransform]}>
+        <Image source={require('./assets/icon.png')} style={styles.paperLogo} resizeMode="contain" />
+        <View style={styles.paperLine} />
+        <View style={[styles.paperLine, { width: 48 }]} />
+        <View style={[styles.paperLine, { width: 56 }]} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.heroMiniCard,
+          styles.heroMiniCardLeft,
+          {
+            transform: [
+              { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) },
+              { rotate: '-9deg' },
+            ],
+          },
+        ]}
+      >
+        <Text style={styles.heroMiniText}>Aa</Text>
+      </Animated.View>
+      <Animated.View
+        style={[
+          styles.heroMiniCard,
+          styles.heroMiniCardRight,
+          {
+            transform: [
+              { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) },
+              { rotate: '10deg' },
+            ],
+          },
+        ]}
+      >
+        <Text style={styles.heroMiniText}>✓</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function App() {
   const layout = useResponsiveLayout();
   const [screen, setScreen] = useState('welcome');
@@ -372,20 +488,7 @@ export default function App() {
                   <PwaInstallControl light />
                 </View>
                 <View style={[styles.welcomeMain, layout.splitLayout && styles.welcomeMainWide]}>
-                  <View
-                    style={[styles.heroArt, layout.splitLayout && styles.heroArtWide]}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                  >
-                    <View style={styles.orbitOne} />
-                    <View style={styles.orbitTwo} />
-                    <View style={styles.paperBack} />
-                    <View style={styles.paper}>
-                      <View style={styles.paperLine} />
-                      <View style={[styles.paperLine, { width: 48 }]} />
-                      <View style={[styles.paperLine, { width: 56 }]} />
-                    </View>
-                  </View>
+                  <WelcomeHero wide={layout.splitLayout} />
                   <View
                     style={[styles.welcomeCopy, layout.splitLayout && styles.welcomeCopyWide]}
                   >
@@ -399,13 +502,13 @@ export default function App() {
                       Study smarter.{'\n'}Remember <Text style={styles.lavender}>more.</Text>
                     </Text>
                     <Text style={styles.heroDescription}>
-                      Create quizzes, flashcards, notes, summaries, and reviewers for every study session.
+                      Turn anything you&apos;re learning into focused practice that actually sticks.
                     </Text>
                   </View>
                 </View>
                 <View style={styles.welcomeBottom}>
                   <Button
-                    label="Let's get started  →"
+                    label="Start learning  →"
                     onPress={() => {
                       setActiveTab('home');
                       setScreen('home');
@@ -925,6 +1028,7 @@ const styles = StyleSheet.create({
     borderRadius: 95,
     borderWidth: 1,
     borderColor: '#8163dc',
+    borderTopColor: 'rgba(255,255,255,0.72)',
   },
   orbitTwo: {
     position: 'absolute',
@@ -951,7 +1055,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  paperLogo: { width: 32, height: 32, borderRadius: 9, marginBottom: 5 },
   paperLine: { height: 4, width: 66, borderRadius: 4, backgroundColor: '#e7def4' },
+  heroMiniCard: {
+    position: 'absolute',
+    width: 43,
+    height: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    shadowColor: '#24104f',
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  heroMiniCardLeft: { left: 26, bottom: 22 },
+  heroMiniCardRight: { right: 22, top: 24 },
+  heroMiniText: { color: '#5a35bd', fontSize: 15, fontWeight: '800' },
   welcomeCopy: { gap: 15 },
   heroTitle: {
     fontSize: 35,
