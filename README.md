@@ -163,6 +163,7 @@ The `app.json` base path is set for `https://aleksisong-ax.github.io/DCIT26-Reac
 
 ## Documentation and submission evidence
 
+- [`PROJECT_PROGRESSION.md`](PROJECT_PROGRESSION.md) and the root `Week 1`–`Week 4` folders — milestone notes and screenshots; Week 4 is reserved and intentionally empty until the final app is ready.
 - [`docs/PROJECT_REPORT.docx`](docs/PROJECT_REPORT.docx) — formatted 7-page report; source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md). Rebuild with `python scripts/build-project-report.py`.
 - [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md) and `docs/design/` — workflow, architecture, and wireframe evidence.
 - [`docs/AI_WORKFLOW.md`](docs/AI_WORKFLOW.md), [`docs/API.md`](docs/API.md), [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — implementation documentation.
