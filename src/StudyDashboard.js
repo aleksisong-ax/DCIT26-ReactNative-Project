@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ImageBackground,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -50,6 +52,139 @@ const sampleChallengeQuestions = [
   },
 ];
 
+const NASA_APOD_ENDPOINT =
+  'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=10';
+const APOD_CACHE_KEY = '@studyprep/featured-apod-v1';
+const offlineDiscovery = {
+  title: 'Why does the sky appear blue?',
+  explanation:
+    'Blue light has shorter wavelengths and scatters more strongly through Earth’s atmosphere than red light.',
+  date: '',
+  credit: '',
+  sourceUrl: '',
+  imageUrl: '',
+  alt: 'Blue sky with soft white clouds',
+};
+
+function getLocalDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function decodeHtmlEntities(value) {
+  const namedEntities = {
+    amp: '&',
+    apos: "'",
+    gt: '>',
+    hellip: '…',
+    ldquo: '“',
+    lsquo: '‘',
+    mdash: '—',
+    nbsp: ' ',
+    ndash: '–',
+    quot: '"',
+    rdquo: '”',
+    rsquo: '’',
+    lt: '<',
+  };
+  return String(value || '')
+    .replace(/&#x([\da-f]+);/gi, (_, code) => {
+      try {
+        return String.fromCodePoint(Number.parseInt(code, 16));
+      } catch {
+        return '';
+      }
+    })
+    .replace(/&#(\d+);/g, (_, code) => {
+      try {
+        return String.fromCodePoint(Number.parseInt(code, 10));
+      } catch {
+        return '';
+      }
+    })
+    .replace(/&([a-z]+);/gi, (entity, name) => namedEntities[name.toLowerCase()] || entity);
+}
+
+function htmlToPlainText(value) {
+  return decodeHtmlEntities(
+    String(value || '')
+      .replace(/<!--([\s\S]*?)-->/g, ' ')
+      .replace(/<br\s*\/?\s*>/gi, ' ')
+      .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, ' ')
+      .replace(/<[^>]*>/g, ' '),
+  )
+    .replace(/\bExplanation:\s*/i, '')
+    .replace(/\bTomorrow['’]s picture:\s*.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isHttpsUrl(value) {
+  return typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value);
+}
+
+function normalizeApodItem(item) {
+  if (!item || typeof item !== 'object') return null;
+  const title = htmlToPlainText(item.title);
+  const explanation = htmlToPlainText(item.explanation);
+  const date = typeof item.date === 'string' ? item.date : '';
+  const sourceUrl = isHttpsUrl(item.permalink)
+    ? item.permalink
+    : isHttpsUrl(item.url)
+      ? item.url
+      : '';
+  if (
+    !title ||
+    !explanation ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !sourceUrl
+  ) {
+    return null;
+  }
+  const copyright = htmlToPlainText(item.copyright);
+  const credit = htmlToPlainText(item.credit || item.copyright);
+  const imageUrl =
+    item.media_type === 'image' && isHttpsUrl(item.hdurl)
+      ? item.hdurl
+      : '';
+  return {
+    title,
+    explanation,
+    date,
+    credit,
+    sourceUrl,
+    imageUrl,
+    alt: htmlToPlainText(item.alt) || `${title} astronomy image`,
+  };
+}
+
+function parseApodCache(raw) {
+  if (!raw) return null;
+  try {
+    const cached = JSON.parse(raw);
+    const item = cached?.discovery;
+    if (
+      typeof cached?.requestedFor !== 'string' ||
+      !item ||
+      typeof item.title !== 'string' ||
+      typeof item.explanation !== 'string' ||
+      typeof item.date !== 'string' ||
+      typeof item.sourceUrl !== 'string'
+    ) {
+      return null;
+    }
+    return cached;
+  } catch {
+    return null;
+  }
+}
+
+function getExplanationPreview(text, expanded) {
+  if (expanded || text.length <= 190) return text;
+  const shortText = text.slice(0, 190);
+  const lastSpace = shortText.lastIndexOf(' ');
+  return `${shortText.slice(0, lastSpace > 130 ? lastSpace : shortText.length).trim()}…`;
+}
+
 function PressableStyle({ pressed, hovered, focused }, base, extra = []) {
   return [base, ...extra, hovered && styles.hovered, focused && styles.focused, pressed && styles.pressed];
 }
@@ -73,6 +208,111 @@ export function HomeDashboard({
 }) {
   const layout = useResponsiveLayout();
   const [revealed, setRevealed] = useState(false);
+  const [featuredDiscovery, setFeaturedDiscovery] = useState(null);
+  const [discoveryMode, setDiscoveryMode] = useState('loading');
+  const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadFeaturedDiscovery() {
+      const requestedFor = getLocalDateKey();
+      let cached = null;
+      try {
+        cached = parseApodCache(await AsyncStorage.getItem(APOD_CACHE_KEY));
+        if (cached?.discovery && active) {
+          setFeaturedDiscovery(cached.discovery);
+          setDiscoveryImageFailed(false);
+          setDiscoveryMode(
+            cached.requestedFor === requestedFor ? 'cached' : 'stale',
+          );
+          setRevealed(false);
+        }
+        if (cached?.discovery && cached.requestedFor === requestedFor) {
+          if (active) setDiscoveryLoading(false);
+          return;
+        }
+      } catch {
+        cached = null;
+      }
+
+      try {
+        const response = await fetch(NASA_APOD_ENDPOINT, {
+          headers: { Accept: 'application/json' },
+        });
+        if (!response.ok) throw new Error('NASA APOD request failed');
+        const payload = await response.json();
+        const availableItems = Array.isArray(payload)
+          ? payload.map(normalizeApodItem).filter(Boolean)
+          : [normalizeApodItem(payload)].filter(Boolean);
+        const item = availableItems
+          .filter((candidate) => candidate.date <= requestedFor)
+          .sort((first, second) => second.date.localeCompare(first.date))[0];
+        if (!item) throw new Error('NASA APOD response had no current discovery');
+
+        try {
+          await AsyncStorage.setItem(
+            APOD_CACHE_KEY,
+            JSON.stringify({ requestedFor, discovery: item }),
+          );
+        } catch {
+          // Continue with the live response even when local storage is unavailable.
+        }
+
+        if (!active) return;
+        setFeaturedDiscovery(item);
+        setDiscoveryImageFailed(false);
+        setDiscoveryMode('live');
+        setRevealed(false);
+      } catch {
+        if (!active) return;
+        if (cached?.discovery) {
+          setFeaturedDiscovery(cached.discovery);
+          setDiscoveryMode('offline-cache');
+        } else {
+          setFeaturedDiscovery(null);
+          setDiscoveryMode('offline-sample');
+        }
+      } finally {
+        if (active) setDiscoveryLoading(false);
+      }
+    }
+
+    loadFeaturedDiscovery();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const displayDiscovery = featuredDiscovery || offlineDiscovery;
+  const isLoadingDiscovery = discoveryLoading && !featuredDiscovery;
+  const isOfflineSample = !featuredDiscovery && !isLoadingDiscovery;
+  const discoveryImageUrl =
+    featuredDiscovery?.imageUrl && !discoveryImageFailed
+      ? featuredDiscovery.imageUrl
+      : null;
+  const discoveryImageSource = discoveryImageUrl
+    ? { uri: discoveryImageUrl }
+    : require('../assets/featured-sky.jpg');
+  const discoveryImageAlt = discoveryImageUrl
+    ? featuredDiscovery.alt
+    : offlineDiscovery.alt;
+  const discoveryMeta = featuredDiscovery
+      ? `NASA APOD · ${featuredDiscovery.date}${
+        discoveryMode !== 'live' ? ' · SAVED' : ''
+      }`
+    : isLoadingDiscovery
+      ? 'NASA APOD · UPDATING'
+      : 'OFFLINE SAMPLE · NOT LIVE';
+  const discoveryTitle = isLoadingDiscovery
+    ? 'Finding today’s discovery…'
+    : displayDiscovery.title;
+  const discoveryExplanation = isLoadingDiscovery
+    ? 'Loading the latest Astronomy Picture of the Day.'
+    : displayDiscovery.explanation;
+  const discoveryBadge = featuredDiscovery ? 'ASTRONOMY' : 'SCIENCE';
+  const discoveryPreview = getExplanationPreview(discoveryExplanation, revealed);
   const now = new Date();
   const dateLabel = new Intl.DateTimeFormat('en', {
     weekday: 'long',
@@ -140,35 +380,68 @@ export function HomeDashboard({
 
           <View style={styles.sectionHeading}>
             <Text style={styles.sectionTitle}>Featured discovery</Text>
-            <Text style={styles.dailyBadge}>SCIENCE</Text>
+            <Text style={styles.dailyBadge}>{discoveryBadge}</Text>
           </View>
           <View style={[styles.dailyCard, revealed && styles.dailyCardRevealed]}>
             <ImageBackground
-              source={require('../assets/featured-sky.jpg')}
+              source={discoveryImageSource}
               resizeMode="cover"
               style={styles.dailyArt}
               accessibilityRole="image"
-              accessibilityLabel="Blue sky with soft white clouds"
+              accessibilityLabel={discoveryImageAlt}
+              onError={discoveryImageUrl ? () => setDiscoveryImageFailed(true) : undefined}
             />
             <View style={styles.dailyCopy}>
-              <Text style={styles.dailyMeta}>QUICK FACT · 2 MIN</Text>
-              <Text style={styles.dailyTitle}>Why does the sky appear blue?</Text>
-              <Text style={styles.dailyBody}>
-                {revealed
-                  ? 'Blue light has shorter wavelengths and scatters more strongly through Earth’s atmosphere than red light.'
-                  : 'There’s more to the color above us than meets the eye.'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: revealed }}
-                onPress={() => setRevealed((value) => !value)}
-                style={({ pressed, hovered, focused }) =>
-                  PressableStyle({ pressed, hovered, focused }, styles.textAction)
-                }
-              >
-                <Text style={styles.textActionLabel}>{revealed ? 'Hide answer' : 'Reveal the answer'}</Text>
-                <Text style={styles.textActionArrow}>↗</Text>
-              </Pressable>
+              <Text style={styles.dailyMeta}>{discoveryMeta}</Text>
+              <Text style={styles.dailyTitle}>{discoveryTitle}</Text>
+              <Text style={styles.dailyBody}>{discoveryPreview}</Text>
+              {!isLoadingDiscovery ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: revealed }}
+                  onPress={() => setRevealed((value) => !value)}
+                  style={({ pressed, hovered, focused }) =>
+                    PressableStyle({ pressed, hovered, focused }, styles.textAction)
+                  }
+                >
+                  <Text style={styles.textActionLabel}>
+                    {featuredDiscovery
+                      ? revealed
+                        ? 'Show less'
+                        : 'Read the explanation'
+                      : revealed
+                        ? 'Hide sample answer'
+                        : 'Reveal sample answer'}
+                  </Text>
+                  <Text style={styles.textActionArrow}>↗</Text>
+                </Pressable>
+              ) : null}
+              {featuredDiscovery ? (
+                <View style={styles.dailySourceRow}>
+                  <Text numberOfLines={2} style={styles.dailyCredit}>
+                    {featuredDiscovery.credit
+                      ? `APOD credit: ${featuredDiscovery.credit}`
+                      : 'Source: NASA Astronomy Picture of the Day'}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="Open the NASA Astronomy Picture of the Day source"
+                    onPress={() => Linking.openURL(featuredDiscovery.sourceUrl).catch(() => {})}
+                    style={({ pressed, hovered, focused }) => [
+                      styles.dailySourceAction,
+                      hovered && styles.hovered,
+                      focused && styles.focused,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.dailySourceLabel}>NASA ↗</Text>
+                  </Pressable>
+                </View>
+              ) : isOfflineSample ? (
+                <Text style={styles.dailyCredit}>
+                  NASA feed unavailable · showing offline sample
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -566,6 +839,10 @@ const styles = StyleSheet.create({
   dailyMeta: { color: '#28717a', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 0.9 },
   dailyTitle: { color: '#34283f', fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 7 },
   dailyBody: { minHeight: 38, color: '#796e84', fontSize: 11, lineHeight: 17, marginTop: 7 },
+  dailySourceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 3 },
+  dailyCredit: { flex: 1, minWidth: 0, color: '#8a7e92', fontSize: 8, lineHeight: 12 },
+  dailySourceAction: { minHeight: 24, justifyContent: 'center', paddingHorizontal: 3 },
+  dailySourceLabel: { color: '#5d38bd', fontSize: 8, fontWeight: '800' },
   textAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 9 },
   textActionLabel: { color: '#5d38bd', fontSize: 10, fontWeight: '800' },
   textActionArrow: { color: '#5d38bd', fontSize: 15 },
