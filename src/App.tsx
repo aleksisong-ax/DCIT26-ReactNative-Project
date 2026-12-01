@@ -10,6 +10,7 @@ import {
   Layers,
   Moon,
   Plus,
+  Shield,
   Sparkles,
   Sun,
   type LucideIcon,
@@ -39,6 +40,8 @@ type Material = {
   title: string
   content: string
 }
+
+type Theme = 'light' | 'dark' | 'doomsday'
 
 const units = [
   {
@@ -102,7 +105,7 @@ function Icon({
   name,
   size = 20,
 }: {
-  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart' | 'moon' | 'sun'
+  name: 'arrow' | 'back' | 'cards' | 'quiz' | 'book' | 'spark' | 'plus' | 'note' | 'home' | 'chart' | 'moon' | 'sun' | 'shield'
   size?: number
 }) {
   const icons: Record<typeof name, LucideIcon> = {
@@ -118,6 +121,7 @@ function Icon({
     chart: BarChart3,
     moon: Moon,
     sun: Sun,
+    shield: Shield,
   }
   const Component = icons[name]
   return <Component size={size} strokeWidth={1.8} aria-hidden="true" />
@@ -145,9 +149,9 @@ function App() {
   const [unitIndex, setUnitIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [choice, setChoice] = useState<number | null>(null)
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('studyprep-theme')
-    if (saved === 'light' || saved === 'dark') return saved
+    if (saved === 'light' || saved === 'dark' || saved === 'doomsday') return saved
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   })
   const [materials, setMaterials] = useState<Material[]>(() => {
@@ -184,10 +188,11 @@ function App() {
     setScreen(next)
   }
 
-  const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : 'light')
+  const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : current === 'dark' ? 'light' : 'dark')
+  const toggleDoomsdayTheme = () => setTheme((current) => current === 'doomsday' ? 'dark' : 'doomsday')
 
   return (
-    <main className={`shell theme-${theme}`}>
+    <main className={`shell theme-${theme} ${theme !== 'light' ? 'theme-dark' : ''}`}>
       <section className="app-frame" aria-live="polite">
         <div className="screen" key={screen}>
           {screen === 'welcome' && <Welcome onStart={() => setScreen('home')} onLogin={() => setScreen('login')} />}
@@ -228,6 +233,7 @@ function App() {
               onNavigate={setScreen}
               theme={theme}
               onToggleTheme={toggleTheme}
+              onToggleDoomsdayTheme={toggleDoomsdayTheme}
             />
           )}
           {(['unit', 'flashcard', 'quiz', 'reviewer', 'summary'] as Screen[]).includes(screen) && (
@@ -284,7 +290,7 @@ function Home({
   onVocabulary: () => void
   onMath: () => void
   onProfile: () => void
-  theme: 'light' | 'dark'
+  theme: Theme
   onToggleTheme: () => void
 }) {
   const [revealed, setRevealed] = useState(false)
@@ -294,8 +300,8 @@ function Home({
       <header className="home-header">
         <div><span className="eyebrow">{today}</span><h2>Good morning.</h2></div>
         <div className="home-header-actions">
-          <button className="theme-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} onClick={onToggleTheme}>
-            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={18} />
+          <button className="theme-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : theme === 'doomsday' ? 'dark' : 'light'} mode`} onClick={onToggleTheme}>
+            <Icon name={theme === 'light' ? 'moon' : theme === 'doomsday' ? 'shield' : 'sun'} size={18} />
           </button>
           <button className="profile-button" aria-label="Open profile and settings" onClick={onProfile}><span>AS</span><i /></button>
         </div>
@@ -798,12 +804,14 @@ function AccountScreen({
   onNavigate,
   theme,
   onToggleTheme,
+  onToggleDoomsdayTheme,
 }: {
   screen: Screen
   onBack: () => void
   onNavigate: (screen: Screen) => void
-  theme: 'light' | 'dark'
+  theme: Theme
   onToggleTheme: () => void
+  onToggleDoomsdayTheme: () => void
 }) {
   const [reminders, setReminders] = useState(true)
   const [weeklySummary, setWeeklySummary] = useState(true)
@@ -837,8 +845,12 @@ function AccountScreen({
           <div className="settings-heading"><h3>Preferences</h3></div>
           <div className="settings-list">
             <button onClick={onToggleTheme}>
-              <span><strong>Dark mode</strong><small>{theme === 'dark' ? 'On' : 'Off'}</small></span>
-              <i className={theme === 'dark' ? 'on' : ''}><b /></i>
+              <span><strong>Dark mode</strong><small>{theme === 'dark' || theme === 'doomsday' ? 'On' : 'Off'}</small></span>
+              <i className={theme === 'dark' || theme === 'doomsday' ? 'on' : ''}><b /></i>
+            </button>
+            <button className="limited-theme-setting" onClick={onToggleDoomsdayTheme}>
+              <span><strong>Limited theme <em>Limited</em></strong><small>Obsidian metal &amp; reactor green</small></span>
+              <i className={theme === 'doomsday' ? 'on' : ''}><b /></i>
             </button>
             <button onClick={() => setReminders(!reminders)}>
               <span><strong>Study reminders</strong><small>Daily reminder at 7:00 PM</small></span>

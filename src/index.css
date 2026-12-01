@@ -378,6 +378,136 @@ label { display: block; margin-bottom: 16px; color: #45384f; font: 700 11px 'Man
 .theme-dark .creditText,
 .theme-dark .note { color: #a79cac; }
 
+/* Limited Obsidian theme — a restrained black-metal and reactor-green treatment. */
+.theme-doomsday {
+  color-scheme: dark;
+  background:
+    radial-gradient(circle at 78% 16%, rgba(126, 191, 116, .16), transparent 29%),
+    repeating-linear-gradient(135deg, rgba(126, 191, 116, .035) 0 1px, transparent 1px 28px),
+    #050807;
+}
+.theme-doomsday .app-frame {
+  border-color: rgba(151, 205, 132, .24);
+  background: #090d0b;
+  box-shadow: 0 0 0 1px rgba(173, 222, 151, .05), 0 30px 90px rgba(0, 0, 0, .72), 0 0 48px rgba(82, 138, 73, .12);
+}
+.theme-doomsday .page,
+.theme-doomsday .sub-page,
+.theme-doomsday .detail-page,
+.theme-doomsday .detail-content,
+.theme-doomsday .screen {
+  color: #e7eee8;
+  background:
+    linear-gradient(155deg, rgba(61, 92, 61, .07), transparent 33%),
+    repeating-linear-gradient(90deg, transparent 0 47px, rgba(139, 185, 123, .018) 47px 48px),
+    #090d0b;
+}
+.theme-doomsday h2,
+.theme-doomsday h3,
+.theme-doomsday h4,
+.theme-doomsday .question,
+.theme-doomsday .settings-list strong { color: #edf3ed; }
+.theme-doomsday .eyebrow,
+.theme-doomsday .lead,
+.theme-doomsday .subtitle,
+.theme-doomsday .settings-list small,
+.theme-doomsday .intro { color: #8f9c91; }
+.theme-doomsday .theme-button {
+  color: #b6e2a7;
+  border-color: #466044;
+  background: linear-gradient(145deg, #1d2720, #101612);
+  box-shadow: inset 0 1px rgba(230, 245, 227, .08), 0 0 18px rgba(119, 188, 98, .13);
+}
+.theme-doomsday .theme-button:hover { background: #263229; }
+.theme-doomsday .profile-button,
+.theme-doomsday .primary-button {
+  color: #eff5ef;
+  background: linear-gradient(135deg, #314534, #52734b);
+  box-shadow: inset 0 1px rgba(255,255,255,.11), 0 8px 22px rgba(0,0,0,.3);
+}
+.theme-doomsday .profile-button i { border-color: #111713; background: #9be480; }
+.theme-doomsday .continue-card {
+  background:
+    linear-gradient(105deg, rgba(219, 232, 216, .11), transparent 24%),
+    linear-gradient(120deg, #17211a, #344b37 58%, #1b2a20);
+  border: 1px solid #4d664e;
+  box-shadow: inset 0 1px rgba(239, 247, 237, .1), 0 18px 36px rgba(0,0,0,.42), 0 0 24px rgba(105, 169, 88, .08);
+}
+.theme-doomsday .continue-label,
+.theme-doomsday .continue-card > small,
+.theme-doomsday .continue-progress span { color: #b6c7b7; }
+.theme-doomsday .continue-progress i { background: #a4dc8e; box-shadow: 38px 0 0 rgba(180,205,176,.2), 76px 0 0 rgba(180,205,176,.2); }
+.theme-doomsday .daily-goal,
+.theme-doomsday .feature-action,
+.theme-doomsday .activity-card,
+.theme-doomsday .challenge-card,
+.theme-doomsday .topic-row button,
+.theme-doomsday .saved-item,
+.theme-doomsday .settings-list,
+.theme-doomsday .settings-list button,
+.theme-doomsday .week-chart,
+.theme-doomsday .stats-grid article,
+.theme-doomsday .achievement,
+.theme-doomsday .learn-search,
+.theme-doomsday .empty-state,
+.theme-doomsday .quiz-banner,
+.theme-doomsday .daily-card {
+  border-color: #29372c;
+  background: linear-gradient(145deg, #151b17, #101512);
+}
+.theme-doomsday .daily-goal > button,
+.theme-doomsday .import-button {
+  color: #b9e5aa;
+  background: #213025;
+}
+.theme-doomsday .goal-ring,
+.theme-doomsday .progress-ring { border-color: #29352b; border-top-color: #91cc7c; }
+.theme-doomsday .daily-badge,
+.theme-doomsday .status-pill { color: #a9d79a; background: #1c2d20; }
+.theme-doomsday .bottom-nav {
+  border-color: rgba(144, 190, 129, .2);
+  background: rgba(11, 16, 13, .96);
+  box-shadow: 0 14px 38px rgba(0,0,0,.55);
+}
+.theme-doomsday .bottom-nav button.active { color: #b0de9f; }
+.theme-doomsday .bottom-nav button.active > span { background: #253429; }
+.theme-doomsday .filter-row button.active,
+.theme-doomsday .segmented button.active,
+.theme-doomsday .format-grid button.active {
+  color: #f2f7f1;
+  border-color: #729b69;
+  background: #3e5a40;
+}
+.theme-doomsday .options button.selected,
+.theme-doomsday .answerSelected { color: #d7ebd2; border-color: #79aa6e; background: #213426; }
+.theme-doomsday .options button span { color: #b7c4b8; background: #273029; }
+.theme-doomsday .reading-card,
+.theme-doomsday .definition-card,
+.theme-doomsday .card,
+.theme-doomsday .math-topic,
+.theme-doomsday .math-visual,
+.theme-doomsday .cloud-invite,
+.theme-doomsday .prototype-notice { background: #172019; }
+.theme-doomsday .outline-button { color: #b8dcb0; border-color: #425a43; background: #111713; }
+.theme-doomsday .settings-list button > i.on { background: #608454; }
+.limited-theme-setting strong { display: flex; align-items: center; gap: 7px; }
+.limited-theme-setting em {
+  padding: 3px 6px;
+  color: #3f6b39;
+  border-radius: 10px;
+  background: #e2f1dd;
+  font: 800 7px/1 'Manrope';
+  font-style: normal;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.theme-dark .limited-theme-setting em { color: #a7ce9c; background: #253128; }
+.theme-doomsday .limited-theme-setting {
+  background:
+    linear-gradient(90deg, rgba(131, 181, 113, .08), transparent 45%),
+    #121914;
+}
+
 @media (max-width: 520px) {
   .shell { display: block; padding: 0; }
   .app-frame { width: 100vw; height: 100dvh; min-height: 620px; border: 0; border-radius: 0; box-shadow: none; }
