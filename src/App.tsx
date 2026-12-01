@@ -10,10 +10,11 @@ type Screen =
   | 'summary'
   | 'materials'
   | 'vocabulary'
+  | 'math'
 
 type Material = {
   id: string
-  kind: 'notes' | 'flashcards'
+  kind: 'quiz' | 'flashcards' | 'notes' | 'summary' | 'reviewer'
   title: string
   content: string
 }
@@ -105,7 +106,7 @@ function Icon({
 function Brand({ light = false }: { light?: boolean }) {
   return (
     <div className={`brand ${light ? 'brand-light' : ''}`}>
-      <span className="brand-mark"><Icon name="spark" size={18} /></span>
+      <img className="brand-logo" src="/studyprep-icon.png" alt="StudyPrep app logo" />
       <span>StudyPrep<span className="brand-dot">.</span></span>
     </div>
   )
@@ -138,6 +139,10 @@ function App() {
   }, [materials])
 
   const openUnit = (index: number) => {
+    if (index === units.length) {
+      setScreen('math')
+      return
+    }
     setUnitIndex(index)
     setChoice(null)
     setFlipped(false)
@@ -171,6 +176,7 @@ function App() {
             />
           )}
           {screen === 'vocabulary' && <Vocabulary onBack={() => setScreen('library')} />}
+          {screen === 'math' && <ElementaryMath onBack={() => setScreen('library')} />}
           {(['unit', 'flashcard', 'quiz', 'reviewer', 'summary'] as Screen[]).includes(screen) && (
             <UnitExperience
               screen={screen}
@@ -200,15 +206,13 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <div className="orbit orbit-two" />
         <div className="paper paper-back" />
         <div className="paper paper-front">
-          <Icon name="spark" size={42} />
           <i /><i /><i />
         </div>
-        <span className="floating-spark"><Icon name="spark" size={24} /></span>
       </div>
       <div className="welcome-copy">
         <span className="eyebrow light">Learn at your pace</span>
         <h1>Study smarter.<br />Remember <em>more.</em></h1>
-        <p>Create quizzes, flashcards, and notes that make every study session count.</p>
+        <p>Create quizzes, flashcards, notes, summaries, and reviewers for every study session.</p>
       </div>
       <button className="primary-button light-button" onClick={onStart}>
         Let&apos;s get started <Icon name="arrow" />
@@ -248,7 +252,7 @@ function Library({
           <Icon name="arrow" />
         </button>
       </div>
-      <div className="section-heading"><h3>Explore your units</h3><span>4 curated lessons</span></div>
+      <div className="section-heading"><h3>Explore your units</h3><span>5 learning units</span></div>
       <div className="unit-list">
         {units.map((item, index) => (
           <button
@@ -262,6 +266,15 @@ function Library({
             <span className="round-arrow"><Icon name="arrow" /></span>
           </button>
         ))}
+        <button
+          className="unit-card"
+          style={{ '--card': '#3e527d', '--accent': '#afbedf' } as React.CSSProperties}
+          onClick={() => onOpen(4)}
+        >
+          <span className="unit-number">05</span>
+          <span className="unit-copy"><small>Grades 1–6</small><strong>Elementary Mathematics</strong></span>
+          <span className="round-arrow"><Icon name="arrow" /></span>
+        </button>
       </div>
     </div>
   )
@@ -366,7 +379,8 @@ function Materials({
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [kind, setKind] = useState<'notes' | 'flashcards'>('notes')
+  const [kind, setKind] = useState<Material['kind']>('notes')
+  const [importName, setImportName] = useState('')
   const save = () => {
     if (!title.trim() || !content.trim()) return
     setMaterials((current) => [{ id: crypto.randomUUID(), title: title.trim(), content: content.trim(), kind }, ...current])
@@ -381,26 +395,117 @@ function Materials({
         {!creating ? <>
           <button className="create-banner" onClick={() => setCreating(true)}>
             <span><Icon name="plus" size={26} /></span>
-            <div><strong>Create study material</strong><small>Notes or flashcards</small></div>
+            <div><strong>Create study material</strong><small>Quiz, cards, notes, summary, or reviewer</small></div>
             <Icon name="arrow" />
           </button>
           <div className="section-heading"><h3>Your collection</h3><span>{materials.length} saved</span></div>
           {materials.length === 0 ? <div className="empty-state"><span><Icon name="note" size={30} /></span><h4>Nothing here yet</h4><p>Turn your notes into something you can come back to.</p></div> :
             <div className="saved-list">{materials.map((item) => <article key={item.id} className="saved-item">
-              <span className="activity-icon tone-0"><Icon name={item.kind === 'notes' ? 'note' : 'cards'} /></span>
+              <span className="activity-icon tone-0"><Icon name={item.kind === 'flashcards' ? 'cards' : item.kind === 'quiz' ? 'quiz' : 'note'} /></span>
               <div><small>{item.kind}</small><strong>{item.title}</strong><p>{item.content}</p></div>
               <button aria-label={`Delete ${item.title}`} onClick={() => setMaterials((all) => all.filter((entry) => entry.id !== item.id))}>×</button>
             </article>)}</div>}
+          <input
+            id="document-import"
+            className="file-input"
+            type="file"
+            accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg"
+            onChange={(event) => setImportName(event.target.files?.[0]?.name || '')}
+          />
+          <label className="import-button" htmlFor="document-import">
+            <Icon name="note" /> {importName || 'Import PDF, Office, PNG, or JPG'}
+          </label>
+          <p className="import-note">Up to 10 MB · text extraction stays local in the native app</p>
         </> : <>
           <span className="eyebrow">New material</span><h3>Create your own</h3>
-          <div className="segmented">
-            <button className={kind === 'notes' ? 'active' : ''} onClick={() => setKind('notes')}>Notes</button>
-            <button className={kind === 'flashcards' ? 'active' : ''} onClick={() => setKind('flashcards')}>Flashcard</button>
+          <div className="format-grid">
+            {(['quiz', 'flashcards', 'notes', 'summary', 'reviewer'] as Material['kind'][]).map((format) => (
+              <button key={format} className={kind === format ? 'active' : ''} onClick={() => setKind(format)}>
+                {format === 'flashcards' ? 'Cards' : format[0].toUpperCase() + format.slice(1)}
+              </button>
+            ))}
           </div>
           <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Biology midterm" /></label>
-          <label>{kind === 'notes' ? 'Your notes' : 'Front and back'}<textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder={kind === 'notes' ? 'Write the ideas you want to remember…' : 'Separate the question and answer with a dash…'} /></label>
+          <label>{kind === 'flashcards' ? 'Front and back' : kind === 'quiz' ? 'Question and answer' : `Your ${kind}`}
+            <textarea value={content} onChange={(e) => setContent(e.target.value)} placeholder={kind === 'flashcards' ? 'Separate the question and answer with a dash…' : kind === 'quiz' ? 'Write a question and its correct answer…' : `Write the ${kind} you want to remember…`} />
+          </label>
           <button className="primary-button" disabled={!title.trim() || !content.trim()} onClick={save}>Save material <Icon name="arrow" /></button>
           <button className="text-button" onClick={() => setCreating(false)}>Cancel</button>
+        </>}
+      </div>
+    </div>
+  )
+}
+
+const mathTiers = [
+  {
+    title: 'Primary',
+    grades: 'Grades 1–3',
+    description: 'Build concrete foundations with numbers and everyday examples.',
+    lessons: [
+      ['Number sense', '123', 'Counting, place value, fractions'],
+      ['Four basic operations', '+ −', 'Addition, subtraction, multiplication'],
+      ['Word problem-solving', '?', 'Stories, clues, and bar models'],
+      ['Everyday measurement', 'cm', 'Time, money, length, and mass'],
+    ],
+  },
+  {
+    title: 'Intermediate',
+    grades: 'Grades 4–6',
+    description: 'Move from concrete models toward abstract reasoning.',
+    lessons: [
+      ['Number sense', '123', 'Decimals, factors, ratios, integers'],
+      ['Four basic operations', '× ÷', 'Fractions, decimals, order of operations'],
+      ['Word problem-solving', '?', 'Multi-step strategies and checking'],
+      ['Everyday measurement', 'm²', 'Area, volume, time, and conversions'],
+    ],
+  },
+]
+
+function ElementaryMath({ onBack }: { onBack: () => void }) {
+  const [tier, setTier] = useState<number | null>(null)
+  const [lesson, setLesson] = useState<number | null>(null)
+  const [answer, setAnswer] = useState<number | null>(null)
+  const selectedTier = tier === null ? null : mathTiers[tier]
+  const selectedLesson = selectedTier && lesson !== null ? selectedTier.lessons[lesson] : null
+  const goBack = () => {
+    if (lesson !== null) { setLesson(null); setAnswer(null) }
+    else if (tier !== null) setTier(null)
+    else onBack()
+  }
+  return (
+    <div className="sub-page math-page">
+      <SubHeader
+        title={selectedLesson?.[0] || selectedTier?.title || 'Elementary Mathematics'}
+        subtitle={selectedTier?.grades || 'Grades 1–6'}
+        onBack={goBack}
+      />
+      <div className="sub-content">
+        {tier === null && <>
+          <span className="eyebrow">Math learning path</span><h3>Choose a learning tier</h3>
+          <p className="lead">Start with the level that feels right. Each lesson includes guided examples and practice.</p>
+          <div className="tier-list">{mathTiers.map((item, index) => (
+            <button key={item.title} className={`tier-card tier-${index}`} onClick={() => setTier(index)}>
+              <small>{item.grades}</small><strong>{item.title}</strong><p>{item.description}</p><span>Explore lessons <Icon name="arrow" /></span>
+            </button>
+          ))}</div>
+        </>}
+        {selectedTier && lesson === null && <>
+          <span className="eyebrow">{selectedTier.grades}</span><h3>Focus areas</h3>
+          <div className="math-lessons">{selectedTier.lessons.map((item, index) => (
+            <button key={item[0]} onClick={() => setLesson(index)}>
+              <span>{item[1]}</span><div><strong>{item[0]}</strong><small>{item[2]} · 10 practice questions</small></div><Icon name="arrow" />
+            </button>
+          ))}</div>
+        </>}
+        {selectedLesson && <>
+          <span className="eyebrow">Learn the basics</span><h3>{selectedLesson[0]}</h3>
+          <div className="math-topic"><small>Key idea</small><p>{selectedLesson[2]}. Work through one step at a time, then check whether your answer makes sense.</p></div>
+          <div className="section-heading"><h3>Try it yourself</h3><span>1 of 10</span></div>
+          <div className="math-visual"><span>2</span><b>+</b><span>3 × 4</span></div>
+          <p className="question">Using the order of operations, what is 2 + 3 × 4?</p>
+          <div className="options">{['20', '14', '24'].map((option, index) => <button key={option} className={answer === index ? 'selected' : ''} onClick={() => setAnswer(index)}><span>{String.fromCharCode(65 + index)}</span>{option}</button>)}</div>
+          {answer !== null && <div className={`feedback ${answer === 1 ? 'correct' : ''}`}><Icon name={answer === 1 ? 'spark' : 'quiz'} /><span><strong>{answer === 1 ? 'Correct.' : 'Try once more.'}</strong><small>Multiply first, then add.</small></span></div>}
         </>}
       </div>
     </div>

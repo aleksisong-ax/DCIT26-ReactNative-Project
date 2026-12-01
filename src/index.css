@@ -25,8 +25,7 @@
 
 .brand { display: flex; align-items: center; gap: 9px; color: #241b35; font: 800 19px/1 'Manrope'; letter-spacing: -.7px; }
 .brand-light { color: white; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; color: white; border-radius: 10px; background: #6039d1; }
-.brand-light .brand-mark { color: #5d38d0; background: white; }
+.brand-logo { width: 36px; height: 36px; object-fit: contain; border-radius: 10px; }
 .brand-dot { color: #c58ad1; }
 .welcome { height: 100%; display: flex; flex-direction: column; padding: 28px 30px 30px; color: white; background: #5934c8; position: relative; overflow: hidden; }
 .welcome:before { content: ''; position: absolute; inset: auto -120px -180px auto; width: 360px; height: 360px; border-radius: 50%; background: #6843d2; }
@@ -37,10 +36,8 @@
 .paper { position: absolute; width: 128px; height: 158px; border-radius: 18px; }
 .paper-back { background: #bca7f3; transform: rotate(-15deg) translate(-13px, 5px); box-shadow: 0 18px 30px rgba(38,15,94,.18); }
 .paper-front { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 23px; color: #6039d1; background: white; transform: rotate(8deg); box-shadow: 0 18px 34px rgba(38,15,94,.25); }
-.paper-front svg { margin-bottom: 7px; }
 .paper-front i { width: 100%; height: 5px; border-radius: 5px; background: #e8e1f3; }
 .paper-front i:nth-of-type(2) { width: 72%; }.paper-front i:nth-of-type(3) { width: 84%; }
-.floating-spark { position: absolute; top: 45px; right: 60px; display: grid; place-items: center; width: 48px; height: 48px; color: #5d35c5; border-radius: 15px; background: #e3b4eb; transform: rotate(9deg); box-shadow: 0 10px 22px rgba(41,14,102,.18); }
 .eyebrow { display: block; margin-bottom: 9px; color: #7e6c99; font: 800 10px/1 'Manrope'; letter-spacing: .15em; text-transform: uppercase; }
 .eyebrow.light { color: #cabcf0; }
 .welcome-copy { position: relative; margin-top: 3px; }
@@ -109,10 +106,31 @@ h2, h3, h4 { margin: 0; color: #251a36; font-family: 'Manrope'; }
 .create-banner, .quiz-banner { width: 100%; display: grid; grid-template-columns: 46px 1fr 20px; align-items: center; gap: 13px; padding: 16px; color: #6a5b7a; text-align: left; border: 1px solid #e5ddef; border-radius: 17px; background: #faf8fc; }.create-banner > span { display: grid; place-items: center; width: 46px; height: 46px; color: white; border-radius: 14px; background: #623dcc; }.create-banner strong, .create-banner small, .quiz-banner strong, .quiz-banner small { display: block; }.create-banner strong, .quiz-banner strong { color: #302442; font: 800 13px 'Manrope'; }.create-banner small, .quiz-banner small { margin-top: 4px; color: #91859c; font-size: 10px; }
 .empty-state { display: grid; justify-items: center; padding: 36px 25px; text-align: center; border: 1px dashed #dcd2e7; border-radius: 18px; }.empty-state > span { display: grid; place-items: center; width: 58px; height: 58px; color: #7555bd; border-radius: 18px; background: #eee8f8; }.empty-state h4 { margin-top: 15px; font-size: 15px; }.empty-state p { max-width: 220px; margin-top: 7px; color: #8d8198; font-size: 11px; line-height: 1.5; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 22px 0; padding: 4px; border-radius: 13px; background: #f1edf5; }.segmented button { min-height: 40px; color: #776b82; border: 0; border-radius: 10px; background: transparent; font-size: 12px; font-weight: 700; }.segmented button.active { color: #5531bd; background: white; box-shadow: 0 3px 10px rgba(52,35,78,.08); }
+.format-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 22px 0; }
+.format-grid button { min-height: 43px; padding: 8px; color: #695d75; border: 1px solid #e4ddea; border-radius: 11px; background: #faf8fc; font-size: 11px; font-weight: 700; }
+.format-grid button.active { color: white; border-color: #5d38c7; background: #5d38c7; }
 label { display: block; margin-bottom: 16px; color: #45384f; font: 700 11px 'Manrope'; }input, textarea { width: 100%; margin-top: 8px; padding: 13px 14px; color: #32263e; border: 1px solid #ddd4e6; border-radius: 12px; background: white; font-size: 13px; font-weight: 400; }textarea { height: 125px; resize: vertical; line-height: 1.5; }.text-button { display: block; margin: 16px auto 0; color: #735f88; border: 0; background: none; font-size: 12px; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.import-button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; margin: 16px 0 0; padding: 10px 14px; color: #5734bc; border-radius: 13px; background: #eee8f8; font: 800 11px 'Manrope'; cursor: pointer; }
+.import-note { margin: 8px 7px 0; color: #968a9f; font-size: 9px; line-height: 1.5; text-align: center; }
 .saved-list { display: grid; gap: 9px; }.saved-item { display: grid; grid-template-columns: 48px 1fr 24px; gap: 12px; align-items: start; padding: 13px; border: 1px solid #eee9f3; border-radius: 15px; }.saved-item small { color: #806b9b; font: 800 8px 'Manrope'; text-transform: uppercase; letter-spacing: .1em; }.saved-item strong { display: block; margin-top: 3px; font: 800 13px 'Manrope'; }.saved-item p { display: -webkit-box; margin-top: 5px; overflow: hidden; color: #8b8095; font-size: 10px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }.saved-item > button { color: #a092ae; border: 0; background: none; font-size: 20px; }
 .word-feature { position: relative; width: 100%; min-height: 194px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; margin: 23px 0 11px; padding: 22px; overflow: hidden; color: white; text-align: left; border: 0; border-radius: 21px; background: #1d707a; }.word-feature:after { content: 'Aa'; position: absolute; top: -18px; right: -5px; color: rgba(255,255,255,.1); font: 800 105px 'Manrope'; }.word-feature small { color: #a9d6d7; font: 800 9px 'Manrope'; letter-spacing: .13em; text-transform: uppercase; }.word-feature strong { margin: 8px 0 20px; font: 800 29px 'Manrope'; }.word-feature span { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
 .quiz-banner { margin-top: 0; }.daily-word { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; }.daily-word h3 { font-size: 33px; }.daily-word span { color: #9b8fa4; font-size: 11px; font-style: italic; }.definition-card { margin-top: 23px; padding: 22px; border-radius: 18px; background: #f1edf8; }.definition-card small, .example span { color: #7554b7; font: 800 9px 'Manrope'; letter-spacing: .12em; text-transform: uppercase; }.definition-card p { margin-top: 12px; color: #3d3049; font: 600 18px/1.55 'Manrope'; }.example { margin-top: 20px; padding-left: 15px; border-left: 2px solid #c7b5e9; }.example p { margin-top: 7px; color: #796d84; font-size: 12px; line-height: 1.6; }.vocabulary-options { margin-top: 22px; }.vocabulary-options button { line-height: 1.4; }
+
+.tier-list { display: grid; gap: 12px; margin-top: 23px; }
+.tier-card { min-height: 170px; padding: 23px; color: white; text-align: left; border: 0; border-radius: 20px; background: #40547e; }
+.tier-card.tier-1 { background: #72509a; }
+.tier-card small, .tier-card strong, .tier-card p, .tier-card span { display: block; }
+.tier-card small { color: #c4d0e8; font: 800 9px 'Manrope'; letter-spacing: .12em; text-transform: uppercase; }
+.tier-card strong { margin-top: 8px; font: 800 25px 'Manrope'; }
+.tier-card p { max-width: 310px; margin-top: 9px; color: rgba(255,255,255,.72); font-size: 11px; line-height: 1.5; }
+.tier-card span { display: flex; align-items: center; gap: 6px; margin-top: 19px; font-size: 10px; font-weight: 700; }
+.math-lessons { display: grid; gap: 10px; margin-top: 22px; }
+.math-lessons button { display: grid; grid-template-columns: 48px 1fr 20px; gap: 12px; align-items: center; min-height: 72px; padding: 12px; color: #786a86; text-align: left; border: 1px solid #e9e3ef; border-radius: 15px; background: white; }
+.math-lessons button > span { display: grid; place-items: center; width: 48px; height: 48px; color: #42567f; border-radius: 13px; background: #e7ebf4; font: 800 12px 'Manrope'; }
+.math-lessons strong, .math-lessons small { display: block; }.math-lessons strong { color: #34273f; font: 800 13px 'Manrope'; }.math-lessons small { margin-top: 4px; font-size: 9px; }
+.math-topic { margin-top: 20px; padding: 21px; border-radius: 17px; background: #f0f2f7; }.math-topic small { color: #4a5f89; font: 800 9px 'Manrope'; letter-spacing: .12em; text-transform: uppercase; }.math-topic p { margin-top: 10px; color: #4e4359; font-size: 13px; line-height: 1.65; }
+.math-visual { display: flex; align-items: center; justify-content: center; gap: 15px; min-height: 84px; color: #40547e; border-radius: 16px; background: #e9edf5; }.math-visual span { padding: 10px 14px; border-radius: 10px; background: white; font: 800 16px 'Manrope'; }.math-visual b { font-size: 17px; }
 
 @media (max-width: 520px) {
   .shell { display: block; padding: 0; }
