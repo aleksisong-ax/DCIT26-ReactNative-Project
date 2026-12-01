@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import studyPrepIcon from './studyprep-icon.png'
 import {
   ArrowUpRight,
   BarChart3,
@@ -130,7 +131,7 @@ function Icon({
 function Brand({ light = false }: { light?: boolean }) {
   return (
     <div className={`brand ${light ? 'brand-light' : ''}`}>
-      <img className="brand-logo" src="/studyprep-icon.png" alt="StudyPrep app logo" />
+      <img className="brand-logo" src={studyPrepIcon} alt="StudyPrep app logo" />
       <span>StudyPrep<span className="brand-dot">.</span></span>
     </div>
   )
