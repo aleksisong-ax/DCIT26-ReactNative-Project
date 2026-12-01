@@ -316,6 +316,7 @@ export function HomeDashboard({
   onLearn,
   onAccount,
   isDark,
+  isDoomsday,
   onToggleTheme,
 }) {
   const layout = useResponsiveLayout();
@@ -440,7 +441,7 @@ export function HomeDashboard({
 
   return (
     <ScrollView
-      style={[styles.screen, isDark && darkStyles.screen]}
+      style={[styles.screen, isDark && darkStyles.screen, isDoomsday && doomsdayStyles.screen]}
       contentContainerStyle={[
         styles.homePage,
         {
@@ -466,22 +467,28 @@ export function HomeDashboard({
               style={({ pressed, hovered, focused }) => [
                 styles.themeButton,
                 isDark && darkStyles.themeButton,
+                isDoomsday && doomsdayStyles.themeButton,
                 hovered && styles.hovered,
                 focused && styles.focused,
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.themeButtonIcon, isDark && darkStyles.themeButtonIcon]}>
-                {isDark ? '☼' : '◐'}
+              <Text style={[
+                styles.themeButtonIcon,
+                isDark && darkStyles.themeButtonIcon,
+                isDoomsday && doomsdayStyles.themeButtonIcon,
+              ]}>
+                {isDoomsday ? 'D' : isDark ? '☼' : '◐'}
               </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open your materials and optional cloud settings"
               onPress={onAccount}
-              style={({ pressed, hovered, focused }) =>
-                PressableStyle({ pressed, hovered, focused }, styles.accountButton)
-              }
+              style={({ pressed, hovered, focused }) => [
+                ...PressableStyle({ pressed, hovered, focused }, styles.accountButton),
+                isDoomsday && doomsdayStyles.accountButton,
+              ]}
             >
               <ProfileGlyph />
             </Pressable>
@@ -496,9 +503,10 @@ export function HomeDashboard({
               accessibilityRole="button"
               accessibilityLabel="Start Learning how to learn"
               onPress={onContinue}
-              style={({ pressed, hovered, focused }) =>
-                PressableStyle({ pressed, hovered, focused }, styles.continueCard)
-              }
+              style={({ pressed, hovered, focused }) => [
+                ...PressableStyle({ pressed, hovered, focused }, styles.continueCard),
+                isDoomsday && doomsdayStyles.continueCard,
+              ]}
             >
               <Text style={styles.continueLabel}>START LEARNING</Text>
               <Text style={styles.continueTitle}>Learning how to learn</Text>
@@ -516,7 +524,12 @@ export function HomeDashboard({
               <Text style={[styles.sectionTitle, isDark && darkStyles.primaryText]}>Featured discovery</Text>
               <Text style={styles.dailyBadge}>{discoveryBadge}</Text>
             </View>
-            <View style={[styles.dailyCard, revealed && styles.dailyCardRevealed, isDark && darkStyles.card]}>
+            <View style={[
+              styles.dailyCard,
+              revealed && styles.dailyCardRevealed,
+              isDark && darkStyles.card,
+              isDoomsday && doomsdayStyles.card,
+            ]}>
             <ImageBackground
               source={discoveryImageSource}
               resizeMode="cover"
@@ -590,6 +603,7 @@ export function HomeDashboard({
             style={({ pressed, hovered, focused }) => [
               ...PressableStyle({ pressed, hovered, focused }, styles.challengeCard),
               isDark && darkStyles.card,
+              isDoomsday && doomsdayStyles.card,
             ]}
           >
             <View style={styles.challengeIcon}>
@@ -621,14 +635,14 @@ export function HomeDashboard({
               </Pressable>
             </View>
             <View style={styles.topicRow}>
-              <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} isDark={isDark} />
-              <TopicButton symbol="≡" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} isDark={isDark} />
-              <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} isDark={isDark} />
+              <TopicButton symbol="π" kind="math" title="Math" subtitle="Grades 1–6" onPress={onMath} isDark={isDark} isDoomsday={isDoomsday} />
+              <TopicButton symbol="≡" kind="words" title="Words" subtitle="Daily quiz" onPress={onVocabulary} isDark={isDark} isDoomsday={isDoomsday} />
+              <TopicButton symbol="◎" kind="general" title="General" subtitle="5 units" onPress={onLearn} isDark={isDark} isDoomsday={isDoomsday} />
             </View>
           </MotionView>
 
           <MotionView delay={layout.splitLayout ? 165 : 275}>
-            <View style={[styles.homeNote, isDark && darkStyles.subtleCard]}>
+            <View style={[styles.homeNote, isDark && darkStyles.subtleCard, isDoomsday && doomsdayStyles.subtleCard]}>
               <Text style={styles.homeNoteIcon}>✦</Text>
               <View style={styles.homeNoteCopy}>
                 <Text style={[styles.homeNoteTitle, isDark && darkStyles.primaryText]}>Your pace, your path</Text>
@@ -642,14 +656,17 @@ export function HomeDashboard({
   );
 }
 
-function TopicButton({ symbol, kind, title, subtitle, onPress, isDark }) {
+function TopicButton({ symbol, kind, title, subtitle, onPress, isDark, isDoomsday }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}: ${subtitle}`}
       onPress={onPress}
       style={({ pressed, hovered, focused }) =>
-        PressableStyle({ pressed, hovered, focused }, styles.topicCard, [isDark && darkStyles.card])
+        PressableStyle({ pressed, hovered, focused }, styles.topicCard, [
+          isDark && darkStyles.card,
+          isDoomsday && doomsdayStyles.card,
+        ])
       }
     >
       <View style={[styles.topicSymbol, styles[`topic${kind}`]]}>
@@ -661,7 +678,7 @@ function TopicButton({ symbol, kind, title, subtitle, onPress, isDark }) {
   );
 }
 
-export function DailyChallenge({ onBack, isDark }) {
+export function DailyChallenge({ onBack, isDark, isDoomsday }) {
   const layout = useResponsiveLayout();
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -690,7 +707,7 @@ export function DailyChallenge({ onBack, isDark }) {
 
   return (
     <ScrollView
-      style={[styles.screen, isDark && darkStyles.screen]}
+      style={[styles.screen, isDark && darkStyles.screen, isDoomsday && doomsdayStyles.screen]}
       contentContainerStyle={[
         styles.challengePage,
         { paddingHorizontal: layout.pagePadding, maxWidth: layout.contentMaxWidth },
@@ -734,8 +751,10 @@ export function DailyChallenge({ onBack, isDark }) {
                   style={({ pressed, hovered, focused }) => [
                     styles.answerOption,
                     isDark && darkStyles.card,
+                    isDoomsday && doomsdayStyles.card,
                     selectedAnswer === index && styles.answerOptionSelected,
                     selectedAnswer === index && isDark && darkStyles.selectedCard,
+                    selectedAnswer === index && isDoomsday && doomsdayStyles.selectedCard,
                     hovered && styles.hovered,
                     focused && styles.focused,
                     pressed && styles.pressed,
@@ -814,11 +833,11 @@ export function DailyChallenge({ onBack, isDark }) {
   );
 }
 
-export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark }) {
+export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark, isDoomsday }) {
   const layout = useResponsiveLayout();
   return (
     <ScrollView
-      style={[styles.screen, isDark && darkStyles.screen]}
+      style={[styles.screen, isDark && darkStyles.screen, isDoomsday && doomsdayStyles.screen]}
       contentContainerStyle={[
         styles.progressPage,
         { paddingHorizontal: layout.pagePadding, paddingBottom: 116, maxWidth: layout.contentMaxWidth },
@@ -857,7 +876,10 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark }) 
           accessibilityRole="button"
           onPress={onMaterials}
           style={({ pressed, hovered, focused }) =>
-            PressableStyle({ pressed, hovered, focused }, styles.progressStatCard, [isDark && darkStyles.card])
+            PressableStyle({ pressed, hovered, focused }, styles.progressStatCard, [
+              isDark && darkStyles.card,
+              isDoomsday && doomsdayStyles.card,
+            ])
           }
         >
           <View style={[styles.progressStatIcon, styles.progressStatIconPurple]}><Text style={styles.progressStatIconText}>＋</Text></View>
@@ -867,14 +889,14 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark }) 
             {savedCount === null ? 'Loading local materials' : 'Stored on this device'}
           </Text>
         </Pressable>
-        <View style={[styles.progressStatCard, isDark && darkStyles.card]}>
+        <View style={[styles.progressStatCard, isDark && darkStyles.card, isDoomsday && doomsdayStyles.card]}>
           <View style={[styles.progressStatIcon, styles.progressStatIconTeal]}><Text style={styles.progressStatIconText}>✓</Text></View>
           <Text style={[styles.progressStatValue, isDark && darkStyles.primaryText]}>—</Text>
           <Text style={[styles.progressStatLabel, isDark && darkStyles.primaryText]}>Study sessions</Text>
           <Text style={[styles.progressStatHint, isDark && darkStyles.mutedText]}>Not tracked yet</Text>
         </View>
       </View>
-      <View style={[styles.progressNotice, isDark && darkStyles.subtleCard]}>
+      <View style={[styles.progressNotice, isDark && darkStyles.subtleCard, isDoomsday && doomsdayStyles.subtleCard]}>
         <Text style={styles.progressNoticeIcon}>i</Text>
         <Text style={[styles.progressNoticeText, isDark && darkStyles.bodyText]}>
           Only your saved-material count is shown here. No study streak or activity totals are being estimated.
@@ -884,7 +906,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials, isDark }) 
   );
 }
 
-export function BottomNavigation({ active, onNavigate, isDark }) {
+export function BottomNavigation({ active, onNavigate, isDark, isDoomsday }) {
   const items = [
     { key: 'home', icon: '⌂', label: 'Home' },
     { key: 'learn', icon: '▤', label: 'Learn' },
@@ -892,7 +914,11 @@ export function BottomNavigation({ active, onNavigate, isDark }) {
     { key: 'progress', icon: '▥', label: 'Progress' },
   ];
   return (
-    <View style={[styles.bottomNav, isDark && darkStyles.bottomNav]} accessibilityRole="tablist">
+    <View style={[
+      styles.bottomNav,
+      isDark && darkStyles.bottomNav,
+      isDoomsday && doomsdayStyles.bottomNav,
+    ]} accessibilityRole="tablist">
       {items.map((item) => {
         const selected = active === item.key;
         return (
@@ -907,6 +933,7 @@ export function BottomNavigation({ active, onNavigate, isDark }) {
               isDark && darkStyles.bottomNavItem,
               selected && styles.bottomNavItemSelected,
               selected && isDark && darkStyles.bottomNavItemSelected,
+              selected && isDoomsday && doomsdayStyles.bottomNavItemSelected,
               hovered && styles.bottomNavItemHovered,
               focused && styles.focused,
               pressed && styles.pressed,
@@ -914,11 +941,20 @@ export function BottomNavigation({ active, onNavigate, isDark }) {
           >
             <AnimatedTabIcon
               selected={selected}
-              style={[styles.bottomNavIcon, selected && styles.bottomNavIconSelected]}
+              style={[
+                styles.bottomNavIcon,
+                selected && styles.bottomNavIconSelected,
+                selected && isDoomsday && doomsdayStyles.accentText,
+              ]}
             >
               {item.icon}
             </AnimatedTabIcon>
-            <Text style={[styles.bottomNavLabel, isDark && darkStyles.mutedText, selected && styles.bottomNavLabelSelected]}>{item.label}</Text>
+            <Text style={[
+              styles.bottomNavLabel,
+              isDark && darkStyles.mutedText,
+              selected && styles.bottomNavLabelSelected,
+              selected && isDoomsday && doomsdayStyles.accentText,
+            ]}>{item.label}</Text>
           </Pressable>
         );
       })}
@@ -1151,4 +1187,36 @@ const darkStyles = StyleSheet.create({
   },
   bottomNavItem: { backgroundColor: 'transparent' },
   bottomNavItemSelected: { backgroundColor: '#322744' },
+});
+
+const doomsdayStyles = StyleSheet.create({
+  screen: { backgroundColor: '#090d0b' },
+  card: { backgroundColor: '#121914', borderColor: '#29372c' },
+  subtleCard: { backgroundColor: '#172019' },
+  selectedCard: { backgroundColor: '#213426', borderColor: '#79aa6e' },
+  themeButton: {
+    backgroundColor: '#172019',
+    borderColor: '#466044',
+    shadowColor: '#78b568',
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  themeButtonIcon: { color: '#b6e2a7', fontSize: 14 },
+  accountButton: { backgroundColor: '#3e5940' },
+  continueCard: {
+    backgroundColor: '#26392a',
+    borderWidth: 1,
+    borderColor: '#4d664e',
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 5,
+  },
+  bottomNav: {
+    backgroundColor: 'rgba(11,16,13,0.98)',
+    borderColor: '#29372c',
+  },
+  bottomNavItemSelected: { backgroundColor: '#253429' },
+  accentText: { color: '#b0de9f' },
 });

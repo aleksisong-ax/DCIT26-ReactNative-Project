@@ -360,7 +360,9 @@ export default function MyMaterials({
   onPageChange,
   bottomNavVisible = false,
   isDark = false,
+  isDoomsday = false,
   onToggleTheme,
+  onToggleDoomsdayTheme,
 }) {
   const layout = useResponsiveLayout();
   const [materials, setMaterials] = useState([]);
@@ -1630,6 +1632,40 @@ export default function MyMaterials({
                   />
                 </Pressable>
               </View>
+              <View style={[
+                styles.themePreference,
+                isDark && styles.themePreferenceDark,
+                isDoomsday && styles.limitedThemePreference,
+              ]}>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.limitedThemeTitleRow}>
+                    <Text style={[styles.themePreferenceTitle, isDark && styles.themeTextDark]}>
+                      Limited theme
+                    </Text>
+                    <Text style={styles.limitedBadge}>LIMITED</Text>
+                  </View>
+                  <Text style={[styles.themePreferenceBody, isDark && styles.themeMutedDark]}>
+                    Obsidian metal and reactor green.
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isDoomsday }}
+                  accessibilityLabel="Limited doomsday theme"
+                  onPress={onToggleDoomsdayTheme}
+                  style={[
+                    styles.themeSwitch,
+                    isDoomsday && styles.limitedThemeSwitchOn,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.themeSwitchThumb,
+                      isDoomsday && styles.themeSwitchThumbOn,
+                    ]}
+                  />
+                </Pressable>
+              </View>
               {session ? (
                 <>
                   <Text style={styles.heading}>Account connected</Text>
@@ -2819,6 +2855,25 @@ const styles = StyleSheet.create({
     borderColor: "#403649",
     backgroundColor: "#231e2a",
   },
+  limitedThemePreference: {
+    borderColor: "#3f5940",
+    backgroundColor: "#121914",
+  },
+  limitedThemeTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  limitedBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    color: "#aed39f",
+    borderRadius: 9,
+    backgroundColor: "#253128",
+    fontSize: 7,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+  },
   themePreferenceTitle: {
     color: "#291a40",
     fontSize: 15,
@@ -2841,6 +2896,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#d8d0df",
   },
   themeSwitchOn: { backgroundColor: "#7455da" },
+  limitedThemeSwitchOn: { backgroundColor: "#608454" },
   themeSwitchThumb: {
     width: 22,
     height: 22,

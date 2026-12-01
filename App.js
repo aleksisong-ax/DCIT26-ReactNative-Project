@@ -335,7 +335,9 @@ export default function App() {
   const [flipped, setFlipped] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const selectedUnit = sampleUnits[unitIndex];
+  const isDoomsday = themePreference === 'doomsday';
   const isDark =
+    isDoomsday ||
     themePreference === 'dark' ||
     (themePreference === 'system' && systemColorScheme === 'dark');
   const allLibraryUnits = [
@@ -363,7 +365,7 @@ export default function App() {
     let active = true;
     AsyncStorage.getItem(THEME_STORAGE_KEY)
       .then((savedTheme) => {
-        if (active && ['light', 'dark'].includes(savedTheme)) {
+        if (active && ['light', 'dark', 'doomsday'].includes(savedTheme)) {
           setThemePreference(savedTheme);
         }
       })
@@ -396,7 +398,13 @@ export default function App() {
   }, [screen]);
 
   function toggleTheme() {
-    const nextTheme = isDark ? 'light' : 'dark';
+    const nextTheme = isDoomsday ? 'dark' : isDark ? 'light' : 'dark';
+    setThemePreference(nextTheme);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, nextTheme).catch(() => {});
+  }
+
+  function toggleDoomsdayTheme() {
+    const nextTheme = isDoomsday ? 'dark' : 'doomsday';
     setThemePreference(nextTheme);
     AsyncStorage.setItem(THEME_STORAGE_KEY, nextTheme).catch(() => {});
   }
@@ -467,16 +475,18 @@ export default function App() {
     <SafeAreaView style={[
       styles.safe,
       isDark && styles.safeDark,
+      isDoomsday && styles.safeDoomsday,
       screen === 'welcome' && styles.safeWelcome,
     ]}>
       <StatusBar
         barStyle={isDark || screen === 'welcome' || screen === 'unit' || screen === 'daily' ? 'light-content' : 'dark-content'}
-        backgroundColor={screen === 'welcome' ? '#5934c8' : isDark ? '#15121c' : '#eeeaf5'}
+        backgroundColor={screen === 'welcome' ? '#5934c8' : isDoomsday ? '#050807' : isDark ? '#15121c' : '#eeeaf5'}
       />
       <View
         style={[
           styles.app,
           isDark && styles.appDark,
+          isDoomsday && styles.appDoomsday,
           layout.width >= 600 && styles.appWide,
           { maxWidth: layout.appMaxWidth },
         ]}
@@ -492,7 +502,9 @@ export default function App() {
               onPageChange={setMaterialsPage}
               bottomNavVisible={materialsPage === 'list'}
               isDark={isDark}
+              isDoomsday={isDoomsday}
               onToggleTheme={toggleTheme}
+              onToggleDoomsdayTheme={toggleDoomsdayTheme}
             />
           ) : screen === 'home' ? (
             <HomeDashboard
@@ -503,11 +515,13 @@ export default function App() {
               onLearn={() => navigateTab('learn')}
               onAccount={() => openMaterials('home')}
               isDark={isDark}
+              isDoomsday={isDoomsday}
               onToggleTheme={toggleTheme}
             />
           ) : screen === 'daily' ? (
             <DailyChallenge
               isDark={isDark}
+              isDoomsday={isDoomsday}
               onBack={() => {
                 setActiveTab('home');
                 setScreen('home');
@@ -516,6 +530,7 @@ export default function App() {
           ) : screen === 'progress' ? (
             <ProgressDashboard
               isDark={isDark}
+              isDoomsday={isDoomsday}
               savedCount={materialsLoading ? null : homeMaterials.length}
               onLearn={() => navigateTab('learn')}
               onMaterials={() => openMaterials('progress')}
@@ -1007,7 +1022,7 @@ export default function App() {
           )}
         </Entrance>
         {showBottomNavigation ? (
-          <BottomNavigation active={activeTab} onNavigate={navigateTab} isDark={isDark} />
+          <BottomNavigation active={activeTab} onNavigate={navigateTab} isDark={isDark} isDoomsday={isDoomsday} />
         ) : null}
       </View>
     </SafeAreaView>
@@ -1016,6 +1031,7 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#eeeaf5' },
   safeDark: { backgroundColor: '#15121c' },
+  safeDoomsday: { backgroundColor: '#050807' },
   safeWelcome: { backgroundColor: '#5934c8' },
   app: {
     flex: 1,
@@ -1025,6 +1041,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   appDark: { backgroundColor: '#19151f' },
+  appDoomsday: { backgroundColor: '#090d0b' },
   appWide: {
     marginVertical: 16,
     borderWidth: 1,
