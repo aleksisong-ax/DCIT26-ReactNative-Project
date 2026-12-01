@@ -271,7 +271,15 @@ function WelcomeHero({ wide = false }) {
       <View style={styles.orbitTwo} />
       <View style={styles.paperBack} />
       <Animated.View style={[styles.paper, floatingTransform]}>
-        <Image source={require('./assets/icon.png')} style={styles.paperLogo} resizeMode="contain" />
+        <View style={styles.paperHeader}>
+          <View style={styles.paperCheck}>
+            <Text style={styles.paperCheckText}>✓</Text>
+          </View>
+          <View style={styles.paperHeaderLines}>
+            <View style={styles.paperHeaderLine} />
+            <View style={[styles.paperHeaderLine, styles.paperHeaderLineShort]} />
+          </View>
+        </View>
         <View style={styles.paperLine} />
         <View style={[styles.paperLine, { width: 48 }]} />
         <View style={[styles.paperLine, { width: 56 }]} />
@@ -1055,7 +1063,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  paperLogo: { width: 32, height: 32, borderRadius: 9, marginBottom: 5 },
+  paperHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 7 },
+  paperCheck: {
+    width: 25,
+    height: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#ece5fb',
+  },
+  paperCheckText: { color: '#6039c7', fontSize: 13, fontWeight: '800' },
+  paperHeaderLines: { gap: 4 },
+  paperHeaderLine: { width: 32, height: 4, borderRadius: 3, backgroundColor: '#d8cde9' },
+  paperHeaderLineShort: { width: 21 },
   paperLine: { height: 4, width: 66, borderRadius: 4, backgroundColor: '#e7def4' },
   heroMiniCard: {
     position: 'absolute',
