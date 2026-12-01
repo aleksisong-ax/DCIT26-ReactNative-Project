@@ -30,6 +30,7 @@
     "expo-pdf-text-extract": "1.1.0",
     "expo-status-bar": "~2.2.3",
     "expo-text-extractor": "2.0.0",
+    "expo-updates": "~0.28.18",
     "fflate": "0.8.3",
     "pdfjs-dist": "5.4.394",
     "react": "19.0.0",

@@ -139,11 +139,19 @@ The Android app can be shared as a directly installable APK using Expo Applicati
 ```sh
 npm install --global eas-cli
 eas login
-eas build:configure
+eas update:configure
 eas build --platform android --profile preview
 ```
 
-Sign in with your own free Expo account in the terminal; do not send passwords or tokens in chat. EAS will configure app signing and return a build URL. Share it with the professor and open it on an Android phone to download/install. Android may ask the professor to allow installs from the browser or Downloads app; device-management policies may block sideloading. The same package ID and EAS signing credentials must be kept for later APKs to install as updates. The `preview` profile auto-increments the Android build number.
+`expo-updates` is already installed, and the `preview` profile routes builds to the `preview` update channel. `eas update:configure` still needs to link this app to a project in your Expo account and write its project ID/update URL and runtime version into `app.json`; that authenticated step has not succeeded in this workspace yet. Once signed in and configured, EAS will configure app signing and return an APK build URL. Share it with the professor and open it on an Android phone to download/install. Android may ask the professor to allow installs from the browser or Downloads app; device-management policies may block sideloading. The same package ID and EAS signing credentials must be kept for later APKs to install as updates. The `preview` profile auto-increments the Android build number.
+
+For compatible JavaScript, UI, copy, styling, and asset changes after that first build, publish to the same channel:
+
+```sh
+eas update --channel preview --message "Describe the change"
+```
+
+Native code/dependency, permission, or Expo SDK changes need a new APK. The installed app generally downloads an update and applies it on a later launch.
 
 This project uses native PDF/OCR modules; use the built APK rather than Expo Go. Local study features work without a server. Account creation, cloud sync, and AI require a separately deployed HTTPS StudyPrep API; setting an API URL alone does not create that backend.
 
