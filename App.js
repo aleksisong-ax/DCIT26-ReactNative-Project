@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MyMaterials from './src/MyMaterials';
+import AppIcon from './src/AppIcon';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
 import PwaInstallControl from './src/PwaInstallControl';
 import {
@@ -109,9 +110,15 @@ function getHomeMaterialType(material) {
   return (material.noteType || 'notes').toUpperCase();
 }
 
+function getHomeMaterialIcon(material) {
+  if (material.kind === 'quiz') return 'list-checks';
+  if (material.kind === 'flashcards') return 'layers';
+  return 'file-text';
+}
+
 const unitActivities = [
   {
-    icon: '▭',
+    icon: 'layers',
     title: 'Flashcard',
     description: 'Flip to reveal a key idea',
     screen: 'flashcard',
@@ -119,7 +126,7 @@ const unitActivities = [
     iconColor: '#5e38c7',
   },
   {
-    icon: '✓',
+    icon: 'list-checks',
     title: 'Quick quiz',
     description: 'Put your knowledge to the test',
     screen: 'quiz',
@@ -127,7 +134,7 @@ const unitActivities = [
     iconColor: '#97476c',
   },
   {
-    icon: '≡',
+    icon: 'book-open-text',
     title: 'Reviewer',
     description: 'Get to know the essentials',
     screen: 'reviewer',
@@ -135,7 +142,7 @@ const unitActivities = [
     iconColor: '#216e7a',
   },
   {
-    icon: '≡',
+    icon: 'file-text',
     title: 'Summary',
     description: 'The big idea, in a nutshell',
     screen: 'summary',
@@ -144,7 +151,7 @@ const unitActivities = [
   },
 ];
 
-function Button({ label, onPress, secondary = false, style }) {
+function Button({ label, onPress, secondary = false, style, iconRight }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -158,7 +165,16 @@ function Button({ label, onPress, secondary = false, style }) {
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+      <View style={styles.buttonContent}>
+        <Text style={[
+          styles.buttonText,
+          secondary && styles.secondaryText,
+          iconRight && styles.buttonTextWithIcon,
+        ]}>
+          {label}
+        </Text>
+        {iconRight ? <AppIcon name={iconRight} size={16} color="#5420d0" /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -176,7 +192,7 @@ function Back({ onPress }) {
         pressed && styles.pressed,
       ]}
     >
-      <Text style={styles.backText}>‹</Text>
+      <AppIcon name="chevron-left" size={22} color="#fff" />
     </Pressable>
   );
 }
@@ -273,7 +289,7 @@ function WelcomeHero({ wide = false }) {
       <Animated.View style={[styles.paper, floatingTransform]}>
         <View style={styles.paperHeader}>
           <View style={styles.paperCheck}>
-            <Text style={styles.paperCheckText}>✓</Text>
+            <AppIcon name="check" size={14} color="#6039c7" />
           </View>
           <View style={styles.paperHeaderLines}>
             <View style={styles.paperHeaderLine} />
@@ -296,7 +312,7 @@ function WelcomeHero({ wide = false }) {
           },
         ]}
       >
-        <Text style={styles.heroMiniText}>≡</Text>
+        <AppIcon name="list-checks" size={17} color="#5a35bd" />
       </Animated.View>
       <Animated.View
         style={[
@@ -310,7 +326,7 @@ function WelcomeHero({ wide = false }) {
           },
         ]}
       >
-        <Text style={styles.heroMiniText}>✓</Text>
+        <AppIcon name="check" size={17} color="#5a35bd" />
       </Animated.View>
     </View>
   );
@@ -516,7 +532,8 @@ export default function App() {
                 </View>
                 <View style={styles.welcomeBottom}>
                   <Button
-                    label="Start learning  →"
+                    label="Start learning"
+                    iconRight="arrow-right"
                     onPress={() => {
                       setActiveTab('home');
                       setScreen('home');
@@ -559,7 +576,9 @@ export default function App() {
                 </View>
               </View>
               <View style={styles.searchBox}>
-                <Text style={styles.searchGlyph}>⌕</Text>
+                <View style={styles.searchIconWrap}>
+                  <AppIcon name="search" size={18} color="#8a7d97" />
+                </View>
                 <TextInput
                   accessibilityLabel="Search your learning library"
                   value={libraryQuery}
@@ -576,7 +595,7 @@ export default function App() {
                     onPress={() => setLibraryQuery('')}
                     style={styles.clearSearch}
                   >
-                    <Text style={styles.clearSearchText}>×</Text>
+                    <AppIcon name="x" size={16} color="#8e8298" />
                   </Pressable>
                 ) : null}
               </View>
@@ -641,7 +660,7 @@ export default function App() {
                       ]}
                     >
                       <View style={[styles.featureIcon, { backgroundColor: '#ece5fb' }]}>
-                        <Text style={[styles.featureSymbol, { color: '#5f39c9' }]}>＋</Text>
+                        <AppIcon name="plus" size={23} color="#5f39c9" />
                       </View>
                       <Text style={styles.featureTitle}>Your materials</Text>
                       <Text style={styles.featureDescription}>
@@ -663,7 +682,7 @@ export default function App() {
                       ]}
                     >
                       <View style={[styles.featureIcon, { backgroundColor: '#f8e7ef' }]}>
-                        <Text style={[styles.featureSymbol, { color: '#98466e' }]}>≡</Text>
+                        <AppIcon name="book-open-text" size={22} color="#98466e" />
                       </View>
                       <Text style={styles.featureTitle}>Vocabulary</Text>
                       <Text style={styles.featureDescription}>Daily word &amp; quiz</Text>
@@ -685,9 +704,9 @@ export default function App() {
                       <Text style={styles.featuredPathTitle}>Build your math confidence</Text>
                       <Text style={styles.featuredPathDetail}>Grades 1–6 · Guided practice</Text>
                     </View>
-                    <Text style={styles.featuredPathArt} accessibilityElementsHidden>π</Text>
+                    <Text style={styles.featuredPathArt} pointerEvents="none" accessibilityElementsHidden>π</Text>
                     <View style={styles.featuredPathArrow}>
-                      <Text style={styles.featuredPathArrowText}>↗</Text>
+                      <AppIcon name="arrow-up-right" size={16} color="#fff" />
                     </View>
                   </Pressable>
                 </View>
@@ -728,13 +747,7 @@ export default function App() {
                           ]}
                         >
                           <View style={styles.homeMaterialIcon}>
-                            <Text style={styles.homeMaterialIconText}>
-                              {material.kind === 'quiz'
-                                ? '✓'
-                                : material.kind === 'flashcards'
-                                  ? '▭'
-                                  : '≡'}
-                            </Text>
+                            <AppIcon name={getHomeMaterialIcon(material)} size={18} color="#5f39c9" />
                           </View>
                           <View style={styles.homeMaterialCopy}>
                             <Text numberOfLines={2} style={styles.homeMaterialTitle}>
@@ -744,7 +757,7 @@ export default function App() {
                               {getHomeMaterialType(material)}
                             </Text>
                           </View>
-                          <Text style={styles.homeMaterialArrow}>↗</Text>
+                          <AppIcon name="arrow-up-right" size={16} color="#846ba8" />
                         </Pressable>
                       ))}
                       {homeMaterials.length > 3 ? (
@@ -791,13 +804,13 @@ export default function App() {
                           <Text style={styles.unitTitle}>{unit.title}</Text>
                         </View>
                         <View style={[styles.arrowCircle, { borderColor: unit.accent || '#afbedf' }]}>
-                          <Text style={styles.arrowText}>↗</Text>
+                          <AppIcon name="arrow-up-right" size={16} color="#fff" />
                         </View>
                       </Pressable>
                     ))}
                     {filteredLibraryUnits.length === 0 ? (
                       <View style={styles.noResults}>
-                        <Text style={styles.noResultsIcon}>⌕</Text>
+                        <AppIcon name="search" size={24} color="#907fa1" />
                         <Text style={styles.noResultsTitle}>No lessons found</Text>
                         <Text style={styles.noResultsText}>Try another search or category.</Text>
                       </View>
@@ -878,15 +891,13 @@ export default function App() {
                               { backgroundColor: activity.backgroundColor },
                             ]}
                           >
-                            <Text style={[styles.activityIconText, { color: activity.iconColor }]}>
-                              {activity.icon}
-                            </Text>
+                            <AppIcon name={activity.icon} size={21} color={activity.iconColor} />
                           </View>
                           <View style={styles.activityText}>
                             <Text style={styles.activityTitle}>{activity.title}</Text>
                             <Text style={styles.activityDescription}>{activity.description}</Text>
                           </View>
-                          <Text style={styles.activityArrow}>↗</Text>
+                          <AppIcon name="arrow-right" size={16} color="#846ba8" />
                         </Pressable>
                       ))}
                     </View>
@@ -1072,7 +1083,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#ece5fb',
   },
-  paperCheckText: { color: '#6039c7', fontSize: 13, fontWeight: '800' },
   paperHeaderLines: { gap: 4 },
   paperHeaderLine: { width: 32, height: 4, borderRadius: 3, backgroundColor: '#d8cde9' },
   paperHeaderLineShort: { width: 21 },
@@ -1092,7 +1102,6 @@ const styles = StyleSheet.create({
   },
   heroMiniCardLeft: { left: 26, bottom: 22 },
   heroMiniCardRight: { right: 22, top: 24 },
-  heroMiniText: { color: '#5a35bd', fontSize: 15, fontWeight: '800' },
   welcomeCopy: { gap: 15 },
   heroTitle: {
     fontSize: 35,
@@ -1115,6 +1124,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   whiteButton: { backgroundColor: '#fff', minHeight: 48, borderRadius: radii.control },
+  buttonContent: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  buttonTextWithIcon: { flex: 1, flexShrink: 1 },
   buttonText: { fontWeight: '800', fontSize: 14, color: '#5420d0', textAlign: 'center' },
   buttonSecondary: { backgroundColor: palette.brandSoft },
   secondaryText: { color: '#5420d0' },
@@ -1166,7 +1177,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  homeMaterialIconText: { color: '#5f39c9', fontSize: 17, fontWeight: '800' },
   homeMaterialCopy: { flex: 1, minWidth: 0 },
   homeMaterialTitle: {
     color: '#302442',
@@ -1182,7 +1192,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     marginTop: 3,
   },
-  homeMaterialArrow: { color: '#846ba8', fontSize: 18 },
   homeMaterialsMore: { minHeight: 44, marginTop: 2 },
   libraryUnits: { minWidth: 0 },
   libraryUnitsWide: { flex: 1.4 },
@@ -1226,7 +1235,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#faf9fb',
   },
-  searchGlyph: { color: '#8a7d97', fontSize: 24, lineHeight: 28, marginRight: 7 },
+  searchIconWrap: { marginRight: 7 },
   searchInput: {
     flex: 1,
     minWidth: 0,
@@ -1239,7 +1248,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   clearSearch: { width: 30, height: 34, alignItems: 'center', justifyContent: 'center' },
-  clearSearchText: { color: '#8e8298', fontSize: 22, lineHeight: 26 },
   filterRow: { flexDirection: 'row', gap: 7, paddingVertical: 2, paddingBottom: 13 },
   filterChip: {
     minHeight: 33,
@@ -1271,10 +1279,8 @@ const styles = StyleSheet.create({
   featuredPathDetail: { color: '#cbd4e7', fontSize: 8, lineHeight: 12, marginTop: 6 },
   featuredPathArt: { position: 'absolute', right: 32, top: 2, color: 'rgba(255,255,255,0.12)', fontSize: 78, fontWeight: '800' },
   featuredPathArrow: { position: 'absolute', right: 13, bottom: 13, width: 31, height: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 16 },
-  featuredPathArrowText: { color: '#fff', fontSize: 16 },
   libraryLead: { color: '#8b8094', fontSize: 9, lineHeight: 14, marginTop: 4 },
   noResults: { width: '100%', alignItems: 'center', justifyContent: 'center', padding: 25, borderWidth: 1, borderStyle: 'dashed', borderColor: '#ded5e7', borderRadius: 17 },
-  noResultsIcon: { color: '#907fa1', fontSize: 26 },
   noResultsTitle: { color: '#41334d', fontSize: 12, fontWeight: '800', marginTop: 8 },
   noResultsText: { color: '#8d8198', fontSize: 9, marginTop: 4 },
   eyebrow: {
@@ -1314,7 +1320,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
-  featureSymbol: { fontSize: 24, fontWeight: '700' },
   featureTitle: { fontSize: 14, fontWeight: '800', color: '#302442' },
   featureDescription: { fontSize: 12, lineHeight: 17, marginTop: 4, color: '#6f627b' },
   sectionHeading: {
@@ -1362,15 +1367,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arrowText: { color: '#fff', fontSize: 17 },
-  footnote: {
-    textAlign: 'center',
-    fontSize: 9,
-    letterSpacing: 1.2,
-    color: '#b1a6c0',
-    fontWeight: '700',
-    marginTop: 20,
-  },
   unitHeader: {
     backgroundColor: '#5921db',
     paddingHorizontal: 26,
@@ -1396,7 +1392,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backHovered: { opacity: 0.92 },
-  backText: { color: '#fff', fontSize: 31, lineHeight: 33 },
   navLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: '#ede4ff' },
   headerEyebrow: {
     fontSize: 11,
@@ -1445,11 +1440,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activityIconText: { fontSize: 23, fontWeight: '700', color: '#6328dc' },
   activityText: { flex: 1, minWidth: 0 },
   activityTitle: { fontSize: 15, fontWeight: '800', color: '#291a40' },
   activityDescription: { fontSize: 12, color: palette.textMuted, marginTop: 4 },
-  activityArrow: { fontSize: 18, color: '#a18cbd', paddingRight: 5 },
   flashcard: {
     minHeight: 250,
     backgroundColor: '#672be0',

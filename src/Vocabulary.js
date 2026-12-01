@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import useResponsiveLayout from './responsive';
 import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';
+import AppIcon from './AppIcon';
 
 // A small curated list keeps the daily word and the quiz topics predictable and appropriate for learners.
 const CURATED_WORDS = [
@@ -65,7 +66,8 @@ async function fetchDictionaryEntry(word, signal) {
   }
   throw new Error('No definition available');
 }
-function Action({ label, onPress, secondary = false, style }) {
+function Action({ label, onPress, secondary = false, style, iconLeft, iconRight }) {
+  const iconColor = secondary ? '#5523bf' : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
@@ -79,7 +81,23 @@ function Action({ label, onPress, secondary = false, style }) {
         pressed && interaction.pressed,
       ]}
     >
-      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+      {iconLeft || iconRight ? (
+        <View style={styles.buttonContent}>
+          {iconLeft ? <AppIcon name={iconLeft} size={16} color={iconColor} /> : null}
+          <Text
+            style={[
+              styles.buttonText,
+              secondary && styles.secondaryText,
+              (iconLeft || iconRight) && styles.buttonTextWithIcon,
+            ]}
+          >
+            {label}
+          </Text>
+          {iconRight ? <AppIcon name={iconRight} size={16} color={iconColor} /> : null}
+        </View>
+      ) : (
+        <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -243,7 +261,7 @@ export default function Vocabulary({ onExit }) {
             pressed && interaction.pressed,
           ]}
         >
-          <Text style={styles.backText}>‹</Text>
+          <AppIcon name="chevron-left" size={22} color="#fff" />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.headerTitle}>
@@ -287,22 +305,27 @@ export default function Vocabulary({ onExit }) {
                   <View style={styles.dailyOrbit} pointerEvents="none" />
                   <View style={styles.dailyOrbitInner} pointerEvents="none" />
                   <View style={styles.dailyIcon}>
-                    <Text style={styles.dailyIconText}>≡</Text>
+                    <AppIcon name="book-open-text" size={22} color="#155f69" />
                   </View>
                   <View style={styles.dailyCopy}>
                     <Text style={styles.dailyLabel}>WORD OF THE DAY</Text>
                     <Text style={styles.dailyTitle}>Discover today’s word</Text>
                   </View>
-                  <Text style={styles.dailyLink}>View definition ↗</Text>
+                  <View style={styles.dailyLinkRow}>
+                    <Text style={styles.dailyLink}>View definition</Text>
+                    <AppIcon name="arrow-up-right" size={15} color="#eefbfb" />
+                  </View>
                 </Pressable>
                 <Action
                   secondary
+                  iconLeft="circle-help"
                   label="Word quiz · choose the meaning"
                   onPress={() => startActivity('quiz')}
                   style={layout.twoColumn ? styles.menuActionWide : undefined}
                 />
                 <Action
                   secondary
+                  iconLeft="book-open"
                   label="Vocabulary test · choose the word"
                   onPress={() => startActivity('test')}
                   style={layout.twoColumn ? styles.menuActionWide : undefined}
@@ -327,7 +350,7 @@ export default function Vocabulary({ onExit }) {
                   <Text accessibilityRole="alert" style={styles.error}>
                     {error}
                   </Text>
-                  <Action label="Try again" onPress={() => setRetryAttempt((value) => value + 1)} />
+                  <Action iconLeft="rotate-ccw" label="Try again" onPress={() => setRetryAttempt((value) => value + 1)} />
                 </>
               ) : null}
               {!loading && !error && page === 'daily' && entries[0] && (
@@ -400,6 +423,7 @@ export default function Vocabulary({ onExit }) {
                         </Text>
                       </Entrance>
                       <Action
+                        iconRight="arrow-right"
                         label={
                           questionIndex + 1 === quizQuestions.length
                             ? 'See results'
@@ -409,7 +433,7 @@ export default function Vocabulary({ onExit }) {
                       />
                     </>
                   ) : (
-                    <Action label="Check answer" onPress={checkAnswer} />
+                    <Action iconLeft="check" label="Check answer" onPress={checkAnswer} />
                   )}
                   <Credit
                     entries={mode === 'quiz' ? currentQuestion.options : [currentQuestion.answer]}
@@ -427,7 +451,7 @@ export default function Vocabulary({ onExit }) {
                 </Text>
                 <Text style={styles.note}>correct answers</Text>
               </View>
-              <Action label="Try another" onPress={() => startActivity(mode)} />
+              <Action iconLeft="rotate-ccw" label="Try another" onPress={() => startActivity(mode)} />
               <View style={{ height: 10 }} />
               <Action secondary label="Back to vocabulary" onPress={() => setPage('menu')} />
               <Text style={styles.note}>
@@ -461,7 +485,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { fontSize: 30, lineHeight: 34, color: '#fff' },
   headerTitle: { fontSize: 27, lineHeight: 33, fontWeight: '800', color: '#fff', flexShrink: 1 },
   headerSubtitle: { fontSize: 13, lineHeight: 19, color: '#e2d7ff', marginTop: 6 },
   body: { padding: 25, paddingBottom: 45, width: '100%', alignSelf: 'center' },
@@ -511,11 +534,11 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     backgroundColor: '#b9dfe0',
   },
-  dailyIconText: { color: '#155f69', fontSize: 22, lineHeight: 25, fontWeight: '800' },
   dailyCopy: { marginTop: 19 },
   dailyLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: '#b7dfe0' },
   dailyTitle: { fontSize: 23, fontWeight: '800', color: '#fff', marginTop: 7 },
-  dailyLink: { fontSize: 11, fontWeight: '800', color: '#eefbfb', marginTop: 'auto', paddingTop: 15 },
+  dailyLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 'auto', paddingTop: 15 },
+  dailyLink: { fontSize: 11, fontWeight: '800', color: '#eefbfb' },
   button: {
     minHeight: controlSize.minButton,
     backgroundColor: palette.brand,
@@ -527,6 +550,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
+  buttonContent: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  buttonTextWithIcon: { flex: 1, flexShrink: 1 },
   buttonText: { color: '#fff', fontSize: 14, fontWeight: '800', textAlign: 'center' },
   secondary: { backgroundColor: palette.brandSoft },
   secondaryText: { color: '#5523bf' },

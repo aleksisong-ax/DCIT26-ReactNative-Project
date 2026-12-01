@@ -5,6 +5,7 @@ import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';
 import { mathTiers } from './mathLessons';
 import { additionalMathPractice } from './mathPractice';
+import AppIcon from './AppIcon';
 
 export default function ElementaryMath({ onExit }) {
   const layout = useResponsiveLayout();
@@ -55,7 +56,7 @@ export default function ElementaryMath({ onExit }) {
             pressed && interaction.pressed,
           ]}
         >
-          <Text style={styles.backText}>‹</Text>
+          <AppIcon name="chevron-left" size={22} color="#fff" />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={styles.headerTitle}>
@@ -98,7 +99,10 @@ export default function ElementaryMath({ onExit }) {
                     <Text style={styles.tierDescription}>
                       {tierOption.description}
                     </Text>
-                    <Text style={styles.tierAction}>Explore lessons →</Text>
+                    <View style={styles.tierActionRow}>
+                      <Text style={styles.tierAction}>Explore lessons</Text>
+                      <AppIcon name="arrow-right" size={15} color="#fff" />
+                    </View>
                   </Pressable>
                 ))}
               </View>
@@ -135,7 +139,7 @@ export default function ElementaryMath({ onExit }) {
                         {lessonOption.topics.length} topics · 10 practice questions
                       </Text>
                     </View>
-                    <Text style={styles.arrow}>↗</Text>
+                    <AppIcon name="arrow-up-right" size={16} color="#846ba8" />
                   </Pressable>
                 ))}
               </View>
@@ -220,7 +224,10 @@ export default function ElementaryMath({ onExit }) {
                       pressed && questionIndex !== 0 && interaction.pressed,
                     ]}
                   >
-                    <Text style={styles.navText}>← Previous</Text>
+                    <View style={styles.navContent}>
+                      <AppIcon name="arrow-left" size={15} color="#5a24d4" />
+                      <Text style={styles.navText}>Previous</Text>
+                    </View>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -237,7 +244,10 @@ export default function ElementaryMath({ onExit }) {
                       pressed && questionIndex !== practiceQuestions.length - 1 && interaction.pressed,
                     ]}
                   >
-                    <Text style={styles.navText}>Next →</Text>
+                    <View style={styles.navContent}>
+                      <Text style={styles.navText}>Next</Text>
+                      <AppIcon name="arrow-right" size={15} color="#5a24d4" />
+                    </View>
                   </Pressable>
                 </View>
               </View>
@@ -268,7 +278,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { fontSize: 30, lineHeight: 34, color: '#fff' },
   headerText: { flex: 1, minWidth: 0 },
   headerTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: '#fff', flexShrink: 1 },
   headerSubtitle: { fontSize: 13, lineHeight: 19, color: '#e2d7ff', marginTop: 6 },
@@ -281,7 +290,8 @@ const styles = StyleSheet.create({
   tierGrades: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: '#f1eaff' },
   tierTitle: { fontSize: 22, fontWeight: '800', color: '#fff', marginTop: 6 },
   tierDescription: { fontSize: 14, lineHeight: 20, color: '#fff', marginTop: 7 },
-  tierAction: { fontSize: 13, fontWeight: '800', color: '#fff', marginTop: 17 },
+  tierActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17 },
+  tierAction: { fontSize: 13, fontWeight: '800', color: '#fff' },
   controlHovered: { opacity: 0.94 },
   lessonCard: {
     minWidth: 0,
@@ -306,7 +316,6 @@ const styles = StyleSheet.create({
   iconText: { fontSize: 17, fontWeight: '800', color: '#5935c7' },
   lessonTitle: { fontSize: 16, fontWeight: '800', color: '#302442' },
   lessonMeta: { fontSize: 12, color: '#6e617b', marginTop: 5 },
-  arrow: { fontSize: 19, color: '#6c558b' },
   topicCard: { padding: 17, borderRadius: radii.control, backgroundColor: '#f7f3fc', marginBottom: 10 },
   topicTitle: { fontSize: 15, fontWeight: '800', color: '#432772' },
   topicText: { fontSize: 14, lineHeight: 21, color: '#40334f', marginTop: 7 },
@@ -329,8 +338,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#eee6fb',
   },
+  navContent: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+
   navDisabled: { opacity: 0.4 },
-  navText: { fontSize: 13, fontWeight: '800', color: '#5424b7' },
+  navText: { flex: 1, fontSize: 13, fontWeight: '800', color: '#5424b7', textAlign: 'center' },
   visual: {
     flexDirection: 'row',
     flexWrap: 'wrap',

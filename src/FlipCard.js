@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text } from 'react-native';
+import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import { interaction, palette, radii } from './designTokens';
+import AppIcon from './AppIcon';
 import useReducedMotion from './useReducedMotion';
 
 const styles = {
   pressable: { width: '100%', borderRadius: radii.panel },
   hovered: { opacity: 0.96 },
   focused: { borderWidth: 2, borderColor: palette.focus },
+  flipHint: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 };
 
 // The visible face changes while the card is edge-on, so long text can size the card naturally.
@@ -21,6 +23,7 @@ export default function FlipCard({
   labelStyle,
   textStyle,
   hintStyle,
+  hintIconColor = '#decdfd',
 }) {
   const rotation = useRef(new Animated.Value(0)).current;
   const [visibleBack, setVisibleBack] = useState(flipped);
@@ -90,7 +93,10 @@ export default function FlipCard({
       >
         <Text style={labelStyle}>{label}</Text>
         <Text style={textStyle}>{text}</Text>
-        <Text style={hintStyle || labelStyle}>↻ TAP TO FLIP</Text>
+        <View style={styles.flipHint}>
+          <AppIcon name="rotate-ccw" size={13} color={hintIconColor} />
+          <Text style={hintStyle || labelStyle}>TAP TO FLIP</Text>
+        </View>
       </Animated.View>
     </Pressable>
   );
