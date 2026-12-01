@@ -168,7 +168,7 @@ function App() {
     <main className="shell">
       <section className="app-frame" aria-live="polite">
         <div className="screen" key={screen}>
-          {screen === 'welcome' && <Welcome onStart={() => setScreen('home')} />}
+          {screen === 'welcome' && <Welcome onStart={() => setScreen('home')} onLogin={() => setScreen('login')} />}
           {screen === 'home' && (
             <Home
               onContinue={() => openUnit(0)}
@@ -306,26 +306,37 @@ function Home({
   )
 }
 
-function Welcome({ onStart }: { onStart: () => void }) {
+function Welcome({ onStart, onLogin }: { onStart: () => void; onLogin: () => void }) {
   return (
     <div className="welcome">
-      <header><Brand light /></header>
-      <div className="hero-art" aria-hidden="true">
-        <div className="orbit orbit-one" />
-        <div className="orbit orbit-two" />
-        <div className="paper paper-back" />
-        <div className="paper paper-front">
-          <i /><i /><i />
+      <header className="welcome-header">
+        <Brand light />
+        <button onClick={onLogin}>Log in</button>
+      </header>
+      <div className="hero-stage" aria-hidden="true">
+        <div className="hero-glow" />
+        <div className="hero-ring ring-one" />
+        <div className="hero-ring ring-two" />
+        <div className="study-card study-card-back">
+          <span /><span /><span />
         </div>
+        <div className="study-card study-card-main">
+          <img src="/studyprep-icon.png" alt="" />
+          <div className="sheet-lines"><i /><i /><i /></div>
+          <div className="sheet-progress"><b /><b /><b /></div>
+        </div>
+        <div className="floating-card floating-card-left"><span>Aa</span><i /></div>
+        <div className="floating-card floating-card-right"><Icon name="quiz" size={23} /><i /></div>
       </div>
       <div className="welcome-copy">
-        <span className="eyebrow light">Learn at your pace</span>
         <h1>Study smarter.<br />Remember <em>more.</em></h1>
-        <p>Create quizzes, flashcards, notes, summaries, and reviewers for every study session.</p>
+        <p>Turn anything you&apos;re learning into focused practice that actually sticks.</p>
       </div>
-      <button className="primary-button light-button" onClick={onStart}>
-        Let&apos;s get started <Icon name="arrow" />
-      </button>
+      <div className="welcome-actions">
+        <button className="primary-button light-button" onClick={onStart}>
+          Start learning <Icon name="arrow" />
+        </button>
+      </div>
     </div>
   )
 }

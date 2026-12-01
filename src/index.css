@@ -50,6 +50,35 @@
 .primary-button:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(65,39,130,.2); }
 .primary-button:disabled { cursor: not-allowed; opacity: .5; transform: none; }
 
+.welcome { padding: 27px 28px 28px; background: linear-gradient(155deg, #4f2db7 0%, #5b35c6 53%, #6a43ce 100%); }
+.welcome:before { right: -135px; bottom: -200px; width: 390px; height: 390px; background: rgba(127,91,220,.48); }
+.welcome:after { content: ''; position: absolute; top: 115px; left: -190px; width: 330px; height: 330px; border-radius: 50%; background: rgba(121,83,213,.36); }
+.welcome-header { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; }
+.welcome-header > button { padding: 9px 13px; color: #eee8ff; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; background: rgba(255,255,255,.08); font-size: 10px; font-weight: 800; backdrop-filter: blur(8px); transition: background .2s, transform .2s; }
+.welcome-header > button:hover { background: rgba(255,255,255,.16); transform: translateY(-1px); }
+.hero-stage { position: relative; z-index: 2; height: 305px; display: grid; flex: 1 1 auto; place-items: center; min-height: 245px; max-height: 330px; perspective: 900px; }
+.hero-glow { position: absolute; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(circle, rgba(214,192,255,.3), rgba(152,116,231,.08) 62%, transparent 63%); filter: blur(2px); }
+.hero-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(222,209,255,.25); }
+.ring-one { width: 245px; height: 245px; border-top-color: rgba(255,255,255,.6); animation: motion-orbit 22s linear infinite; }
+.ring-two { width: 186px; height: 186px; border-right-color: rgba(255,255,255,.5); animation: motion-orbit 16s linear infinite reverse; }
+.study-card { position: absolute; width: 137px; height: 174px; border-radius: 21px; }
+.study-card-back { display: flex; flex-direction: column; gap: 11px; padding: 27px 22px; background: #ae91ee; transform: rotate(-14deg) translate(-16px, 7px); box-shadow: 0 22px 40px rgba(31,10,79,.2); }
+.study-card-back span { height: 5px; border-radius: 4px; background: rgba(255,255,255,.35); }.study-card-back span:nth-child(2) { width: 70%; }.study-card-back span:nth-child(3) { width: 85%; }
+.study-card-main { z-index: 2; display: flex; flex-direction: column; padding: 21px; background: linear-gradient(145deg, #fff, #f7f3ff); transform: rotate(7deg); box-shadow: 0 24px 45px rgba(30,10,78,.3); animation: landing-card-float 4.8s ease-in-out infinite; }
+.study-card-main img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; box-shadow: 0 5px 13px rgba(75,44,155,.18); }
+.sheet-lines { display: grid; gap: 8px; margin-top: 18px; }.sheet-lines i { width: 100%; height: 5px; border-radius: 5px; background: #e5dff0; }.sheet-lines i:nth-child(2) { width: 72%; }.sheet-lines i:nth-child(3) { width: 88%; }
+.sheet-progress { display: flex; gap: 5px; margin-top: auto; }.sheet-progress b { width: 22px; height: 5px; border-radius: 5px; background: #6842c8; }.sheet-progress b:nth-child(2) { background: #b486cd; }.sheet-progress b:nth-child(3) { background: #ded6e9; }
+.floating-card { position: absolute; z-index: 3; display: grid; place-items: center; color: #5530b7; background: rgba(255,255,255,.94); box-shadow: 0 13px 28px rgba(31,10,79,.22); backdrop-filter: blur(8px); }
+.floating-card i { position: absolute; right: 7px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%; background: #61ad93; }
+.floating-card-left { left: 17%; bottom: 18%; width: 54px; height: 54px; border-radius: 17px; transform: rotate(-9deg); }.floating-card-left span { font: 800 16px 'Manrope'; }
+.floating-card-right { top: 18%; right: 14%; width: 49px; height: 49px; color: #9b4e76; border-radius: 15px; transform: rotate(10deg); }
+.welcome-copy { position: relative; z-index: 3; }
+.welcome h1 { font-size: clamp(39px, 9.2vw, 47px); line-height: 1.06; letter-spacing: -2.3px; }
+.welcome-copy p { max-width: 340px; margin-top: 14px; color: #e1daf4; font-size: 14px; line-height: 1.55; }
+.welcome-actions { position: relative; z-index: 3; margin-top: 23px; }
+.welcome .welcome-actions .primary-button { min-height: 54px; margin-top: 0; border-radius: 15px; }
+@keyframes landing-card-float { 0%, 100% { transform: rotate(7deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-8px); } }
+
 .bottom-nav { position: absolute; z-index: 20; right: 12px; bottom: 11px; left: 12px; height: 68px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px; border: 1px solid rgba(65,45,91,.09); border-radius: 20px; background: rgba(255,255,255,.95); box-shadow: 0 12px 35px rgba(48,31,72,.18); backdrop-filter: blur(18px); }
 .bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #988da1; border: 0; background: transparent; font-size: 8px; font-weight: 700; }
 .bottom-nav button > span { display: grid; place-items: center; width: 31px; height: 27px; border-radius: 9px; }
