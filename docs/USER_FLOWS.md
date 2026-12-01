@@ -4,6 +4,10 @@
 
 StudyPrep is not limited to university students. It is designed for adult learners, including working professionals, adult students, and people preparing for work-related learning. The Gemini workflow is narrower: it is available only to accounts attesting to be at least 18 and to professional/business learning use, in line with the provider terms. Local/manual tools do not call Gemini.
 
+## Current visual identity
+
+The welcome and study-materials headers use the official app icon at the top left (`assets/icon.png`). The welcome illustration keeps a simple paper-and-lines motif; star, asterisk, and sparkle glyph decorations have been removed. This note describes the current implementation, not a separate Figma prototype.
+
 ## Workflow 1 — Upload a file, choose output types, and study
 
 ```text

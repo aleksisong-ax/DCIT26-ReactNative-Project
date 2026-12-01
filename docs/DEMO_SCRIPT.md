@@ -14,7 +14,7 @@ docker compose exec api npm run seed
 npm start
 ```
 
-Set the root `.env` API URL for the target: `http://localhost:4000` for web/iOS simulator, `http://10.0.2.2:4000` for the Android emulator, or the trusted computer LAN IP for a physical device. Make sure no private work/student notes, real API keys, email accounts, or confidential data are visible in the screen recording.
+Set the root `.env` API URL for the target: `http://localhost:4000` for web/iOS simulator, `http://10.0.2.2:4000` for the Android emulator, or the trusted computer LAN IP for a physical device. For the hosted demo, use `https://dcit26-reactnative-project.onrender.com` as `EXPO_PUBLIC_API_URL` (base URL only) in the client build and check `/api/health` before presenting. The current published Pages bundle does not yet include that API URL; set the GitHub Actions variable and redeploy before attempting cloud features there. The health check confirms API/database startup but does not prove account sync works; use only a synthetic test account/material. Make sure no private work/student notes, real API keys, email accounts, or confidential data are visible in the screen recording.
 
 If no MongoDB or API is available, still demonstrate the local import/manual workflow; state clearly that cloud is unavailable. If no Gemini key is available, do not imply that a mock quiz came from Gemini. Use a locally authored quiz instead. For a live model demo, use only fictional, non-sensitive professional-process text and first show the free-tier notice.
 

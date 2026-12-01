@@ -2,6 +2,10 @@
 
 Node.js/Express API for StudyPrep with MongoDB persistence and an optional server-side Gemini API integration.
 
+## Hosted demo
+
+The current API is deployed at `https://dcit26-reactnative-project.onrender.com` with MongoDB Atlas. Its `/api/health` endpoint has returned `{"status":"ok","service":"studyprep-api"}`. This confirms startup and database connectivity, but registration, cloud sync, and Gemini still require separate end-to-end verification. Keep `MONGODB_URI`, `JWT_SECRET`, and any `GEMINI_API_KEY` in the Render service's environment only.
+
 ## Run locally with Docker Compose
 
 From the repository root:

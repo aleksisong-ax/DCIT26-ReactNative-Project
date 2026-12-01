@@ -38,15 +38,16 @@ The API sends no file object, image, PDF, account email, or material ID to Gemin
 - AsyncStorage is not encrypted; JWT tokens are stored there. Use platform secure storage and encrypted/backed-up data before production.
 - Age/business eligibility is an attestation only. No email verification, password reset, MFA, account deletion, abuse review, or robust age assurance is implemented.
 - Rate limits are process-local and reset on restart. A multi-instance deployment needs durable per-account limits, abuse monitoring, and quota/cost controls.
-- Compose MongoDB has no authentication/TLS/backup setup and is intended for trusted local use only. Production requires hardened networking, authenticated database users, secrets management, encryption/backups, monitoring, retention/deletion controls, and a privacy review.
+- Compose MongoDB has no authentication/TLS/backup setup and is intended for trusted local use only. The hosted API is connected to MongoDB Atlas and its health endpoint is healthy, but the exact Atlas access-list entries have not been confirmed. Keep network access limited to the service's required outbound ranges; do not rely on an unrestricted rule. This is not a production-hardened service. Production requires hardened networking, secrets management, encryption/backups, monitoring, retention/deletion controls, and a privacy review.
+- The Render API at `https://dcit26-reactnative-project.onrender.com` returned a healthy `/api/health` response after connecting to Atlas. This verifies service startup/database connectivity only; sign-up, cloud sync, and AI user flows have not been fully smoke-tested.
 - No real Gemini key was supplied in this environment. Mocked AI contract tests pass, but real model accuracy and provider error behavior remain unverified until the documented opt-in evaluation is run.
 - Docker Compose was unavailable in the sandbox; a temporary MongoDB integration test passed, but run Compose on the assessment machine.
-- The native build/device runtime is not verified. The web export passes.
+- The native build/device runtime is not verified. The latest web export passes.
 
 ## Dependency audit
 
 - `npm audit --prefix server` returned **0 vulnerabilities** after updating Zod in the checked server lockfile.
-- The root Expo SDK 53 dependency tree currently reports **15 transitive moderate advisories and zero high/critical advisories**. The previous high finding, `image-size` 1.2.1 in Metro's build-time asset parser, was mitigated by pinning the fixed `image-size@2.0.3` and applying a small compatibility patch to Metro's import/export usage. The patch is in `patches/metro+0.82.5.patch`; root `postinstall` reapplies it after `npm ci`, and the Expo web export passed with that patched dependency. The remaining moderate advisories are transitive across the Expo SDK 53 tooling tree. A fully current Expo SDK migration is a major upgrade and needs separate platform/build verification. Re-run `npm audit` at submission/release and plan a supported SDK upgrade.
+- The latest root `npm audit` (2026-11-26) reports **18 advisories: 17 moderate and 1 critical** across the Expo SDK 53 client/tooling dependency tree; there are zero high advisories. The server audit reports zero advisories. The `image-size@2.0.3` override and `patches/metro+0.82.5.patch` keep Metro's asset parser compatible with the fixed dependency, but do **not** remove the remaining advisories. A supported Expo SDK migration is a major upgrade and needs separate platform/build verification. Re-run `npm audit` before release and address the critical advisory first.
 - The production API dependency audit reports zero advisories. A successful export does not clear the remaining client tooling advisories or replace a device/platform review.
 
 ## Required environment values

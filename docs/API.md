@@ -1,6 +1,6 @@
 # StudyPrep API contract
 
-Base URL for a local Compose run: `http://localhost:4000`. JSON errors have the shape `{ "error": { "code", "message", "details?" } }`. The API never returns stack traces or raw Gemini error bodies.
+Base URL for a local Compose run: `http://localhost:4000`. Current hosted demo API base URL: `https://dcit26-reactnative-project.onrender.com` (Render); `GET /api/health` returned `{ "status": "ok", "service": "studyprep-api" }`. The hosted API's health check does not replace an end-to-end account/sync test. The live GitHub Pages UI deployment currently lacks this base URL in its JavaScript bundle; set the repository Actions variable `EXPO_PUBLIC_API_URL` to the hosted base URL and redeploy to enable cloud requests. Configure EAS Preview separately for APK builds. JSON errors have the shape `{ "error": { "code", "message", "details?" } }`. The API never returns stack traces or raw Gemini error bodies.
 
 ## Health
 

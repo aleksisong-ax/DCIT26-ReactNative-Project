@@ -2,6 +2,8 @@
 
 StudyPrep is an Expo / React Native app for turning notes and work/study documents into reusable study materials. Its broader audience is adult learners, including adult university students and working professionals. Users can import a document, review local text extraction/OCR, make notes, quizzes, and flashcards, then study them on iOS, Android, or web.
 
+**Branding:** The welcome and study-materials headers use the official StudyPrep app icon from `assets/icon.png` at the top left. Placeholder star/asterisk/sparkle decorations have been removed from the interface.
+
 **Gemini is a separately gated, optional workflow:** the cloud/AI account requires a self-attested age of 18+ and professional/business learning use. The free-tier terms are not suitable for a consumer or under-18-directed AI client. Local study features remain available without an account or Gemini key.
 
 ## Complete workflows
@@ -153,18 +155,18 @@ eas update --channel preview --message "Describe the change"
 
 Native code/dependency, permission, or Expo SDK changes need a new APK. The installed app generally downloads an update and applies it on a later launch.
 
-This project uses native PDF/OCR modules; use the built APK rather than Expo Go. Local study features work without a server. Account creation, cloud sync, and AI require a separately deployed HTTPS StudyPrep API; setting an API URL alone does not create that backend.
+This project uses native PDF/OCR modules; use the built APK rather than Expo Go. Local study features work without the backend. The API and MongoDB Atlas are hosted separately; the Render API base URL is `https://dcit26-reactnative-project.onrender.com`, and its `/api/health` endpoint has returned `status: ok`. Cloud sign-up/sync flows and AI have not yet been fully smoke-tested against this deployment.
 
 ## Deployment notes
 
-The existing GitHub Pages workflow builds a **static client only**. It cannot host Express or MongoDB. With no `EXPO_PUBLIC_API_URL` configured, the Pages build remains local-only and cloud/AI is unavailable; it does not call `localhost` on a visitor's device. To enable account creation, cloud sync, or AI on Pages, first deploy the API and database separately over HTTPS. Then add a repository variable named `EXPO_PUBLIC_API_URL` with the API's HTTPS base URL; the Pages workflow passes it into the web export. Set the API's `CLIENT_ORIGINS` to the exact site origin (`https://aleksisong-ax.github.io`) and configure server-only `JWT_SECRET`, `MONGODB_URI`, and, if AI is wanted, `GEMINI_API_KEY`. Never put provider/database secrets into the client or GitHub Pages build. Without a hosted backend, the account button remains disabled. Do not expose the local MongoDB service.
+The GitHub Pages workflow builds a **static client only**; it cannot host Express or MongoDB. The hosted API is at `https://dcit26-reactnative-project.onrender.com`. The Pages workflow for commit `2788e50` completed successfully, and the live site serves the updated app-logo/star-free UI. However, the published JavaScript bundle does not contain the hosted API URL, so cloud features are not wired into the current Pages build. Add a GitHub repository Actions variable named `EXPO_PUBLIC_API_URL` with value `https://dcit26-reactnative-project.onrender.com` (base URL only, no `/api` suffix), then rerun the Pages workflow. For the Android APK, set the same public variable in the Expo EAS **Preview** environment and rebuild the APK. These client builds need the URL at build time; a GitHub Actions variable does not automatically configure EAS. Set the API's `CLIENT_ORIGINS` to the exact web origin (`https://aleksisong-ax.github.io`). Keep `JWT_SECRET`, `MONGODB_URI`, and any `GEMINI_API_KEY` in the API host's environment only; never put these secrets in a client, GitHub Pages, or app source. If a client build has no `EXPO_PUBLIC_API_URL`, local study features still work but cloud account features are unavailable. Do not expose the local MongoDB service.
 
 The `app.json` base path is set for `https://aleksisong-ax.github.io/DCIT26-ReactNative-Project/`. Change it for a different static hosting path.
 
 ## Documentation and submission evidence
 
 - [`PROJECT_PROGRESSION.md`](PROJECT_PROGRESSION.md) and the root `Week 1`–`Week 4` folders — milestone notes and screenshots; Week 4 is reserved and intentionally empty until the final app is ready.
-- [`docs/PROJECT_REPORT.docx`](docs/PROJECT_REPORT.docx) — formatted 7-page report; source: [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md). Rebuild with `python scripts/build-project-report.py`.
+- [`docs/PROJECT_REPORT.docx`](docs/PROJECT_REPORT.docx) — formatted report regenerated from [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md). Rebuild with `python scripts/build-project-report.py`.
 - [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md) and `docs/design/` — workflow, architecture, and wireframe evidence.
 - [`docs/AI_WORKFLOW.md`](docs/AI_WORKFLOW.md), [`docs/API.md`](docs/API.md), [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — implementation documentation.
 - [`docs/TESTING.md`](docs/TESTING.md) — actual test status and ten-case AI test log.
@@ -175,7 +177,8 @@ The `app.json` base path is set for `https://aleksisong-ax.github.io/DCIT26-Reac
 ## Known limitations / release gates
 
 - No real Gemini key was supplied, so the live provider call and actual-model accuracy evaluation have **not** been run here. The optional live evaluator and key setup are documented.
-- Docker Compose was not available in the build sandbox. A pre-true/false-change MongoDB integration run passed against temporary MongoDB 7.0.14; the latest test run skipped it because no test database was configured. Rerun the MongoDB integration and Docker Compose smoke test locally.
+- The Render API returned a healthy `/api/health` response, and the Pages design deployment succeeded. The current Pages bundle does not embed `https://dcit26-reactnative-project.onrender.com`; set the repository Actions variable `EXPO_PUBLIC_API_URL` and redeploy. EAS Preview needs its own value. API health verifies startup/database connectivity only, not user registration, cloud sync, or AI flows; run a synthetic end-to-end cloud smoke test.
+- Docker Compose was not available in the build sandbox. The latest server suite passed 33 tests with one MongoDB integration test skipped because `TEST_MONGODB_URI` was not set. Rerun the integration test and Compose smoke test locally.
 - The latest web export passes. An earlier simulated browser workflow passed before the selectable-output UI changes; run a current browser workflow, native builds/device checks, and native handwriting OCR verification before release.
-- The app uses local storage without encryption, self-attested age/use gating, and basic in-memory API rate limits. Add age assurance, secure token storage, email verification/recovery, durable rate limiting, TLS/monitoring/backups, database authentication, and a privacy/security review before any public deployment.
-- Root `npm audit` reports 15 moderate transitive Expo SDK 53 tooling advisories (zero high after a tested Metro compatibility patch for `image-size@2.0.3`). See [`SECURITY.md`](SECURITY.md) and re-run the audit before release. The server dependency audit returned no advisories after updating Zod.
+- The current Render/Atlas backend is a demo deployment, not production-hardened. The app uses local storage without encryption, self-attested age/use gating, and basic in-memory API rate limits. Add age assurance, secure token storage, email verification/recovery, durable rate limiting, monitoring/backups, and a privacy/security review before a production release.
+- The latest root `npm audit` reports 18 advisories (17 moderate and 1 critical); the server audit reports none. The Metro compatibility patch for `image-size@2.0.3` is not a fix for the remaining Expo SDK 53 dependency advisories. See [`SECURITY.md`](SECURITY.md) and re-audit before release.
