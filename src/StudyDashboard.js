@@ -332,6 +332,8 @@ export function HomeDashboard({
   const [discoveryMode, setDiscoveryMode] = useState('loading');
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
+  const [textActionFocusVisible, setTextActionFocusVisible] = useState(false);
+  const textActionRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -433,6 +435,19 @@ export function HomeDashboard({
     : displayDiscovery.explanation;
   const discoveryBadge = featuredDiscovery ? 'ASTRONOMY' : 'SCIENCE';
   const discoveryPreview = getExplanationPreview(discoveryExplanation, revealed);
+  function toggleDiscovery() {
+    setRevealed((value) => !value);
+    const element = textActionRef.current;
+    if (typeof element?.matches !== 'function' || typeof element?.blur !== 'function') return;
+    try {
+      if (!element.matches(':focus-visible')) {
+        element.blur();
+        setTextActionFocusVisible(false);
+      }
+    } catch {
+      // Keep keyboard focus visible if the browser does not support :focus-visible.
+    }
+  }
   const now = new Date();
   const dateLabel = new Intl.DateTimeFormat('en', {
     weekday: 'long',
@@ -522,12 +537,29 @@ export function HomeDashboard({
               <Text style={styles.dailyBody}>{discoveryPreview}</Text>
               {!isLoadingDiscovery ? (
                 <Pressable
+                  ref={textActionRef}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: revealed }}
-                  onPress={() => setRevealed((value) => !value)}
-                  style={({ pressed, hovered, focused }) =>
-                    PressableStyle({ pressed, hovered, focused }, styles.textAction)
-                  }
+                  onFocus={() => {
+                    const element = textActionRef.current;
+                    if (typeof element?.matches === 'function') {
+                      try {
+                        setTextActionFocusVisible(element.matches(':focus-visible'));
+                      } catch {
+                        setTextActionFocusVisible(true);
+                      }
+                    } else {
+                      setTextActionFocusVisible(true);
+                    }
+                  }}
+                  onBlur={() => setTextActionFocusVisible(false)}
+                  onPress={toggleDiscovery}
+                  style={({ pressed, hovered, focused }) => [
+                    styles.textAction,
+                    hovered && styles.hovered,
+                    focused && textActionFocusVisible && styles.focused,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={styles.textActionLabel}>
                     {featuredDiscovery
