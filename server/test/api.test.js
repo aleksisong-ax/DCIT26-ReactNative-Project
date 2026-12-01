@@ -140,7 +140,8 @@ test("API supports authenticated notes CRUD and keeps materials scoped to the ac
     const note = {
       id: "notes_00000001",
       kind: "notes",
-      title: "Process notes",
+      noteType: "summary",
+      title: "Process summary",
       notes: "Synthetic process notes for API CRUD testing.",
     };
 
@@ -150,13 +151,17 @@ test("API supports authenticated notes CRUD and keeps materials scoped to the ac
       body: JSON.stringify(note),
     });
     assert.equal(response.status, 201);
-    assert.equal((await response.json()).title, "Process notes");
+    const created = await response.json();
+    assert.equal(created.title, "Process summary");
+    assert.equal(created.noteType, "summary");
 
     response = await fetch(`${baseUrl}/api/materials`, { headers });
     assert.equal((await response.json()).length, 1);
 
     response = await fetch(`${baseUrl}/api/materials/${note.id}`, { headers });
-    assert.equal((await response.json()).notes, note.notes);
+    const fetched = await response.json();
+    assert.equal(fetched.notes, note.notes);
+    assert.equal(fetched.noteType, "summary");
 
     response = await fetch(`${baseUrl}/api/materials/${note.id}`, {
       method: "PATCH",

@@ -51,6 +51,10 @@ test("selection creates only the chosen summary and reviewer outputs", () => {
   );
   assert.deepEqual(Array.from(result.skippedTypes), []);
   assert.ok(result.materials.every((material) => material.kind === "notes"));
+  assert.deepEqual(
+    Array.from(result.materials, (material) => material.noteType),
+    ["summary", "reviewer"],
+  );
 });
 
 test("selected options create flashcards and a mixed quiz including true/false", () => {

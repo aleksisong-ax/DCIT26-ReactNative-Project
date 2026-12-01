@@ -73,6 +73,7 @@ export function createImportedMaterialDrafts(title, text, selectedTypes) {
     if (summary) {
       materials.push({
         kind: "notes",
+        noteType: "summary",
         title: `${baseTitle} — Summary`,
         notes: summary,
       });
@@ -84,6 +85,7 @@ export function createImportedMaterialDrafts(title, text, selectedTypes) {
     if (reviewer) {
       materials.push({
         kind: "notes",
+        noteType: "reviewer",
         title: `${baseTitle} — Reviewer`,
         notes: reviewer,
       });

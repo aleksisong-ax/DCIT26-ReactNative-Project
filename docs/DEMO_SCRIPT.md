@@ -32,7 +32,7 @@ Use a short fictional passage such as an equipment handover procedure. The track
 
 ### 2. Create, study, and maintain a material (about 90 seconds)
 
-1. Create a notes item or a manual quiz using the synthetic process text.
+1. Use the create grid to make a Summary or Reviewer, then try a Multiple Choice, Identification, or True/False quiz shortcut. Show that quiz types can be changed or mixed in the editor.
 2. Save, then open the quiz; answer one question and show the feedback/explanation.
 3. Use the title-edit action and save the renamed title.
 4. If cloud is enabled, open account settings and show that the account is connected. Explain that the user separately consents before initial sync and that materials are account-scoped. Do not use a public demo account/password.

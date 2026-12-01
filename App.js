@@ -201,7 +201,7 @@ export default function App() {
                     Study smarter.{'\n'}Remember <Text style={styles.lavender}>more.</Text>
                   </Text>
                   <Text style={styles.heroDescription}>
-                    Create quizzes, flashcards, and notes that make every study session count.
+                    Create quizzes, flashcards, notes, summaries, and reviewers for every study session.
                   </Text>
                 </View>
                 <View style={styles.welcomeBottom}>

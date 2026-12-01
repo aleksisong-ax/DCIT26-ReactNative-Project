@@ -22,9 +22,10 @@ Home → Your materials → Import PDF/DOCX/PPTX/PNG/JPG
 ## Workflow 2 — CRUD a material and study it
 
 ```text
-Your materials → + Notes / + Quiz / + Cards → validate fields → Save
-→ local AsyncStorage (immediate) → optional account sync to MongoDB
-→ open collection item → read note / flip card / answer quiz
+Your materials → + Notes / + Summary / + Reviewer / + Quiz / + Cards
+→ or choose a Multiple Choice / Identification / True-False quiz shortcut
+→ validate fields → Save → local AsyncStorage (immediate)
+→ optional account sync to MongoDB → open item → read / flip / answer
 → immediate correctness + explanation → edit title or delete with confirmation
 ```
 
@@ -52,7 +53,7 @@ Welcome
 └── Study materials
     ├── Your materials
     │   ├── Collection (empty/loading/ready/error)
-    │   ├── Create notes / quiz / flashcards
+    │   ├── Create notes / summaries / reviewers / quiz shortcuts / flashcards
     │   ├── Import preview → editable text/OCR → multi-select outputs → local drafts
     │   ├── Note detail → AI selection/consent → editable AI quiz
     │   ├── Quiz detail (MCQ/identification/true-false) → feedback → result

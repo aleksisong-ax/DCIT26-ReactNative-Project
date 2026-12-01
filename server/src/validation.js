@@ -103,6 +103,7 @@ export const materialSchema = z
   .object({
     id: safeId,
     kind: z.enum(["notes", "flashcards", "quiz"]),
+    noteType: z.enum(["notes", "summary", "reviewer"]).optional(),
     title: nonBlank(120),
     notes: z.string().trim().max(100_000).optional(),
     cards: z.array(cardSchema).max(100).optional(),
@@ -110,6 +111,14 @@ export const materialSchema = z
   })
   .strict()
   .superRefine((material, context) => {
+    if (material.kind !== "notes" && material.noteType !== undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["noteType"],
+        message: "Only notes records can have a note type.",
+      });
+    }
+
     if (material.kind === "notes") {
       if (!material.notes?.trim()) {
         context.addIssue({

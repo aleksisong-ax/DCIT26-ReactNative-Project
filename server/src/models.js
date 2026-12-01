@@ -57,6 +57,7 @@ const materialSchema = new mongoose.Schema(
       enum: ["notes", "flashcards", "quiz"],
       required: true,
     },
+    noteType: { type: String, enum: ["notes", "summary", "reviewer"] },
     title: { type: String, required: true },
     notes: { type: String },
     cards: { type: [cardSchema] },

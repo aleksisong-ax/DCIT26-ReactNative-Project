@@ -32,6 +32,7 @@ function toMaterialJson(document) {
   return {
     id: String(record.materialId),
     kind: record.kind,
+    ...(record.noteType === undefined ? {} : { noteType: record.noteType }),
     title: record.title,
     ...(record.notes === undefined ? {} : { notes: record.notes }),
     ...(record.cards === undefined ? {} : { cards: record.cards }),

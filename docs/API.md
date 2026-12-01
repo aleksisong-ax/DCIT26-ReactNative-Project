@@ -44,14 +44,15 @@ Material shape:
 {
   "id": "material_12345678",
   "kind": "notes",
-  "title": "Operations notes",
-  "notes": "Plain text notes..."
+  "noteType": "summary",
+  "title": "Operations summary",
+  "notes": "Plain text summary..."
 }
 ```
 
 Kinds are `notes`, `flashcards`, and `quiz`:
 
-- Notes: title plus 1–100,000 characters of notes.
+- Notes: title plus 1–100,000 characters of text. The optional `noteType` is `notes`, `summary`, or `reviewer`; older notes without it are treated as general notes.
 - Flashcards: 1–100 cards; each has non-empty `front` and `back`.
 - Quiz: 1–100 questions. Multiple-choice questions have four distinct options and `correctIndex` 0–3; identification questions have an expected `answer`; true/false questions use the fixed options `["True", "False"]` and a matching `answer`/`correctIndex`. Explanations are optional.
 

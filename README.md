@@ -7,7 +7,7 @@ StudyPrep is an Expo / React Native app for turning notes and work/study documen
 ## Complete workflows
 
 1. **Import → choose outputs → study:** choose a PDF, DOCX, PPTX, PNG, or JPG; extract text locally or try local OCR; edit the transcription; select any combination of summary, reviewer, flashcards, multiple choice, identification, and true/false; preview and create local drafts; then open and study the results.
-2. **Create → persist → practice → maintain:** create notes, quizzes, or cards; save locally; optionally consent to sync text materials to the configured API/MongoDB; study with feedback; rename a material or delete it with confirmation. Cloud CRUD is owner-scoped.
+2. **Create → persist → practice → maintain:** create notes, summaries, reviewers, quizzes, or cards; quick-start multiple-choice, identification, and true/false quizzes; save locally; optionally consent to sync text materials to the configured API/MongoDB; study with feedback; rename a material or delete it with confirmation. Cloud CRUD is owner-scoped.
 3. **Select → consent → AI quiz → review → save:** open a saved note, highlight a passage, confirm exactly that selection, review the free-tier notice, and consent for that request. The server sends only that plain-text passage to Gemini and returns five structured MCQs. Review/edit the draft before saving it.
 
 The app also includes four sample study units, elementary math activities, and vocabulary activities backed by a third-party dictionary API.

@@ -24,6 +24,7 @@ The account system is intentionally minimal for the classroom prototype; it does
 | `ownerId`                | ObjectId reference                                                    | Account ownership; queries include this field. |
 | `materialId`             | String                                                                | Stable client-generated identifier.            |
 | `kind`                   | Enum                                                                  | `notes`, `flashcards`, or `quiz`.              |
+| `noteType`               | Optional enum                                                         | For notes: `notes`, `summary`, or `reviewer`.  |
 | `title`                  | String                                                                | User-visible title, max 120 characters.        |
 | `notes`                  | String                                                                | Notes-only content, max 100,000 characters.    |
 | `cards`                  | Array of `{front, back}`                                              | Flashcard deck.                                |

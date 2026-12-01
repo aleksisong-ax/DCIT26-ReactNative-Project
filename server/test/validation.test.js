@@ -35,8 +35,27 @@ const validQuiz = {
   ],
 };
 
-test("material schema accepts a valid notes resource", () => {
+test("material schema accepts valid notes, summary, and reviewer resources", () => {
   assert.equal(materialSchema.safeParse(validNote).success, true);
+  assert.equal(
+    materialSchema.safeParse({ ...validNote, noteType: "summary" }).success,
+    true,
+  );
+  assert.equal(
+    materialSchema.safeParse({ ...validNote, noteType: "reviewer" }).success,
+    true,
+  );
+});
+
+test("note subtypes are limited to notes materials", () => {
+  assert.equal(
+    materialSchema.safeParse({ ...validQuiz, noteType: "reviewer" }).success,
+    false,
+  );
+  assert.equal(
+    materialSchema.safeParse({ ...validNote, noteType: "flashcards" }).success,
+    false,
+  );
 });
 
 test("material schema accepts a valid quiz resource with exactly four distinct options", () => {

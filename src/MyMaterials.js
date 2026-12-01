@@ -42,12 +42,12 @@ const STORAGE_KEY = "@prepcrux/materials-v1";
 const CLOUD_OWNER_KEY = "@studyprep/cloud-owner-v1";
 const CLOUD_CACHE_PREFIX = "@studyprep/materials-for-user-v1:";
 const cloudCacheKey = (userId) => `${CLOUD_CACHE_PREFIX}${userId}`;
-const emptyQuestion = () => ({
-  type: "multiple",
+const emptyQuestion = (type = "multiple") => ({
+  type,
   prompt: "",
-  options: ["", "", "", ""],
+  options: type === "true_false" ? ["True", "False"] : ["", "", "", ""],
   correctIndex: 0,
-  answer: "",
+  answer: type === "true_false" ? "True" : "",
   explanation: "",
 });
 const emptyCard = () => ({ front: "", back: "" });
@@ -142,7 +142,13 @@ function isValidMaterial(material) {
     return false;
   }
 
-  if (material.kind === "notes") return isNonEmptyString(material.notes);
+  if (material.kind === "notes") {
+    return (
+      isNonEmptyString(material.notes) &&
+      (material.noteType === undefined ||
+        ["notes", "summary", "reviewer"].includes(material.noteType))
+    );
+  }
   if (material.kind === "flashcards") {
     return (
       Array.isArray(material.cards) &&
@@ -164,6 +170,13 @@ function isValidMaterial(material) {
   }
 
   return false;
+}
+function getMaterialTypeLabel(material) {
+  if (material?.kind === "quiz") return "QUIZ";
+  if (material?.kind === "flashcards") return "FLASHCARDS";
+  if (material?.noteType === "summary") return "SUMMARY";
+  if (material?.noteType === "reviewer") return "REVIEWER";
+  return "NOTES";
 }
 // Browser storage can be edited or damaged; validate records before the UI reads nested fields.
 function parseMaterials(raw) {
@@ -262,7 +275,7 @@ function Header({ title, subtitle, back }) {
     </View>
   );
 }
-function getHeaderTitle(page, materialKind, selectedMaterial) {
+function getHeaderTitle(page, materialKind, noteType, selectedMaterial) {
   if (page === "list") return "My materials";
   if (page === "import") return "Import document";
   if (page === "account") return "Cloud account & AI";
@@ -271,7 +284,11 @@ function getHeaderTitle(page, materialKind, selectedMaterial) {
   if (page !== "create") return selectedMaterial?.title || "My materials";
 
   if (materialKind === "flashcards") return "New flashcard deck";
-  if (materialKind === "notes") return "New notes";
+  if (materialKind === "notes") {
+    if (noteType === "summary") return "New summary";
+    if (noteType === "reviewer") return "New reviewer";
+    return "New notes";
+  }
   return "New quiz";
 }
 
@@ -306,6 +323,7 @@ export default function MyMaterials({ onExit }) {
   );
   const [page, setPage] = useState("list");
   const [materialKind, setMaterialKind] = useState("quiz");
+  const [noteType, setNoteType] = useState("notes");
   const [materialTitle, setMaterialTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [quizQuestions, setQuizQuestions] = useState([emptyQuestion()]);
@@ -866,6 +884,7 @@ export default function MyMaterials({ onExit }) {
 
     const drafts = createLearningDrafts(importedDocument.text);
     setMaterialKind(nextMaterialKind);
+    setNoteType("notes");
     setMaterialTitle(
       nextMaterialKind === "notes"
         ? importedDocument.title
@@ -930,6 +949,7 @@ export default function MyMaterials({ onExit }) {
   function startCreate(nextMaterialKind) {
     setImportedDocument(null);
     setMaterialKind(nextMaterialKind);
+    setNoteType("notes");
     setMaterialTitle("");
     setNoteContent("");
     setQuizQuestions([emptyQuestion()]);
@@ -937,6 +957,23 @@ export default function MyMaterials({ onExit }) {
     setError("");
     setAiGenerated(false);
     setPage("create");
+  }
+  function startCreateNote(nextNoteType) {
+    startCreate("notes");
+    setNoteType(nextNoteType);
+    if (nextNoteType !== "notes") {
+      setMaterialTitle(`New ${nextNoteType}`);
+    }
+  }
+  function startCreateQuizShortcut(questionType) {
+    startCreate("quiz");
+    const typeLabel = {
+      multiple: "multiple-choice",
+      identification: "identification",
+      true_false: "true-or-false",
+    }[questionType];
+    setMaterialTitle(`New ${typeLabel} quiz`);
+    setQuizQuestions([emptyQuestion(questionType)]);
   }
   function updateQuestion(questionIndex, field, value) {
     setQuizQuestions((currentQuestions) =>
@@ -1012,8 +1049,11 @@ export default function MyMaterials({ onExit }) {
   }
   function validateDraft() {
     if (!materialTitle.trim()) return "Please enter a title.";
-    if (materialKind === "notes" && !noteContent.trim())
+    if (materialKind === "notes" && !noteContent.trim()) {
+      if (noteType === "summary") return "Please enter your summary.";
+      if (noteType === "reviewer") return "Please enter your reviewer.";
       return "Please enter your notes.";
+    }
     if (
       materialKind === "flashcards" &&
       flashcards.some((card) => !card.front.trim() || !card.back.trim())
@@ -1053,7 +1093,7 @@ export default function MyMaterials({ onExit }) {
 
     const materialContent =
       materialKind === "notes"
-        ? { notes: noteContent.trim() }
+        ? { notes: noteContent.trim(), noteType }
         : materialKind === "quiz"
           ? { questions: quizQuestions }
           : { cards: flashcards };
@@ -1142,7 +1182,7 @@ export default function MyMaterials({ onExit }) {
   return (
     <View style={styles.container}>
       <Header
-        title={getHeaderTitle(page, materialKind, selectedMaterial)}
+        title={getHeaderTitle(page, materialKind, noteType, selectedMaterial)}
         subtitle={
           page === "create"
             ? aiGenerated
@@ -1167,7 +1207,8 @@ export default function MyMaterials({ onExit }) {
             <>
               <Text style={styles.heading}>Create study material</Text>
               <Text style={styles.intro}>
-                Make quizzes, flashcards and notes, then study at your own pace.
+                Choose a format: quiz, flashcards, notes, summary, or reviewer.
+                Quiz formats can be mixed in one quiz.
               </Text>
               <View style={styles.cloudCard}>
                 <Text style={styles.cloudHeading}>
@@ -1222,29 +1263,52 @@ export default function MyMaterials({ onExit }) {
                   {error}
                 </Text>
               ) : null}
-              <View style={styles.createRow}>
-                <View style={{ flex: 1 }}>
-                  <Action
-                    label="+ Quiz"
-                    onPress={() => startCreate("quiz")}
-                    disabled={loading || !!storageError || importing || saving}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Action
-                    label="+ Cards"
-                    onPress={() => startCreate("flashcards")}
-                    disabled={loading || !!storageError || importing || saving}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Action
-                    label="+ Notes"
-                    onPress={() => startCreate("notes")}
-                    disabled={loading || !!storageError || importing || saving}
-                  />
-                </View>
+              <View style={styles.createGrid}>
+                {[
+                  { label: "+ Quiz", onPress: () => startCreate("quiz") },
+                  {
+                    label: "+ Cards",
+                    onPress: () => startCreate("flashcards"),
+                  },
+                  {
+                    label: "+ Notes",
+                    onPress: () => startCreateNote("notes"),
+                  },
+                  {
+                    label: "+ Summary",
+                    onPress: () => startCreateNote("summary"),
+                  },
+                  {
+                    label: "+ Reviewer",
+                    onPress: () => startCreateNote("reviewer"),
+                  },
+                  {
+                    label: "+ Multiple choice",
+                    onPress: () => startCreateQuizShortcut("multiple"),
+                  },
+                  {
+                    label: "+ Identification",
+                    onPress: () =>
+                      startCreateQuizShortcut("identification"),
+                  },
+                  {
+                    label: "+ True / False",
+                    onPress: () => startCreateQuizShortcut("true_false"),
+                  },
+                ].map(({ label, onPress }) => (
+                  <View key={label} style={styles.createGridItem}>
+                    <Action
+                      label={label}
+                      onPress={onPress}
+                      disabled={loading || !!storageError || importing || saving}
+                    />
+                  </View>
+                ))}
               </View>
+              <Text style={styles.small}>
+                Each quiz shortcut starts with that question type. Add more
+                questions and change their type in the editor.
+              </Text>
               <View style={{ marginTop: 14 }}>
                 <Action
                   secondary
@@ -1290,11 +1354,7 @@ export default function MyMaterials({ onExit }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.materialType}>
-                      {item.kind === "quiz"
-                        ? "QUIZ"
-                        : item.kind === "notes"
-                          ? "NOTES / REVIEWER"
-                          : "FLASHCARDS"}
+                      {getMaterialTypeLabel(item)}
                     </Text>
                     <Text style={styles.materialTitle}>{item.title}</Text>
                   </View>
@@ -1711,11 +1771,23 @@ export default function MyMaterials({ onExit }) {
               />
               {materialKind === "notes" && (
                 <Field
-                  label="Notes / reviewer"
+                  label={
+                    noteType === "summary"
+                      ? "Summary"
+                      : noteType === "reviewer"
+                        ? "Reviewer"
+                        : "Notes / reviewer"
+                  }
                   value={noteContent}
                   onChangeText={setNoteContent}
                   multiline
-                  placeholder="Write your study notes here"
+                  placeholder={
+                    noteType === "summary"
+                      ? "Write a concise overview of the topic"
+                      : noteType === "reviewer"
+                        ? "Add key points, terms, and recall cues"
+                        : "Write your study notes here"
+                  }
                 />
               )}
               {materialKind === "flashcards" && (
@@ -1936,11 +2008,7 @@ export default function MyMaterials({ onExit }) {
           {page === "detail" && selectedMaterial && (
             <>
               <Text style={styles.eyebrow}>
-                {selectedMaterial.kind === "quiz"
-                  ? "QUIZ"
-                  : selectedMaterial.kind === "notes"
-                    ? "NOTES / REVIEWER"
-                    : "FLASHCARD DECK"}
+                {getMaterialTypeLabel(selectedMaterial)}
               </Text>
               <View style={{ marginBottom: 14 }}>
                 <Action
@@ -2301,7 +2369,12 @@ const styles = StyleSheet.create({
     marginTop: -6,
     marginBottom: 14,
   },
-  createRow: { flexDirection: "row", gap: 8 },
+  createGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  createGridItem: { width: "48%", marginBottom: 8 },
   button: {
     minHeight: 50,
     backgroundColor: "#5921db",
