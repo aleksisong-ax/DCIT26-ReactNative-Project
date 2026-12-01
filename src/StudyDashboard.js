@@ -324,7 +324,7 @@ export function HomeDashboard({
   onVocabulary,
   onMath,
   onLearn,
-  onAccount,
+  onProfile,
 }) {
   const layout = useResponsiveLayout();
   const [revealed, setRevealed] = useState(false);
@@ -483,8 +483,8 @@ export function HomeDashboard({
             <PwaInstallControl />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open your materials and optional cloud settings"
-              onPress={onAccount}
+              accessibilityLabel="Open profile and settings"
+              onPress={onProfile}
               style={({ pressed, hovered, focused }) =>
                 PressableStyle({ pressed, hovered, focused }, styles.accountButton)
               }

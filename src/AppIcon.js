@@ -11,6 +11,7 @@ import CircleCheck from 'lucide-react-native/icons/circle-check';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import CircleHelp from 'lucide-react-native/icons/circle-help';
 import Clock3 from 'lucide-react-native/icons/clock-3';
+import Cloud from 'lucide-react-native/icons/cloud';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
 import FileText from 'lucide-react-native/icons/file-text';
@@ -25,6 +26,7 @@ import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 import Ruler from 'lucide-react-native/icons/ruler';
 import Search from 'lucide-react-native/icons/search';
 import ScanLine from 'lucide-react-native/icons/scan-line';
+import Settings from 'lucide-react-native/icons/settings';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Upload from 'lucide-react-native/icons/upload';
 import UserRound from 'lucide-react-native/icons/user-round';
@@ -43,6 +45,7 @@ const iconByName = {
   'chevron-left': ChevronLeft,
   'circle-help': CircleHelp,
   'clock-3': Clock3,
+  cloud: Cloud,
   eye: Eye,
   'eye-off': EyeOff,
   'file-text': FileText,
@@ -57,6 +60,7 @@ const iconByName = {
   ruler: Ruler,
   search: Search,
   'scan-line': ScanLine,
+  settings: Settings,
   'trash-2': Trash2,
   upload: Upload,
   'user-round': UserRound,

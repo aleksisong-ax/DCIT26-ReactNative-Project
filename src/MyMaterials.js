@@ -376,7 +376,12 @@ function getHeaderTitle(page, materialKind, noteType, selectedMaterial) {
   return "New quiz";
 }
 
-export default function MyMaterials({ onExit, onPageChange, bottomNavVisible = false }) {
+export default function MyMaterials({
+  onExit,
+  onPageChange,
+  bottomNavVisible = false,
+  initialPage = "list",
+}) {
   const layout = useResponsiveLayout();
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -416,7 +421,7 @@ export default function MyMaterials({ onExit, onPageChange, bottomNavVisible = f
   const [importSelection, setImportSelection] = useState(
     DEFAULT_IMPORT_SELECTION,
   );
-  const [page, setPage] = useState("list");
+  const [page, setPage] = useState(initialPage);
   useEffect(() => {
     onPageChange?.(page);
   }, [onPageChange, page]);

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MyMaterials from './src/MyMaterials';
+import ProfileSettings from './src/ProfileSettings';
 import AppIcon from './src/AppIcon';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
 import PwaInstallControl from './src/PwaInstallControl';
@@ -470,6 +471,7 @@ export default function App() {
   const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('home');
   const [materialsPage, setMaterialsPage] = useState('list');
+  const [materialsInitialPage, setMaterialsInitialPage] = useState('list');
   const [materialsReturnTo, setMaterialsReturnTo] = useState('home');
   const [learningReturnTo, setLearningReturnTo] = useState('home');
   const [libraryQuery, setLibraryQuery] = useState('');
@@ -553,7 +555,7 @@ export default function App() {
     ).catch(() => {});
   }
 
-  function openMaterials(returnScreen = screen) {
+  function openMaterials(returnScreen = screen, initialPage = 'list') {
     const returnTab =
       returnScreen === 'library'
         ? 'learn'
@@ -561,7 +563,8 @@ export default function App() {
           ? 'progress'
           : 'home';
     setMaterialsReturnTo(returnTab);
-    setMaterialsPage('list');
+    setMaterialsPage(initialPage);
+    setMaterialsInitialPage(initialPage);
     setActiveTab('create');
     setScreen('materials');
   }
@@ -577,6 +580,7 @@ export default function App() {
               : 'home';
       setMaterialsReturnTo(returnTab);
       setMaterialsPage('list');
+      setMaterialsInitialPage('list');
       setActiveTab('create');
       setScreen('materials');
       return;
@@ -701,9 +705,16 @@ export default function App() {
             <Vocabulary onExit={leaveLearningScreen} />
           ) : screen === 'materials' ? (
             <MyMaterials
+              initialPage={materialsInitialPage}
               onExit={leaveMaterials}
               onPageChange={setMaterialsPage}
               bottomNavVisible={materialsPage === 'list'}
+            />
+          ) : screen === 'profile' ? (
+            <ProfileSettings
+              onBack={() => setScreen('home')}
+              onOpenMaterials={() => openMaterials('home')}
+              onOpenCloudSettings={() => openMaterials('home', 'account')}
             />
           ) : screen === 'home' ? (
             <HomeDashboard
@@ -716,7 +727,7 @@ export default function App() {
               onVocabulary={() => openLearningScreen('vocabulary')}
               onMath={() => openLearningScreen('math')}
               onLearn={() => navigateTab('learn')}
-              onAccount={() => openMaterials('home')}
+              onProfile={() => setScreen('profile')}
             />
           ) : screen === 'daily' ? (
             <DailyChallenge
