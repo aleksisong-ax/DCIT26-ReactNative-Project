@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View as NativeView } from 'react-native';
 import {
   ThemedPressable as Pressable,
@@ -12,6 +12,7 @@ import { useAudio } from './AudioRuntime';
 import { interaction, palette } from './designTokens';
 import useReducedMotion from './useReducedMotion';
 import useResponsiveLayout from './responsive';
+import { loadStoredSession } from './studyPrepApi';
 
 function SettingsToggle({ title, enabled, onChange }) {
   const theme = useTheme();
@@ -114,6 +115,22 @@ export default function SettingsScreen({
     setTapSoundsEnabled,
     setAmbientEnabled,
   } = useAudio();
+  const [cloudSession, setCloudSession] = useState(null);
+  const [cloudSessionLoading, setCloudSessionLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    loadStoredSession()
+      .then((session) => {
+        if (active) setCloudSession(session?.token ? session : null);
+      })
+      .finally(() => {
+        if (active) setCloudSessionLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <ScrollView
@@ -136,6 +153,44 @@ export default function SettingsScreen({
           <Text style={styles.eyebrow}>PERSONALIZE STUDYPREP</Text>
           <Text style={styles.pageTitle}>Settings</Text>
         </View>
+      </View>
+
+      <View style={styles.cloudAccountCard}>
+        <View style={styles.cloudAccountHeading}>
+          <View style={styles.cloudAccountIcon}>
+            <AppIcon name="cloud" size={18} color="#5d38c7" />
+          </View>
+          <View style={styles.cloudAccountCopy}>
+            <Text style={styles.cloudAccountTitle}>
+              {cloudSessionLoading
+                ? 'Checking cloud account…'
+                : cloudSession
+                  ? 'Cloud account connected'
+                  : 'Cloud account not connected'}
+            </Text>
+            {cloudSession?.user?.email ? (
+              <Text numberOfLines={1} style={styles.cloudAccountEmail}>
+                {cloudSession.user.email}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <Text style={styles.cloudAccountNotice}>
+          Gemini is restricted to 18+ professional/business learning, with explicit consent for each request.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cloud account & AI settings"
+          onPress={onOpenCloudSettings}
+          style={({ pressed, hovered, focused }) => [
+            styles.cloudSettingsButton,
+            hovered && styles.cloudSettingsButtonHovered,
+            focused && interaction.focus,
+            pressed && interaction.pressed,
+          ]}
+        >
+          <Text style={styles.cloudSettingsButtonText}>Cloud account &amp; AI settings</Text>
+        </Pressable>
       </View>
 
       <View style={styles.card}>
@@ -192,12 +247,6 @@ export default function SettingsScreen({
           title="Your materials"
           onPress={onOpenMaterials}
         />
-        <View style={styles.accountDivider} />
-        <SettingsAction
-          icon="cloud"
-          title="Cloud account & AI"
-          onPress={onOpenCloudSettings}
-        />
       </View>
 
       <View style={styles.accessibilityCard}>
@@ -238,12 +287,21 @@ const styles = StyleSheet.create({
   toggleThumbOn: { alignSelf: 'flex-end' },
   divider: { height: 1, backgroundColor: '#f0ebf4' },
   message: { color: '#a32242', fontSize: 9, lineHeight: 14, fontWeight: '700' },
+  cloudAccountCard: { padding: 14, gap: 9, borderWidth: 1, borderColor: '#e8e0f0', borderRadius: 16, backgroundColor: '#fbf9fd' },
+  cloudAccountHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  cloudAccountIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#f0eafd' },
+  cloudAccountCopy: { flex: 1, minWidth: 0 },
+  cloudAccountTitle: { color: '#251a36', fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  cloudAccountEmail: { color: '#5c4b73', fontSize: 10, lineHeight: 14, marginTop: 3 },
+  cloudAccountNotice: { color: '#6d617b', fontSize: 9, lineHeight: 14 },
+  cloudSettingsButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#f0eafd' },
+  cloudSettingsButtonHovered: { backgroundColor: '#e9e0f5' },
+  cloudSettingsButtonText: { color: '#5d38c7', fontSize: 11, lineHeight: 15, fontWeight: '800', textAlign: 'center' },
   accountCard: { paddingHorizontal: 13, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fff' },
   action: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 8 },
   actionIcon: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#f0eafd' },
   actionCopy: { flex: 1, minWidth: 0 },
   actionTitle: { color: '#372a45', fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  accountDivider: { height: 1, marginLeft: 50, backgroundColor: '#f0ebf4' },
   accessibilityCard: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#f7f4fa' },
   accessibilityIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#ebe3f8' },
   accessibilityCopy: { flex: 1, minWidth: 0 },
