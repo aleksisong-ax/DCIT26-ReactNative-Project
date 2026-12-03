@@ -39,6 +39,7 @@ const requiredFiles = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-512-maskable.png",
+  "offline.html",
 ];
 for (const relativePath of requiredFiles) {
   if (!fs.existsSync(path.join(outputDirectory, relativePath))) {
@@ -49,6 +50,12 @@ for (const relativePath of requiredFiles) {
 const precacheFiles = new Set(requiredFiles);
 const faviconPath = path.join(outputDirectory, "favicon.ico");
 if (fs.existsSync(faviconPath)) precacheFiles.add("favicon.ico");
+// The boot guard must survive offline starts and stale-shell updates.
+const bootGuardPath = path.join(outputDirectory, "pwa-boot-guard.js");
+if (!fs.existsSync(bootGuardPath)) {
+  throw new Error("Missing required PWA export file: pwa-boot-guard.js");
+}
+precacheFiles.add("pwa-boot-guard.js");
 
 for (const filePath of listFiles(path.join(outputDirectory, "_expo", "static", "js", "web"))) {
   if (filePath.endsWith(".js")) precacheFiles.add(toPosixRelative(filePath));
@@ -139,6 +146,8 @@ const headTags = [
   `<link rel="apple-touch-icon" sizes="180x180" href="${publicUrl("icons/apple-touch-icon.png")}" />`,
   themeRuntimeStyles,
   themeBootstrapScript,
+  // Runs before the app bundle so a failed or blank start is still recoverable.
+  `<script src="${publicUrl("pwa-boot-guard.js")}"></script>`,
   headEnd,
 ].join("\n    ");
 if (!html.includes("</head>")) throw new Error("Could not find </head> in the web export.");
