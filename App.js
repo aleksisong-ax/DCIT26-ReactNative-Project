@@ -1214,6 +1214,11 @@ export default function App() {
                 setScreen('home');
               }}
               onOpenCloudSettings={() => openMaterials('profile', 'account')}
+              onSignOut={() => {
+                setProfilePicture(null);
+                setActiveTab('home');
+                setScreen('home');
+              }}
               savedCount={materialsLoading ? null : homeMaterials.length}
               completedLectureCount={completedLectures.length}
             />

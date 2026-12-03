@@ -15,6 +15,7 @@ import AppIcon from './AppIcon';
 import { interaction, palette, radii } from './designTokens';
 import useResponsiveLayout from './responsive';
 import {
+  clearStoredSession,
   deleteProfileAvatar,
   getProfile,
   isApiConfigured,
@@ -68,6 +69,7 @@ export default function ProfileSettings({
   onProfilePictureChange,
   onBack,
   onOpenCloudSettings,
+  onSignOut,
   savedCount = null,
   completedLectureCount = 0,
 }) {
@@ -79,8 +81,10 @@ export default function ProfileSettings({
   const [session, setSession] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingPicture, setSavingPicture] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [pictureMessage, setPictureMessage] = useState('');
+  const [signOutMessage, setSignOutMessage] = useState('');
   const [profileSyncMessage, setProfileSyncMessage] = useState('');
 
   useEffect(() => {
@@ -143,6 +147,23 @@ export default function ProfileSettings({
       active = false;
     };
   }, [onProfilePictureChange]);
+
+  async function signOut() {
+    setSignOutMessage('');
+    setSigningOut(true);
+    try {
+      await clearStoredSession();
+      setSession(null);
+      setProfileSyncMessage('');
+      setPictureMessage('');
+      onProfilePictureChange?.(null);
+      onSignOut?.();
+    } catch {
+      setSignOutMessage('Could not sign out. Try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   async function saveProfileName() {
     const normalizedName = nameDraft.trim().replace(/\s+/g, ' ').slice(0, MAX_PROFILE_NAME_LENGTH);
@@ -455,6 +476,44 @@ export default function ProfileSettings({
         ) : null}
       </View>
 
+      {session ? (
+        <>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Cloud account</Text>
+            <Text style={styles.sectionCaption}>SIGNED IN</Text>
+          </View>
+          <View style={styles.accountCard}>
+            <Text style={styles.accountEmail}>{session.user.email}</Text>
+            <Text style={styles.accountHint}>
+              Signing out keeps local materials on this device. Cloud copies remain in your account.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sign out"
+              accessibilityState={{ disabled: signingOut }}
+              disabled={signingOut}
+              onPress={signOut}
+              style={({ pressed, hovered, focused }) => [
+                styles.signOutButton,
+                hovered && !signingOut && styles.signOutButtonHovered,
+                focused && interaction.focus,
+                pressed && !signingOut && interaction.pressed,
+                signingOut && styles.saveButtonDisabled,
+              ]}
+            >
+              <Text style={styles.signOutButtonText}>
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </Text>
+            </Pressable>
+            {signOutMessage ? (
+              <Text accessibilityLiveRegion="polite" style={styles.signOutMessage}>
+                {signOutMessage}
+              </Text>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
       <View style={styles.privacyNote}>
         <AppIcon name="info" size={16} color="#6b5687" />
         <Text style={styles.privacyText}>
@@ -545,6 +604,13 @@ const styles = StyleSheet.create({
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   saveMessage: { color: '#6d5f7b', fontSize: 10, lineHeight: 14, marginTop: 8 },
+  accountCard: { padding: 15, gap: 10, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fbfafc' },
+  accountEmail: { color: '#3a2d48', fontSize: 12, lineHeight: 17, fontWeight: '800' },
+  accountHint: { color: '#887d92', fontSize: 10, lineHeight: 15 },
+  signOutButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 14, borderWidth: 1, borderColor: '#eadce2', borderRadius: 12, backgroundColor: '#fff' },
+  signOutButtonHovered: { backgroundColor: '#fff5f7' },
+  signOutButtonText: { color: '#8f3553', fontSize: 11, fontWeight: '800' },
+  signOutMessage: { color: '#8f3553', fontSize: 10, lineHeight: 14 },
   profileProgressCard: { padding: 15, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fbfafc', gap: 13 },
   profileProgressHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   progressCopy: { flex: 1, minWidth: 0 },
