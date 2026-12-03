@@ -1455,11 +1455,6 @@ export default function MyMaterials({
           {page === "list" && (
             <>
               <Text style={styles.heading}>Create study material</Text>
-              <Text style={styles.intro}>
-                Choose a format: quiz, flashcards, notes, summary, or reviewer.
-                Quiz formats can be mixed in one quiz. All options work offline
-                and save on this device; cloud syncing is optional.
-              </Text>
               <View style={styles.cloudCard}>
                 <Text style={styles.cloudHeading}>
                   {session
@@ -1559,10 +1554,6 @@ export default function MyMaterials({
                   </View>
                 ))}
               </View>
-              <Text style={styles.small}>
-                Each quiz shortcut starts with that question type. Add more
-                questions and change their type in the editor.
-              </Text>
               <View style={{ marginTop: 14 }}>
                 <Action
                   secondary
@@ -2472,11 +2463,6 @@ export default function MyMaterials({
                   disabled={saving}
                 />
               </View>
-              <Text style={styles.small}>
-                {session
-                  ? "Saved on this device and in your account when you're online. If you're offline, it will sync when you reconnect."
-                  : "Saved on this device. Connect a StudyPrep account if you want to use these materials on other devices."}
-              </Text>
             </>
           )}
           {page === "detail" && selectedMaterial && (
