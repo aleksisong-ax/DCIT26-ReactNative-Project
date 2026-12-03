@@ -798,6 +798,21 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!themeReady || Platform.OS !== 'android') return;
+
+    const isWelcomeScreen = screen === 'welcome';
+    const navigationBarColor =
+      isWelcomeScreen && themeName !== 'dark' ? '#5934c8' : theme.background;
+    const navigationButtonStyle =
+      isWelcomeScreen || themeName === 'dark' ? 'light' : 'dark';
+
+    // setBackgroundColorAsync applies to native builds with edge-to-edge disabled.
+    // The Chrome-installed PWA cannot recolor Android's OS navigation bar at runtime.
+    NavigationBar.setBackgroundColorAsync(navigationBarColor).catch(() => {});
+    NavigationBar.setButtonStyleAsync(navigationButtonStyle).catch(() => {});
+  }, [themeReady, themeName, theme.background, screen]);
+
   useLayoutEffect(() => {
     applyThemeToDocument(themeName, themeMode);
   }, [themeName, themeMode]);
