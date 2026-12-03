@@ -112,7 +112,7 @@ function getInstallInstructions(platform) {
     return 'Open this page in Safari, tap the Share button, choose “Add to Home Screen,” then tap “Add.”';
   }
   if (platform === 'android' && isAndroidChrome()) {
-    return 'Chrome has not made its direct install prompt available yet. Once Chrome considers StudyPrep ready to install, an Install app button will appear here.';
+    return 'In Chrome, open ⋮ → Add to home screen → Install. This is Chrome’s native PWA install flow, not an APK.';
   }
   if (platform === 'android') {
     return 'Open your browser menu and choose its Install app option if available.';
@@ -135,7 +135,7 @@ export default function PwaInstallControl({
     typeof window !== 'undefined' &&
     typeof window.navigator?.install === 'function';
   const canInstallDirectly = Boolean(installPrompt || hasNavigatorInstall);
-  const isWaitingForChromeInstall =
+  const needsChromeMenuInstall =
     mobilePlatform === 'android' && isAndroidChrome() && !canInstallDirectly;
 
   useEffect(() => {
@@ -305,8 +305,8 @@ export default function PwaInstallControl({
             <Text accessibilityRole="header" style={styles.modalTitle}>
               {canInstallDirectly
                 ? 'Install StudyPrep?'
-                : isWaitingForChromeInstall
-                  ? 'Waiting for Chrome’s install option'
+                : needsChromeMenuInstall
+                  ? 'Install StudyPrep from Chrome’s menu'
                   : 'Add StudyPrep to your Home Screen'}
             </Text>
             <Text style={styles.modalBody}>
@@ -315,8 +315,8 @@ export default function PwaInstallControl({
                 : getInstallInstructions(mobilePlatform)}
             </Text>
             <Text style={styles.modalNote}>
-              {isWaitingForChromeInstall
-                ? 'Chrome controls when its install confirmation is available. Keep using StudyPrep; the Install app button will appear here when Chrome offers it.'
+              {needsChromeMenuInstall
+                ? 'Chrome controls whether the native install choice appears. If the menu offers only a shortcut—or no install choice—StudyPrep cannot force the install sheet on this visit.'
                 : 'Once added, StudyPrep opens from its own icon. Its app shell can open offline after setup; cloud sync and dictionary lookups still need an internet connection.'}
             </Text>
             {canInstallDirectly ? (
