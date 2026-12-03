@@ -52,5 +52,8 @@
   "devDependencies": {
     "@babel/plugin-transform-class-static-block": "7.29.14",
     "patch-package": "^8.0.1"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
