@@ -405,7 +405,6 @@ export function HomeDashboard({
   const [wordDate, setWordDate] = useState(() => new Date());
   const [revealed, setRevealed] = useState(false);
   const [featuredDiscovery, setFeaturedDiscovery] = useState(null);
-  const [discoveryMode, setDiscoveryMode] = useState('loading');
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
   const [textActionFocusVisible, setTextActionFocusVisible] = useState(false);
@@ -448,9 +447,6 @@ export function HomeDashboard({
         if (cached?.discovery && active) {
           setFeaturedDiscovery(cached.discovery);
           setDiscoveryImageFailed(false);
-          setDiscoveryMode(
-            cached.requestedFor === requestedFor ? 'cached' : 'stale',
-          );
           setRevealed(false);
         }
         if (cached?.discovery && cached.requestedFor === requestedFor) {
@@ -487,16 +483,13 @@ export function HomeDashboard({
         if (!active) return;
         setFeaturedDiscovery(item);
         setDiscoveryImageFailed(false);
-        setDiscoveryMode('live');
         setRevealed(false);
       } catch {
         if (!active) return;
         if (cached?.discovery) {
           setFeaturedDiscovery(cached.discovery);
-          setDiscoveryMode('offline-cache');
         } else {
           setFeaturedDiscovery(null);
-          setDiscoveryMode('offline-sample');
         }
       } finally {
         if (active) setDiscoveryLoading(false);
@@ -523,9 +516,7 @@ export function HomeDashboard({
     ? featuredDiscovery.alt
     : offlineDiscovery.alt;
   const discoveryMeta = featuredDiscovery
-      ? `NASA APOD · ${featuredDiscovery.date}${
-        discoveryMode !== 'live' ? ' · SAVED' : ''
-      }`
+    ? `NASA APOD · ${featuredDiscovery.date}`
     : isLoadingDiscovery
       ? 'NASA APOD · UPDATING'
       : 'OFFLINE SAMPLE · NOT LIVE';

@@ -311,10 +311,6 @@ export default function ProfileSettings({
           <Text numberOfLines={1} style={styles.profileName}>{displayName}</Text>
           <Text style={styles.profileMeta}>{session ? 'Account profile' : 'Saved on this device'}</Text>
         </View>
-        <View style={[styles.localBadge, session && styles.accountBadge]}>
-          <View style={styles.localDot} />
-          <Text style={styles.localBadgeText}>{session ? 'ACCOUNT' : 'LOCAL'}</Text>
-        </View>
       </View>
 
       <View style={styles.profileProgressCard}>
@@ -557,10 +553,6 @@ const styles = StyleSheet.create({
   profileEyebrow: { color: '#ddd2fb', fontSize: 8, lineHeight: 11, fontWeight: '800', letterSpacing: 1.1 },
   profileName: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '800', marginTop: 3 },
   profileMeta: { color: '#ded5f5', fontSize: 10, lineHeight: 14, marginTop: 2 },
-  localBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.13)' },
-  accountBadge: { backgroundColor: 'rgba(255,255,255,0.2)' },
-  localDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#9be2bd' },
-  localBadgeText: { color: '#fff', fontSize: 7, lineHeight: 10, fontWeight: '800', letterSpacing: 0.8 },
   sectionHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 5 },
   sectionTitle: { color: '#2c1d40', fontSize: 17, lineHeight: 22, fontWeight: '800', letterSpacing: -0.3 },
   sectionCaption: { color: '#9789a6', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 0.9 },
