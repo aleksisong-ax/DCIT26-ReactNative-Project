@@ -329,6 +329,28 @@ function normalizeQuizAnswer(value) {
     .replace(/\s+/g, ' ');
 }
 
+function getStudyGuideAnswer(question) {
+  if (question?.type === 'identification') {
+    const answers = [question.answer, ...(Array.isArray(question.acceptedAnswers) ? question.acceptedAnswers : [])]
+      .filter((answer) => typeof answer === 'string' && answer.trim())
+      .map((answer) => answer.trim())
+      .filter((answer, index, allAnswers) =>
+        allAnswers.findIndex((candidate) => normalizeQuizAnswer(candidate) === normalizeQuizAnswer(answer)) === index,
+      );
+    return answers.join(' · ') || 'Review the unit notes and explanation.';
+  }
+
+  const answerIndex = Number.isInteger(question?.answer)
+    ? question.answer
+    : question?.correctIndex;
+  if (Array.isArray(question?.options) && Number.isInteger(answerIndex)) {
+    return question.options[answerIndex] || 'Review the unit notes and explanation.';
+  }
+  return typeof question?.answer === 'string' && question.answer.trim()
+    ? question.answer.trim()
+    : 'Review the unit notes and explanation.';
+}
+
 const unitFilters = [
   'All',
   'Study skills',
@@ -476,7 +498,7 @@ const unitActivities = [
   {
     icon: 'book-open-text',
     title: 'Reviewer',
-    description: 'Get to know the essentials',
+    description: 'Study every flashcard idea and quiz explanation',
     screen: 'reviewer',
     backgroundColor: '#e0f1f1',
     iconColor: '#216e7a',
@@ -484,7 +506,7 @@ const unitActivities = [
   {
     icon: 'file-text',
     title: 'Summary',
-    description: 'The big idea, in a nutshell',
+    description: 'Learn key concepts before the quiz',
     screen: 'summary',
     backgroundColor: '#faeadf',
     iconColor: '#9b4d1f',
@@ -1791,6 +1813,69 @@ export default function App() {
                         <Text style={styles.lessonSectionBody}>{section.body}</Text>
                       </View>
                     ))}
+                    <View style={styles.studyGuideIntro}>
+                      <View style={styles.studyGuideIntroIcon}>
+                        <AppIcon name="lightbulb" size={17} color="#286b55" />
+                      </View>
+                      <View style={styles.studyGuideIntroCopy}>
+                        <Text style={styles.studyGuideIntroTitle}>Learn before you test</Text>
+                        <Text style={styles.studyGuideIntroBody}>
+                          This guide includes all {selectedUnitFlashcards.length} built-in flashcards and {selectedUnitQuizQuestions.length} quiz questions, with answers and explanations. Study these ideas first, then try recalling them without looking.
+                        </Text>
+                      </View>
+                    </View>
+                    {selectedUnit.question && Array.isArray(selectedUnit.options) ? (
+                      <View style={styles.studyGuideGroup}>
+                        <Text style={styles.studyGuideGroupTitle}>Unit check-in</Text>
+                        <View style={styles.studyGuideItem}>
+                          <Text style={styles.studyGuideItemLabel}>START WITH THIS PROMPT</Text>
+                          <Text style={styles.studyGuidePrompt}>{selectedUnit.question}</Text>
+                          <Text style={styles.studyGuideAnswer}>
+                            Answer: {selectedUnit.options[selectedUnit.answer] || 'Review the key idea above.'}
+                          </Text>
+                          <Text style={styles.studyGuideExplanation}>{selectedUnit.fact}</Text>
+                        </View>
+                      </View>
+                    ) : null}
+                    <View style={styles.studyGuideGroup}>
+                      <Text style={styles.studyGuideGroupTitle}>
+                        Flashcard ideas · {selectedUnitFlashcards.length}
+                      </Text>
+                      <Text style={styles.studyGuideGroupHint}>
+                        Every card prompt is paired with its teaching answer so students can learn the concept before practising recall.
+                      </Text>
+                      {selectedUnitFlashcards.map((flashcard, index) => (
+                        <View key={`study-flashcard-${index}`} style={styles.studyGuideItem}>
+                          <Text style={styles.studyGuideItemLabel}>
+                            FLASHCARD {String(index + 1).padStart(2, '0')}
+                          </Text>
+                          <Text style={styles.studyGuidePrompt}>{flashcard.front}</Text>
+                          <Text style={styles.studyGuideAnswer}>{flashcard.back}</Text>
+                        </View>
+                      ))}
+                    </View>
+                    <View style={styles.studyGuideGroup}>
+                      <Text style={styles.studyGuideGroupTitle}>
+                        Quiz questions explained · {selectedUnitQuizQuestions.length}
+                      </Text>
+                      <Text style={styles.studyGuideGroupHint}>
+                        Review the correct answer and why it works before taking the quiz.
+                      </Text>
+                      {selectedUnitQuizQuestions.map((question, index) => (
+                        <View key={`study-quiz-${index}`} style={styles.studyGuideItem}>
+                          <Text style={styles.studyGuideItemLabel}>
+                            QUESTION {String(index + 1).padStart(2, '0')} · {question.type === 'identification' ? 'IDENTIFICATION' : 'MULTIPLE CHOICE'}
+                          </Text>
+                          <Text style={styles.studyGuidePrompt}>{question.question}</Text>
+                          <Text style={styles.studyGuideAnswer}>
+                            Answer: {getStudyGuideAnswer(question)}
+                          </Text>
+                          <Text style={styles.studyGuideExplanation}>
+                            {question.explanation || 'Use the unit summary and flashcard answers to explain this idea.'}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
                     {selectedUnit.sourceNote ? (
                       <View style={styles.sourceAttribution}>
                         <Text style={styles.sourceLabel}>OPEN LEARNING SOURCE</Text>
@@ -2395,6 +2480,19 @@ const styles = StyleSheet.create({
   lessonSection: { marginTop: 24, paddingHorizontal: 2 },
   lessonSectionHeading: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: '#302442' },
   lessonSectionBody: { marginTop: 8, fontSize: 14, lineHeight: 22, color: '#5c5168' },
+  studyGuideIntro: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, marginTop: 24, padding: 14, borderRadius: 15, backgroundColor: '#eff8f2' },
+  studyGuideIntroIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#e2f1e8' },
+  studyGuideIntroCopy: { flex: 1, minWidth: 0, gap: 3 },
+  studyGuideIntroTitle: { color: '#286b55', fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  studyGuideIntroBody: { color: '#546a5d', fontSize: 10, lineHeight: 16 },
+  studyGuideGroup: { marginTop: 24, gap: 10 },
+  studyGuideGroupTitle: { color: '#302442', fontSize: 17, lineHeight: 23, fontWeight: '800' },
+  studyGuideGroupHint: { color: '#70647c', fontSize: 10, lineHeight: 16, marginTop: -3 },
+  studyGuideItem: { padding: 14, gap: 6, borderWidth: 1, borderColor: '#ebe5f0', borderRadius: 14, backgroundColor: '#fff' },
+  studyGuideItemLabel: { color: '#87779d', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 0.8 },
+  studyGuidePrompt: { color: '#302442', fontSize: 12, lineHeight: 18, fontWeight: '800' },
+  studyGuideAnswer: { color: '#4f2db3', fontSize: 11, lineHeight: 17, fontWeight: '700' },
+  studyGuideExplanation: { color: '#6a5f74', fontSize: 10, lineHeight: 16 },
   sourceAttribution: { marginTop: 26, padding: 18, gap: 10, borderWidth: 1, borderColor: '#d9e9de', borderRadius: 16, backgroundColor: '#f5faf6' },
   sourceLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: '#286b55' },
   sourceText: { fontSize: 11, lineHeight: 17, color: '#596b60' },
