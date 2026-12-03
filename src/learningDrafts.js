@@ -3,7 +3,7 @@ const MAX_QUIZ_DRAFTS_PER_TYPE = 8;
 export const DEFAULT_IMPORT_SELECTION = ["summary", "reviewer"];
 export const IMPORT_MATERIAL_OPTIONS = [
   { value: "summary", label: "Summary", detail: "A short version using key sentences" },
-  { value: "reviewer", label: "Reviewer", detail: "Key ideas to help you review" },
+  { value: "reviewer", label: "Reviewer", detail: "A lecture-style reading of the key content" },
   { value: "flashcards", label: "Flashcards", detail: "Question-and-answer cards" },
   { value: "multiple", label: "Multiple choice", detail: "Questions with four choices" },
   { value: "identification", label: "Identification", detail: "Fill in the missing word" },
@@ -138,17 +138,7 @@ export function createSummaryText(text) {
 export function createReviewerText(text) {
   const sentences = getReadableSentences(text, 8, 500);
   if (!sentences.length) return "";
-  const points = sentences.map((sentence, index) => `${index + 1}. ${sentence}`);
-  return [
-    "Reviewer · local study draft",
-    "",
-    "Key points",
-    ...points,
-    "",
-    "Quick recall cues",
-    "• Explain the process in your own words.",
-    "• Identify one detail that should be checked against the source.",
-  ].join("\n");
+  return `Reviewer · local study draft\n\n${sentences.join(" ")}`;
 }
 
 function createMultipleChoiceQuestions(text) {

@@ -498,7 +498,7 @@ const unitActivities = [
   {
     icon: 'book-open-text',
     title: 'Reviewer',
-    description: 'Study every flashcard idea and quiz explanation',
+    description: 'Read a lecture-style explanation of the key ideas',
     screen: 'reviewer',
     backgroundColor: '#e0f1f1',
     iconColor: '#216e7a',
@@ -1813,69 +1813,73 @@ export default function App() {
                         <Text style={styles.lessonSectionBody}>{section.body}</Text>
                       </View>
                     ))}
-                    <View style={styles.studyGuideIntro}>
-                      <View style={styles.studyGuideIntroIcon}>
-                        <AppIcon name="lightbulb" size={17} color="#286b55" />
-                      </View>
-                      <View style={styles.studyGuideIntroCopy}>
-                        <Text style={styles.studyGuideIntroTitle}>Learn before you test</Text>
-                        <Text style={styles.studyGuideIntroBody}>
-                          This guide includes all {selectedUnitFlashcards.length} built-in flashcards and {selectedUnitQuizQuestions.length} quiz questions, with answers and explanations. Study these ideas first, then try recalling them without looking.
-                        </Text>
-                      </View>
-                    </View>
-                    {selectedUnit.question && Array.isArray(selectedUnit.options) ? (
-                      <View style={styles.studyGuideGroup}>
-                        <Text style={styles.studyGuideGroupTitle}>Unit check-in</Text>
-                        <View style={styles.studyGuideItem}>
-                          <Text style={styles.studyGuideItemLabel}>START WITH THIS PROMPT</Text>
-                          <Text style={styles.studyGuidePrompt}>{selectedUnit.question}</Text>
-                          <Text style={styles.studyGuideAnswer}>
-                            Answer: {selectedUnit.options[selectedUnit.answer] || 'Review the key idea above.'}
-                          </Text>
-                          <Text style={styles.studyGuideExplanation}>{selectedUnit.fact}</Text>
+                    {screen === 'summary' ? (
+                      <>
+                        <View style={styles.studyGuideIntro}>
+                          <View style={styles.studyGuideIntroIcon}>
+                            <AppIcon name="lightbulb" size={17} color="#286b55" />
+                          </View>
+                          <View style={styles.studyGuideIntroCopy}>
+                            <Text style={styles.studyGuideIntroTitle}>Learn before you test</Text>
+                            <Text style={styles.studyGuideIntroBody}>
+                              This guide includes all {selectedUnitFlashcards.length} built-in flashcards and {selectedUnitQuizQuestions.length} quiz questions, with answers and explanations. Study these ideas first, then try recalling them without looking.
+                            </Text>
+                          </View>
                         </View>
-                      </View>
+                        {selectedUnit.question && Array.isArray(selectedUnit.options) ? (
+                          <View style={styles.studyGuideGroup}>
+                            <Text style={styles.studyGuideGroupTitle}>Unit check-in</Text>
+                            <View style={styles.studyGuideItem}>
+                              <Text style={styles.studyGuideItemLabel}>START WITH THIS PROMPT</Text>
+                              <Text style={styles.studyGuidePrompt}>{selectedUnit.question}</Text>
+                              <Text style={styles.studyGuideAnswer}>
+                                Answer: {selectedUnit.options[selectedUnit.answer] || 'Review the key idea above.'}
+                              </Text>
+                              <Text style={styles.studyGuideExplanation}>{selectedUnit.fact}</Text>
+                            </View>
+                          </View>
+                        ) : null}
+                        <View style={styles.studyGuideGroup}>
+                          <Text style={styles.studyGuideGroupTitle}>
+                            Flashcard ideas · {selectedUnitFlashcards.length}
+                          </Text>
+                          <Text style={styles.studyGuideGroupHint}>
+                            Every card prompt is paired with its teaching answer so students can learn the concept before practising recall.
+                          </Text>
+                          {selectedUnitFlashcards.map((flashcard, index) => (
+                            <View key={`study-flashcard-${index}`} style={styles.studyGuideItem}>
+                              <Text style={styles.studyGuideItemLabel}>
+                                FLASHCARD {String(index + 1).padStart(2, '0')}
+                              </Text>
+                              <Text style={styles.studyGuidePrompt}>{flashcard.front}</Text>
+                              <Text style={styles.studyGuideAnswer}>{flashcard.back}</Text>
+                            </View>
+                          ))}
+                        </View>
+                        <View style={styles.studyGuideGroup}>
+                          <Text style={styles.studyGuideGroupTitle}>
+                            Quiz questions explained · {selectedUnitQuizQuestions.length}
+                          </Text>
+                          <Text style={styles.studyGuideGroupHint}>
+                            Review the correct answer and why it works before taking the quiz.
+                          </Text>
+                          {selectedUnitQuizQuestions.map((question, index) => (
+                            <View key={`study-quiz-${index}`} style={styles.studyGuideItem}>
+                              <Text style={styles.studyGuideItemLabel}>
+                                QUESTION {String(index + 1).padStart(2, '0')} · {question.type === 'identification' ? 'IDENTIFICATION' : 'MULTIPLE CHOICE'}
+                              </Text>
+                              <Text style={styles.studyGuidePrompt}>{question.question}</Text>
+                              <Text style={styles.studyGuideAnswer}>
+                                Answer: {getStudyGuideAnswer(question)}
+                              </Text>
+                              <Text style={styles.studyGuideExplanation}>
+                                {question.explanation || 'Use the unit summary and flashcard answers to explain this idea.'}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      </>
                     ) : null}
-                    <View style={styles.studyGuideGroup}>
-                      <Text style={styles.studyGuideGroupTitle}>
-                        Flashcard ideas · {selectedUnitFlashcards.length}
-                      </Text>
-                      <Text style={styles.studyGuideGroupHint}>
-                        Every card prompt is paired with its teaching answer so students can learn the concept before practising recall.
-                      </Text>
-                      {selectedUnitFlashcards.map((flashcard, index) => (
-                        <View key={`study-flashcard-${index}`} style={styles.studyGuideItem}>
-                          <Text style={styles.studyGuideItemLabel}>
-                            FLASHCARD {String(index + 1).padStart(2, '0')}
-                          </Text>
-                          <Text style={styles.studyGuidePrompt}>{flashcard.front}</Text>
-                          <Text style={styles.studyGuideAnswer}>{flashcard.back}</Text>
-                        </View>
-                      ))}
-                    </View>
-                    <View style={styles.studyGuideGroup}>
-                      <Text style={styles.studyGuideGroupTitle}>
-                        Quiz questions explained · {selectedUnitQuizQuestions.length}
-                      </Text>
-                      <Text style={styles.studyGuideGroupHint}>
-                        Review the correct answer and why it works before taking the quiz.
-                      </Text>
-                      {selectedUnitQuizQuestions.map((question, index) => (
-                        <View key={`study-quiz-${index}`} style={styles.studyGuideItem}>
-                          <Text style={styles.studyGuideItemLabel}>
-                            QUESTION {String(index + 1).padStart(2, '0')} · {question.type === 'identification' ? 'IDENTIFICATION' : 'MULTIPLE CHOICE'}
-                          </Text>
-                          <Text style={styles.studyGuidePrompt}>{question.question}</Text>
-                          <Text style={styles.studyGuideAnswer}>
-                            Answer: {getStudyGuideAnswer(question)}
-                          </Text>
-                          <Text style={styles.studyGuideExplanation}>
-                            {question.explanation || 'Use the unit summary and flashcard answers to explain this idea.'}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
                     {selectedUnit.sourceNote ? (
                       <View style={styles.sourceAttribution}>
                         <Text style={styles.sourceLabel}>OPEN LEARNING SOURCE</Text>

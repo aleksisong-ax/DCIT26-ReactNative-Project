@@ -61,7 +61,7 @@ function isDuplicateKey(error) {
 
 const PASSWORD_RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const PASSWORD_RESET_RESEND_COOLDOWN_MS = 60 * 1000;
-const PROFILE_AVATAR_MAX_BYTES = 512 * 1024;
+const PROFILE_AVATAR_MAX_BYTES = 128 * 1024;
 const PROFILE_AVATAR_CONTENT_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -1386,7 +1386,7 @@ export function createApp({
         413,
         "REQUEST_TOO_LARGE",
         _request.path === "/api/profile/avatar"
-          ? "Profile pictures must be 512 KB or smaller after optimization."
+          ? "Profile pictures must be 128 KB or smaller after optimization."
           : "Request is too large. Submit only a short selected text passage.",
       );
     }

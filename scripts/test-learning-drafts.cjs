@@ -36,8 +36,13 @@ const sample = [
 
 test("summary and reviewer generators return local source-based notes", () => {
   assert.match(createSummaryText(sample), /^Summary · local extractive draft/);
-  assert.match(createReviewerText(sample), /Key points/);
-  assert.match(createReviewerText(sample), /Quick recall cues/);
+  const reviewer = createReviewerText(sample);
+  assert.match(reviewer, /^Reviewer · local study draft/);
+  assert.match(
+    reviewer,
+    /Before equipment returns to service, the supervisor reviews every unresolved safety issue\./,
+  );
+  assert.doesNotMatch(reviewer, /Quick recall cues|Flashcard ideas|quiz question/i);
 });
 
 test("selection creates only the chosen summary and reviewer outputs", () => {
@@ -54,6 +59,36 @@ test("selection creates only the chosen summary and reviewer outputs", () => {
   assert.deepEqual(
     Array.from(result.materials, (material) => material.noteType),
     ["summary", "reviewer"],
+  );
+});
+
+test("the source supports a lecture-style reviewer plus separate flashcard and quiz materials", () => {
+  const result = createImportedMaterialDrafts("Handover", sample, [
+    "reviewer",
+    "flashcards",
+    "multiple",
+    "identification",
+    "true_false",
+  ]);
+  const reviewer = result.materials.find(
+    (material) => material.noteType === "reviewer",
+  );
+  const flashcards = result.materials.find(
+    (material) => material.kind === "flashcards",
+  );
+  const quiz = result.materials.find((material) => material.kind === "quiz");
+  const sourceSentence =
+    "The outgoing operator records the equipment condition and each active warning.";
+
+  assert.ok(reviewer?.notes.includes(sourceSentence));
+  assert.doesNotMatch(reviewer.notes, /Quick recall cues|Flashcard ideas/i);
+  assert.ok(flashcards?.cards.some((card) => card.back.includes(sourceSentence)));
+  assert.ok(
+    quiz?.questions.some(
+      (question) =>
+        question.explanation?.includes(sourceSentence) ||
+        question.prompt?.includes(sourceSentence),
+    ),
   );
 });
 

@@ -7,7 +7,10 @@ const outputDirectory = path.join(projectRoot, "dist");
 const config = JSON.parse(
   fs.readFileSync(path.join(projectRoot, "app.json"), "utf8"),
 );
-const rawBaseUrl = config.expo?.experiments?.baseUrl || "";
+const rawBaseUrl =
+  process.env.VERCEL === "1"
+    ? "/"
+    : config.expo?.experiments?.baseUrl || "";
 const baseDirectory = rawBaseUrl.replace(/^\/+|\/+$/g, "");
 const basePath = baseDirectory ? `/${baseDirectory}/` : "/";
 const indexPath = path.join(outputDirectory, "index.html");
@@ -67,7 +70,7 @@ const bodyStart = "<!-- StudyPrep PWA registration:start -->";
 const bodyEnd = "<!-- StudyPrep PWA registration:end -->";
 const themeRuntimeStyles = [
   '<style id="studyprep-theme-runtime">',
-  'html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] #root{background-color:#11171c;color-scheme:dark}',
+  'html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] #root{background-color:#050505;color-scheme:dark}',
   'html[data-theme="light"]{color-scheme:light}',
   'html.studyprep-theme-ready #root,html.studyprep-theme-ready #root *{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,outline-color 160ms ease,box-shadow 160ms ease,fill 160ms ease,stroke 160ms ease}',
   '@media(prefers-reduced-motion:reduce){html.studyprep-theme-ready #root,html.studyprep-theme-ready #root *{transition:none!important}}',
@@ -75,7 +78,7 @@ const themeRuntimeStyles = [
 ].join("\n    ");
 const themeBootstrapScript = [
   '<script id="studyprep-theme-bootstrap">',
-  '(()=>{let stored=null;try{stored=window.localStorage.getItem("studyprep.themeMode.v1")}catch{}const mode=["light","dark","system"].includes(stored)?stored:"system";let prefersDark=false;try{prefersDark=window.matchMedia("(prefers-color-scheme: dark)").matches}catch{}const dark=mode==="dark"||(mode==="system"&&prefersDark);const theme=dark?"dark":"light";const root=document.documentElement;root.dataset.theme=theme;root.dataset.themeMode=mode;root.classList.add("studyprep-theme-ready");root.style.colorScheme=theme;root.style.backgroundColor=dark?"#11171c":"#eeeaf5";const color=document.querySelector("meta[name=theme-color]");if(color)color.content=dark?"#11171c":"#5030c6";const status=document.querySelector("meta[name=apple-mobile-web-app-status-bar-style]");if(status)status.content=dark?"black-translucent":"default"})();',
+  '(()=>{let stored=null;try{stored=window.localStorage.getItem("studyprep.themeMode.v1")}catch{}const mode=["light","dark","system"].includes(stored)?stored:"system";let prefersDark=false;try{prefersDark=window.matchMedia("(prefers-color-scheme: dark)").matches}catch{}const dark=mode==="dark"||(mode==="system"&&prefersDark);const theme=dark?"dark":"light";const root=document.documentElement;root.dataset.theme=theme;root.dataset.themeMode=mode;root.classList.add("studyprep-theme-ready");root.style.colorScheme=theme;root.style.backgroundColor=dark?"#050505":"#eeeaf5";const color=document.querySelector("meta[name=theme-color]");if(color)color.content=dark?"#050505":"#5030c6";const status=document.querySelector("meta[name=apple-mobile-web-app-status-bar-style]");if(status)status.content=dark?"black-translucent":"default"})();',
   '</script>',
 ].join("\n    ");
 let html = fs.readFileSync(indexPath, "utf8");

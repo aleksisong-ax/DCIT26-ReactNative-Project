@@ -334,7 +334,7 @@ test("account profile details and pictures require authentication and stay accou
     response = await fetch(`${baseUrl}/api/profile/avatar`, {
       method: "PUT",
       headers: { ...headers, "Content-Type": "image/jpeg" },
-      body: Buffer.alloc(512 * 1024 + 1),
+      body: Buffer.alloc(128 * 1024 + 1),
     });
     assert.equal(response.status, 413);
     assert.equal((await response.json()).error.code, "REQUEST_TOO_LARGE");
