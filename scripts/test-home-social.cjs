@@ -55,3 +55,9 @@ test("the featured discovery says when it is not today's entry", () => {
 test("friend profile fetching stays available to the client", () => {
   assert.match(studyPrepApi, /export async function getFriendProfile/);
 });
+
+test("a discovery dated before today offers a manual re-check", () => {
+  assert.match(dashboard, /Check again for today's featured discovery/);
+  assert.match(dashboard, /setDiscoveryRefreshTick\(\(tick\) => tick \+ 1\)/);
+  assert.match(dashboard, /NASA adds a new picture in the afternoon, Philippine/);
+});

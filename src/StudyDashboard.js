@@ -640,6 +640,27 @@ export function HomeDashboard({
             />
             <View style={styles.dailyCopy}>
               <Text style={styles.dailyMeta}>{discoveryMeta}</Text>
+              {featuredDiscovery && !discoveryIsToday ? (
+                <View style={styles.dailyRefreshRow}>
+                  <Text style={styles.dailyRefreshNote}>
+                    NASA adds a new picture in the afternoon, Philippine
+                    time.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Check again for today's featured discovery"
+                    onPress={() => setDiscoveryRefreshTick((tick) => tick + 1)}
+                    style={({ pressed, hovered, focused }) =>
+                      PressableStyle(
+                        { pressed, hovered, focused },
+                        styles.dailyRefreshButton,
+                      )
+                    }
+                  >
+                    <Text style={styles.dailyRefreshButtonText}>Check again</Text>
+                  </Pressable>
+                </View>
+              ) : null}
               <Text style={styles.dailyTitle}>{discoveryTitle}</Text>
               <Text style={styles.dailyBody}>{discoveryPreview}</Text>
               {!isLoadingDiscovery ? (
@@ -1158,6 +1179,10 @@ const styles = StyleSheet.create({
   dailyArt: { position: 'relative', height: 92, overflow: 'hidden', backgroundColor: '#90cbed' },
   dailyCopy: { paddingHorizontal: 18, paddingVertical: 17 },
   dailyMeta: { color: '#28717a', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 0.9 },
+  dailyRefreshRow: { marginTop: 4, gap: 4 },
+  dailyRefreshNote: { color: '#5d7d82', fontSize: 8, lineHeight: 12 },
+  dailyRefreshButton: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 9, backgroundColor: '#e4f2f3' },
+  dailyRefreshButtonText: { color: '#1f6068', fontSize: 9, fontWeight: '800' },
   dailyTitle: { color: '#34283f', fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 7 },
   dailyBody: { minHeight: 38, color: '#796e84', fontSize: 11, lineHeight: 17, marginTop: 7 },
   dailySourceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 3 },
