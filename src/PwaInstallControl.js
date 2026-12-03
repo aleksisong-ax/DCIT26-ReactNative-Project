@@ -8,6 +8,32 @@ import {
 } from './ThemeRuntime';
 import AppIcon from './AppIcon';
 
+const INSTALL_PROMPT_DISMISSED_AT_KEY = 'studyprep.pwaInstallDismissedAt.v1';
+const INSTALL_PROMPT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+const MOBILE_INSTALL_PROMPT_DELAY_MS = 900;
+
+function hasRecentInstallPromptDismissal() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const dismissedAt = Number(window.localStorage.getItem(INSTALL_PROMPT_DISMISSED_AT_KEY));
+    if (!Number.isFinite(dismissedAt) || dismissedAt <= 0) return false;
+    if (Date.now() - dismissedAt < INSTALL_PROMPT_COOLDOWN_MS) return true;
+    window.localStorage.removeItem(INSTALL_PROMPT_DISMISSED_AT_KEY);
+  } catch {
+    // Keep the install flow available when storage is restricted.
+  }
+  return false;
+}
+
+function rememberInstallPromptDismissal() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(INSTALL_PROMPT_DISMISSED_AT_KEY, String(Date.now()));
+  } catch {
+    // A storage failure should not prevent the user from closing the prompt.
+  }
+}
+
 function isRunningStandalone() {
   if (typeof window === 'undefined') return false;
   return (
@@ -37,7 +63,11 @@ function getInstallInstructions(platform) {
   return 'Use your browser’s Install option, or open its menu and choose “Add to Home Screen.”';
 }
 
-export default function PwaInstallControl({ light = false }) {
+export default function PwaInstallControl({
+  light = false,
+  showButton = true,
+  promptOnMobileOpen = false,
+}) {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installed, setInstalled] = useState(false);
   const [canShowButton, setCanShowButton] = useState(false);
@@ -60,6 +90,20 @@ export default function PwaInstallControl({ light = false }) {
     setInstalled(standalone);
     setCanShowButton(!standalone && platform !== 'other');
 
+    let promptTimer;
+    if (
+      promptOnMobileOpen &&
+      !standalone &&
+      platform !== 'other' &&
+      !hasRecentInstallPromptDismissal()
+    ) {
+      promptTimer = window.setTimeout(() => {
+        if (!isRunningStandalone() && !hasRecentInstallPromptDismissal()) {
+          setHelpVisible(true);
+        }
+      }, MOBILE_INSTALL_PROMPT_DELAY_MS);
+    }
+
     const handleBeforeInstallPrompt = (event) => {
       event.preventDefault();
       setInstallPrompt(event);
@@ -75,7 +119,8 @@ export default function PwaInstallControl({ light = false }) {
     const handleDisplayModeChange = () => {
       const isStandalone = isRunningStandalone();
       setInstalled(isStandalone);
-      if (isStandalone) setCanShowButton(false);
+      setCanShowButton(!isStandalone && platform !== 'other');
+      if (isStandalone) setHelpVisible(false);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -87,6 +132,7 @@ export default function PwaInstallControl({ light = false }) {
     }
 
     return () => {
+      if (promptTimer) window.clearTimeout(promptTimer);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
       if (displayMode?.removeEventListener) {
@@ -95,7 +141,12 @@ export default function PwaInstallControl({ light = false }) {
         displayMode.removeListener(handleDisplayModeChange);
       }
     };
-  }, []);
+  }, [promptOnMobileOpen]);
+
+  function dismissHelp() {
+    setHelpVisible(false);
+    rememberInstallPromptDismissal();
+  }
 
   async function installOrShowHelp() {
     if (!installPrompt) {
@@ -112,8 +163,9 @@ export default function PwaInstallControl({ light = false }) {
         setInstalled(true);
         setCanShowButton(false);
       } else {
-        setHelpVisible(true);
+        rememberInstallPromptDismissal();
       }
+      setHelpVisible(false);
     } catch {
       setHelpVisible(true);
     }
@@ -123,7 +175,7 @@ export default function PwaInstallControl({ light = false }) {
 
   return (
     <>
-      {canShowButton && !installed ? (
+      {showButton && canShowButton && !installed ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Install StudyPrep or add it to your home screen"
@@ -148,28 +200,64 @@ export default function PwaInstallControl({ light = false }) {
         visible={helpVisible}
         transparent
         animationType="fade"
-        onRequestClose={() => setHelpVisible(false)}
+        onRequestClose={dismissHelp}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View accessibilityViewIsModal style={styles.modalCard}>
             <Text style={styles.modalEyebrow}>STUDYPREP · MOBILE APP</Text>
-            <Text style={styles.modalTitle}>Add StudyPrep to your Home Screen</Text>
-            <Text style={styles.modalBody}>{getInstallInstructions(mobilePlatform)}</Text>
+            <Text accessibilityRole="header" style={styles.modalTitle}>
+              {installPrompt ? 'Install StudyPrep?' : 'Add StudyPrep to your Home Screen'}
+            </Text>
+            <Text style={styles.modalBody}>
+              {installPrompt
+                ? 'Get quick access to StudyPrep with an app-like experience on your device.'
+                : getInstallInstructions(mobilePlatform)}
+            </Text>
             <Text style={styles.modalNote}>
               Once added, StudyPrep opens from its own icon. Its app shell can open offline after setup; cloud sync and dictionary lookups still need an internet connection.
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setHelpVisible(false)}
-              style={({ pressed, hovered, focused }) => [
-                styles.doneButton,
-                hovered && styles.installButtonHovered,
-                focused && styles.installButtonFocused,
-                pressed && styles.installButtonPressed,
-              ]}
-            >
-              <Text style={styles.doneButtonText}>Got it</Text>
-            </Pressable>
+            {installPrompt ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Install StudyPrep"
+                  onPress={installOrShowHelp}
+                  style={({ pressed, hovered, focused }) => [
+                    styles.doneButton,
+                    hovered && styles.installButtonHovered,
+                    focused && styles.installButtonFocused,
+                    pressed && styles.installButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.doneButtonText}>Install app</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={dismissHelp}
+                  style={({ pressed, hovered, focused }) => [
+                    styles.laterButton,
+                    hovered && styles.installButtonHovered,
+                    focused && styles.installButtonFocused,
+                    pressed && styles.installButtonPressed,
+                  ]}
+                >
+                  <Text style={styles.laterButtonText}>Maybe later</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={dismissHelp}
+                style={({ pressed, hovered, focused }) => [
+                  styles.doneButton,
+                  hovered && styles.installButtonHovered,
+                  focused && styles.installButtonFocused,
+                  pressed && styles.installButtonPressed,
+                ]}
+              >
+                <Text style={styles.doneButtonText}>Got it</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </Modal>
@@ -258,5 +346,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#5f39c9',
     marginTop: 3,
   },
+  laterButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: '#f0eafb',
+  },
+  laterButtonText: { color: '#514462', fontSize: 14, fontWeight: '800' },
   doneButtonText: { color: '#fff', fontSize: 14, fontWeight: '800' },
 });

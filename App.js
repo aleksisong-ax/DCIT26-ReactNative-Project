@@ -8,6 +8,7 @@ import ProfileSettings from './src/ProfileSettings';
 import SettingsScreen from './src/SettingsScreen';
 import FriendsScreen from './src/FriendsScreen';
 import AppIcon from './src/AppIcon';
+import PwaInstallControl from './src/PwaInstallControl';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
 import {
   BottomNavigation,
@@ -2153,7 +2154,12 @@ export default function App() {
   return (
     <AudioProvider>
       <ThemeTransition themeName={themeName} reduceMotion={reduceMotion}>
-        <ThemeProvider theme={theme}>{appContent}</ThemeProvider>
+        <ThemeProvider theme={theme}>
+          <>
+            {appContent}
+            <PwaInstallControl showButton={false} promptOnMobileOpen />
+          </>
+        </ThemeProvider>
       </ThemeTransition>
       {Platform.OS === 'web' && <Analytics />}
     </AudioProvider>
