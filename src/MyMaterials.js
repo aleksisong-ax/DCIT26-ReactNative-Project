@@ -24,6 +24,12 @@ import {
   DocumentImportError,
   extractDocumentText,
 } from "./documentImport";
+import {
+  getCorrectAnswer,
+  isAnswerCorrect,
+  normalizeAnswer,
+  resolveAnswerSubmission,
+} from "./materialQuizLogic";
 import FlipCard from "./FlipCard";
 import Entrance from "./Entrance";
 import {
@@ -54,8 +60,6 @@ const emptyQuestion = (type = "multiple") => ({
 const emptyCard = () => ({ front: "", back: "" });
 const createMaterialId = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const normalizeAnswer = (value) =>
-  value.trim().replace(/\s+/g, " ").toLowerCase();
 const isValidAccountEmail = (value) => {
   const email = value.trim();
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -205,17 +209,6 @@ function parseMaterials(raw) {
 
   return materials;
 }
-function isAnswerCorrect(question, response) {
-  return question.type === "identification"
-    ? normalizeAnswer(response) === normalizeAnswer(question.answer)
-    : response === question.correctIndex;
-}
-function getCorrectAnswer(question) {
-  return question.type === "identification"
-    ? question.answer
-    : question.options[question.correctIndex];
-}
-
 function Action({ label, onPress, secondary, disabled, style, iconLeft, iconRight }) {
   const iconColor = secondary ? "#5523bf" : "#fff";
   const buttonText = (
@@ -290,6 +283,9 @@ function Field({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoCorrect={autoCorrect}
+          onSubmitEditing={onSubmitEditing}
+          returnKeyType={returnKeyType}
+          blurOnSubmit={blurOnSubmit}
           style={[
             styles.input,
             secureTextEntry && styles.passwordInput,
@@ -1372,18 +1368,19 @@ export default function MyMaterials({
       setPage("list");
     }
   }
-  function checkAnswer(response = answerResponse) {
+  function checkAnswer(response) {
     if (answerChecked) return;
+    const submittedResponse = resolveAnswerSubmission(response, answerResponse);
     if (
-      response === null ||
-      (typeof response === "string" && !response.trim())
+      submittedResponse === null ||
+      (typeof submittedResponse === "string" && !submittedResponse.trim())
     ) {
       setError("Choose or enter an answer first.");
       return;
     }
 
-    const isCorrect = isAnswerCorrect(currentQuestion, response);
-    setAnswerResponse(response);
+    const isCorrect = isAnswerCorrect(currentQuestion, submittedResponse);
+    setAnswerResponse(submittedResponse);
     setAnswerResults((currentResults) => [...currentResults, isCorrect]);
     setAnswerChecked(true);
     setError("");
@@ -2599,6 +2596,12 @@ export default function MyMaterials({
                         if (!answerChecked) setAnswerResponse(value);
                       }}
                       placeholder="Type your answer"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="done"
+                      blurOnSubmit
+                      onSubmitEditing={() => checkAnswer()}
+                      helperText="Type any answer, then submit to check it."
                     />
                   )}
                   {answerChecked ? (
@@ -2634,7 +2637,7 @@ export default function MyMaterials({
                     <Action
                       label="Submit answer"
                       disabled={typeof answerResponse !== "string" || !answerResponse.trim()}
-                      onPress={checkAnswer}
+                      onPress={() => checkAnswer()}
                     />
                   ) : null}
                 </>

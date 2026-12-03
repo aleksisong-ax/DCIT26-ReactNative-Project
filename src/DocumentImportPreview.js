@@ -118,35 +118,11 @@ export default function DocumentImportPreview({
   return (
     <>
       <Text style={styles.heading}>Choose what to create</Text>
-      <Text style={styles.intro}>
-        {documentFile.fileName} · {documentFile.format} ·{" "}
-        {documentFile.text.length.toLocaleString()} characters{" "}
-        {documentFile.needsManualTranscription
-          ? hasText
-            ? "text you added"
-            : "ready for you to add text"
-          : documentFile.wasOcr
-            ? "text read from image"
-            : "text read from file"}
-      </Text>
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       ) : null}
-      <View style={styles.notice}>
-        <View style={styles.noticeHeading}>
-          <AppIcon name="eye-off" size={17} color="#493765" />
-          <Text style={styles.noticeTitle}>Your file stays on this device</Text>
-        </View>
-        <Text style={styles.noticeText}>
-          We read the text on this device, and the original file is never
-          uploaded. If you connect a StudyPrep account, the notes, flashcards,
-          and quizzes you save can also be stored online in your account.
-          Gemini AI is separate: it only gets text you choose and agree to send
-          when you make an AI quiz.
-        </Text>
-      </View>
       <View style={styles.suggestionNotice}>
         <View style={styles.noticeHeading}>
           <AppIcon name="lightbulb" size={17} color="#76510d" />
@@ -421,28 +397,13 @@ export default function DocumentImportPreview({
 
 const styles = {
   heading: { fontSize: 23, fontWeight: "800", color: "#26163e" },
-  intro: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#756981",
-    marginTop: 8,
-    marginBottom: 16,
-  },
   error: { fontSize: 13, lineHeight: 19, color: "#b42318", marginBottom: 14 },
-  notice: {
-    backgroundColor: "#f3edfd",
-    borderRadius: 14,
-    padding: 15,
-    marginBottom: 12,
-  },
   noticeHeading: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginBottom: 6,
   },
-  noticeTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#493765" },
-  noticeText: { fontSize: 14, lineHeight: 21, color: "#493765" },
   suggestionNotice: {
     backgroundColor: "#fff7e8",
     borderRadius: 14,

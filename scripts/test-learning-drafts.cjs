@@ -30,6 +30,7 @@ const sample = [
   "The outgoing operator records the equipment condition and each active warning.",
   "The incoming operator compares the record with the equipment and confirms current status.",
   "Both operators sign the handover log after discrepancies are resolved.",
+  "A handover log is a record of equipment status and unresolved issues.",
   "A calibrated instrument with an expired label is removed from service and reported to the custodian.",
   "Only an authorized technician may return the instrument after calibration is confirmed.",
 ].join(" ");
@@ -37,12 +38,118 @@ const sample = [
 test("summary and reviewer generators return local source-based notes", () => {
   assert.match(createSummaryText(sample), /^Summary · local extractive draft/);
   const reviewer = createReviewerText(sample);
-  assert.match(reviewer, /^Reviewer · local study draft/);
+  assert.match(reviewer, /^Reviewer · local source-based draft/);
   assert.match(
     reviewer,
     /Before equipment returns to service, the supervisor reviews every unresolved safety issue\./,
   );
   assert.doesNotMatch(reviewer, /Quick recall cues|Flashcard ideas|quiz question/i);
+});
+
+test("identification drafts ask for terms from definitions instead of using cloze blanks", () => {
+  const source = [
+    "Control layout refers to the physical arrangement, grouping, and spacing of interface elements.",
+    "Feedback tells users what happened after they interact with the device.",
+    "UI components are the elements through which a user interacts with an electronic system.",
+    "System prevents operation unless conditions are safe.",
+    "This provides direct insights into user behavior, preferences, and pain points.",
+  ].join(" ");
+  const drafts = createLearningDrafts(source);
+  const controlLayout = drafts.questions.find(
+    (question) => question.answer === "Control layout",
+  );
+  const feedback = drafts.questions.find(
+    (question) => question.answer === "Feedback",
+  );
+  const uiComponents = drafts.questions.find(
+    (question) => question.answer === "UI components",
+  );
+
+  assert.equal(drafts.questions.length, 3);
+  assert.ok(controlLayout);
+  assert.match(controlLayout.prompt, /Identify the term described/);
+  assert.match(controlLayout.prompt, /physical arrangement/);
+  assert.doesNotMatch(controlLayout.prompt, /Control layout|_{3,}|missing word/i);
+  assert.ok(feedback);
+  assert.match(feedback.prompt, /Which concept tells users/);
+  assert.equal(feedback.type, "identification");
+  assert.ok(uiComponents);
+  assert.match(uiComponents.prompt, /elements through which a user interacts/);
+  assert.ok(drafts.cards.some((card) => card.front.startsWith("Complete the sentence:")));
+});
+
+test("identification import skips prose without a definition-style clue", () => {
+  const result = createImportedMaterialDrafts(
+    "Plain prose",
+    "The team records the room temperature before each test. They repeat the measurement after lunch.",
+    ["identification"],
+  );
+
+  assert.equal(result.materials.length, 0);
+  assert.deepEqual(Array.from(result.skippedTypes), ["identification"]);
+});
+
+test("structured PDF drafts skip cover and contents text and keep later topics", () => {
+  const source = [
+    "DEPARTMENT OF INDUSTRIAL ENGINEERING AND TECHNOLOGY (DIET)",
+    "About this edition",
+    "Compiled from the course slide decks (Topics 6–10).",
+    "Contents",
+    "3 Topic 6 · Design Principles for Electronic Interfaces",
+    ".   .   .   .   .",
+    "TOPIC 6",
+    "Design Principles for Electronic Interfaces",
+    "Control layout refers to the physical arrangement and grouping of controls.",
+    "Feedback tells users what happened after an interaction.",
+    "HCI in Electronics · Final Exam Reviewer (Text Edition) Topic 6 · Design Principles",
+    "Department of Industrial Engineering and Technology (DIET) Page 3",
+    "TOPIC 7",
+    "Prototyping Electronic Interfaces",
+    "Low-fidelity prototypes allow ideas to be tested quickly and cheaply.",
+    "TOPIC 8",
+    "Usability testing observes real users as they interact with a device.",
+    "TOPIC 9",
+    "Accessibility in electronic devices ensures technology can be used by people of all abilities.",
+    "TOPIC 10",
+    "AI-driven systems learn from user behavior and adapt automatically.",
+  ].join("\n");
+  const result = createImportedMaterialDrafts("HCI Final Reviewer", source, [
+    "summary",
+    "reviewer",
+  ]);
+  const summary = result.materials.find(
+    (material) => material.noteType === "summary",
+  );
+  const reviewer = result.materials.find(
+    (material) => material.noteType === "reviewer",
+  );
+
+  assert.ok(reviewer?.notes.includes("TOPIC 6"));
+  assert.ok(reviewer?.notes.includes("TOPIC 10"));
+  assert.ok(reviewer?.notes.includes("AI-driven systems learn from user behavior"));
+  assert.doesNotMatch(
+    reviewer.notes,
+    /About this edition|Compiled from the course|Contents|3 Topic 6|Page 3|Final Exam Reviewer/i,
+  );
+  assert.match(summary.notes, /AI-driven systems learn from user behavior/);
+});
+
+test("summary uses source summary sections and skips assessments and references", () => {
+  const summary = createSummaryText(
+    [
+      "TOPIC 1",
+      "Interaction Design",
+      "Summary",
+      "Good design makes system state clear and helps users recover from errors.",
+      "Assessment",
+      "Which button should a user select?",
+      "References",
+      "A sample citation that should not enter the summary.",
+    ].join("\n"),
+  );
+
+  assert.match(summary, /Good design makes system state clear/);
+  assert.doesNotMatch(summary, /Which button|sample citation/);
 });
 
 test("selection creates only the chosen summary and reviewer outputs", () => {
