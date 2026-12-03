@@ -18,6 +18,7 @@
     "prepare:web-assets": "npm run prepare:pdf-assets && npm run prepare:ocr-assets",
     "test:learning-drafts": "node --test scripts/test-learning-drafts.cjs",
     "test:material-quiz": "node --test scripts/test-material-quiz.cjs",
+    "test:my-materials-field": "node --test scripts/test-my-materials-field-props.cjs",
     "test:daily-challenge": "node --test scripts/test-daily-challenge.cjs",
     "postinstall": "patch-package"
   },
