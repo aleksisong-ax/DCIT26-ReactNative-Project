@@ -1510,22 +1510,22 @@ export default function MyMaterials({
               ) : null}
               <View style={styles.createGrid}>
                 {[
-                  { label: "Quiz", onPress: () => startCreate("quiz") },
                   {
-                    label: "Cards",
-                    onPress: () => startCreate("flashcards"),
-                  },
-                  {
-                    label: "Notes",
-                    onPress: () => startCreateNote("notes"),
+                    label: "Reviewer",
+                    onPress: () => startCreateNote("reviewer"),
                   },
                   {
                     label: "Summary",
                     onPress: () => startCreateNote("summary"),
                   },
                   {
-                    label: "Reviewer",
-                    onPress: () => startCreateNote("reviewer"),
+                    label: "Flashcards",
+                    onPress: () => startCreate("flashcards"),
+                  },
+                  { label: "Quiz", onPress: () => startCreate("quiz") },
+                  {
+                    label: "Notes",
+                    onPress: () => startCreateNote("notes"),
                   },
                   {
                     label: "Multiple choice",
