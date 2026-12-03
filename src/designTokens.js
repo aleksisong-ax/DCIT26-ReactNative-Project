@@ -77,7 +77,7 @@ export const themes = {
     // A true-black canvas with charcoal surface layers and muted jewel-tone content cards.
     background: '#000000',
     page: '#000000',
-    surface: '#000000',
+    surface: '#111318',
     surfaceRaised: '#13151b',
     surfaceSubtle: '#090a0d',
     surfaceMuted: '#202127',
