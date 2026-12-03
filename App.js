@@ -19,6 +19,7 @@ import {
   readWebThemeMode,
   ThemeProvider,
   ThemeTransition,
+  ThemedModal as Modal,
   THEME_STORAGE_KEY,
   WEB_THEME_STORAGE_KEY,
   ThemedAnimated as Animated,
@@ -55,6 +56,8 @@ import {
   Platform,
   useColorScheme,
 } from 'react-native';
+
+const ACCOUNT_PROMPT_DISMISSED_KEY = '@studyprep/account-prompt-dismissed-v1';
 
 const sampleUnits = [
   {
@@ -709,8 +712,10 @@ export default function App() {
   const reduceMotion = useReducedMotion();
   const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('home');
+  const [accountPromptVisible, setAccountPromptVisible] = useState(false);
   const [materialsPage, setMaterialsPage] = useState('list');
   const [materialsInitialPage, setMaterialsInitialPage] = useState('list');
+  const [materialsInitialAccountMode, setMaterialsInitialAccountMode] = useState('login');
   const [materialsReturnTo, setMaterialsReturnTo] = useState('home');
   const [learningReturnTo, setLearningReturnTo] = useState('home');
   const [libraryQuery, setLibraryQuery] = useState('');
@@ -1069,7 +1074,11 @@ export default function App() {
     }
   }
 
-  function openMaterials(returnScreen = screen, initialPage = 'list') {
+  function openMaterials(
+    returnScreen = screen,
+    initialPage = 'list',
+    initialAccountMode = 'login',
+  ) {
     const returnTab =
       returnScreen === 'library'
         ? 'learn'
@@ -1079,8 +1088,33 @@ export default function App() {
     setMaterialsReturnTo(returnTab);
     setMaterialsPage(initialPage);
     setMaterialsInitialPage(initialPage);
+    setMaterialsInitialAccountMode(
+      initialAccountMode === 'register' ? 'register' : 'login',
+    );
     setActiveTab('create');
     setScreen('materials');
+  }
+  async function handleStartLearning() {
+    const [storedSession, promptChoice] = await Promise.all([
+      loadStoredSession().catch(() => null),
+      AsyncStorage.getItem(ACCOUNT_PROMPT_DISMISSED_KEY).catch(() => null),
+    ]);
+    setActiveTab('home');
+    if (storedSession?.token || promptChoice === 'dismissed') {
+      setScreen('home');
+      return;
+    }
+    setAccountPromptVisible(true);
+  }
+  function continueWithoutAccount() {
+    AsyncStorage.setItem(ACCOUNT_PROMPT_DISMISSED_KEY, 'dismissed').catch(() => {});
+    setAccountPromptVisible(false);
+    setActiveTab('home');
+    setScreen('home');
+  }
+  function openWelcomeAccount(accountMode) {
+    setAccountPromptVisible(false);
+    openMaterials('home', 'account', accountMode);
   }
   function navigateTab(tab) {
     if (tab === 'create') {
@@ -1165,6 +1199,7 @@ export default function App() {
           ) : screen === 'materials' ? (
             <MyMaterials
               initialPage={materialsInitialPage}
+              initialAccountMode={materialsInitialAccountMode}
               onExit={leaveMaterials}
               onPageChange={setMaterialsPage}
               bottomNavVisible={materialsPage === 'list'}
@@ -1246,10 +1281,7 @@ export default function App() {
                   <Button
                     label="Start learning"
                     iconRight="arrow-right"
-                    onPress={() => {
-                      setActiveTab('home');
-                      setScreen('home');
-                    }}
+                    onPress={handleStartLearning}
                     style={styles.whiteButton}
                   />
                 </View>
@@ -1964,6 +1996,61 @@ export default function App() {
         {showBottomNavigation ? (
           <BottomNavigation active={activeTab} onNavigate={navigateTab} />
         ) : null}
+        <Modal
+          visible={accountPromptVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={continueWithoutAccount}
+        >
+          <View style={styles.accountPromptBackdrop}>
+            <View
+              accessibilityViewIsModal
+              style={styles.accountPromptCard}
+            >
+              <View style={styles.accountPromptIcon}>
+                <AppIcon name="user-round-plus" size={21} color="#5d38c7" />
+              </View>
+              <Text style={styles.accountPromptEyebrow}>WELCOME TO STUDYPREP</Text>
+              <Text accessibilityRole="header" style={styles.accountPromptTitle}>
+                Save your study space
+              </Text>
+              <Text style={styles.accountPromptCopy}>
+                Sign in or create an account to sync your study materials. You can also keep going without an account and save materials on this device.
+              </Text>
+              <Button
+                label="Log in"
+                secondary
+                onPress={() => openWelcomeAccount('login')}
+                style={styles.accountPromptAction}
+              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => openWelcomeAccount('register')}
+                style={({ pressed, hovered, focused }) => [
+                  styles.accountPromptSignup,
+                  hovered && styles.buttonHovered,
+                  focused && styles.buttonFocused,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountPromptSignupText}>Sign up</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Maybe later. Continue without an account."
+                onPress={continueWithoutAccount}
+                style={({ pressed, hovered, focused }) => [
+                  styles.accountPromptMaybeLater,
+                  hovered && styles.controlHovered,
+                  focused && styles.buttonFocused,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountPromptMaybeLaterText}>Maybe later</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
       </View>
     </SafeAreaView>
   );
@@ -2103,6 +2190,72 @@ const styles = StyleSheet.create({
   lavender: { color: '#d9b9ff' },
   heroDescription: { fontSize: 13, lineHeight: 20, color: '#e5dcff', maxWidth: 300 },
   welcomeBottom: { gap: 17 },
+  accountPromptBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(30, 18, 48, 0.56)',
+  },
+  accountPromptCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: 24,
+    borderRadius: 23,
+    backgroundColor: '#fff',
+    gap: 12,
+    shadowColor: '#24104f',
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  accountPromptIcon: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: '#f0eafd',
+  },
+  accountPromptEyebrow: {
+    color: '#806d9b',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  accountPromptTitle: {
+    color: '#24143d',
+    fontSize: 24,
+    lineHeight: 29,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+  },
+  accountPromptCopy: {
+    color: '#665a75',
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 3,
+  },
+  accountPromptAction: { minHeight: 48, borderRadius: 14 },
+  accountPromptSignup: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    backgroundColor: palette.brand,
+  },
+  accountPromptSignupText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  accountPromptMaybeLater: {
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  accountPromptMaybeLaterText: {
+    color: '#766a83',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   button: {
     backgroundColor: palette.brand,
     minHeight: 56,

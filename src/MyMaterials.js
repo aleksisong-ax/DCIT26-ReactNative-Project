@@ -379,6 +379,7 @@ export default function MyMaterials({
   onPageChange,
   bottomNavVisible = false,
   initialPage = "list",
+  initialAccountMode = "login",
 }) {
   const layout = useResponsiveLayout();
   const [materials, setMaterials] = useState([]);
@@ -389,7 +390,9 @@ export default function MyMaterials({
   const [sessionLoading, setSessionLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState("");
-  const [accountMode, setAccountMode] = useState("login");
+  const [accountMode, setAccountMode] = useState(
+    initialAccountMode === "register" ? "register" : "login",
+  );
   const [accountEmail, setAccountEmail] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
   const [adultProfessionalAttested, setAdultProfessionalAttested] =
