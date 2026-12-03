@@ -15,6 +15,7 @@ import AppIcon from './AppIcon';
 import { interaction, palette, radii } from './designTokens';
 import useResponsiveLayout from './responsive';
 import {
+  clearStoredSession,
   deleteProfileAvatar,
   getProfile,
   isApiConfigured,
@@ -79,6 +80,8 @@ export default function ProfileSettings({
   const [session, setSession] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingPicture, setSavingPicture] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutMessage, setSignOutMessage] = useState('');
   const [saveMessage, setSaveMessage] = useState('');
   const [pictureMessage, setPictureMessage] = useState('');
   const [profileSyncMessage, setProfileSyncMessage] = useState('');
@@ -143,6 +146,24 @@ export default function ProfileSettings({
       active = false;
     };
   }, [onProfilePictureChange]);
+
+  async function signOut() {
+    setSignOutMessage('');
+    setSigningOut(true);
+    try {
+      await clearStoredSession();
+      setSession(null);
+      setProfileSyncMessage('');
+      setPictureMessage('');
+      setSignOutMessage('');
+      // Clear the avatar shown elsewhere in the app; it belongs to the account.
+      onProfilePictureChange?.(null);
+    } catch {
+      setSignOutMessage('Could not sign out. Try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   async function saveProfileName() {
     const normalizedName = nameDraft.trim().replace(/\s+/g, ' ').slice(0, MAX_PROFILE_NAME_LENGTH);
@@ -451,6 +472,64 @@ export default function ProfileSettings({
         ) : null}
       </View>
 
+      <View style={styles.sectionHeading}>
+        <Text style={styles.sectionTitle}>Cloud account</Text>
+        <Text style={styles.sectionCaption}>{session?.token ? 'SIGNED IN' : 'NOT CONNECTED'}</Text>
+      </View>
+      <View style={styles.accountCard}>
+        {session?.token ? (
+          <>
+            <Text style={styles.accountEmail}>{session.user?.email || 'Signed in'}</Text>
+            <Text style={styles.accountHint}>
+              Signing out keeps local materials on this device. Cloud copies remain in your account.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sign out"
+              accessibilityState={{ disabled: signingOut }}
+              disabled={signingOut}
+              onPress={signOut}
+              style={({ pressed, hovered, focused }) => [
+                styles.signOutButton,
+                hovered && !signingOut && styles.signOutButtonHovered,
+                focused && interaction.focus,
+                pressed && !signingOut && interaction.pressed,
+                signingOut && styles.saveButtonDisabled,
+              ]}
+            >
+              <Text style={styles.signOutButtonText}>
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </Text>
+            </Pressable>
+            {signOutMessage ? (
+              <Text accessibilityLiveRegion="polite" style={styles.signOutMessage}>
+                {signOutMessage}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Text style={styles.accountHint}>
+              You are studying without a cloud account. Local materials stay on this device until you connect one.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cloud account and AI settings"
+              onPress={onOpenCloudSettings}
+              style={({ pressed, hovered, focused }) => [
+                styles.cloudSettingsButton,
+                hovered && styles.cloudSettingsButtonHovered,
+                focused && interaction.focus,
+                pressed && interaction.pressed,
+              ]}
+            >
+              <AppIcon name="cloud" size={15} color="#5523bf" />
+              <Text style={styles.cloudSettingsButtonText}>Cloud account &amp; AI settings</Text>
+            </Pressable>
+          </>
+        )}
+      </View>
+
       <View style={styles.privacyNote}>
         <AppIcon name="info" size={16} color="#6b5687" />
         <Text style={styles.privacyText}>
@@ -548,6 +627,16 @@ const styles = StyleSheet.create({
   profileProgressValue: { color: '#4f2db3', fontSize: 20, lineHeight: 25, fontWeight: '800' },
   profileProgressLabel: { color: '#746683', fontSize: 9, lineHeight: 13, fontWeight: '700', marginTop: 2 },
   profileProgressNote: { color: '#837791', fontSize: 9, lineHeight: 14 },
+  accountCard: { padding: 15, gap: 10, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fbfafc' },
+  accountEmail: { color: '#3a2d48', fontSize: 12, lineHeight: 17, fontWeight: '800' },
+  accountHint: { color: '#887d92', fontSize: 10, lineHeight: 15 },
+  signOutButton: { minHeight: 42, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 14, borderWidth: 1, borderColor: '#eadce2', borderRadius: 12, backgroundColor: '#fff' },
+  signOutButtonHovered: { backgroundColor: '#fff5f7' },
+  signOutButtonText: { color: '#8f3553', fontSize: 11, fontWeight: '800' },
+  signOutMessage: { color: '#8f3553', fontSize: 10, lineHeight: 14 },
+  cloudSettingsButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, alignSelf: 'flex-start', paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#efe7fb' },
+  cloudSettingsButtonHovered: { opacity: 0.92 },
+  cloudSettingsButtonText: { color: '#5523bf', fontSize: 11, fontWeight: '800' },
   privacyNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 1, paddingHorizontal: 3 },
   privacyText: { flex: 1, color: '#8b8196', fontSize: 9, lineHeight: 14 },
 });
