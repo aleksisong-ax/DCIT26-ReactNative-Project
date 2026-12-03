@@ -5,6 +5,7 @@ import {
   ThemedScrollView as ScrollView,
   ThemedText as Text,
   ThemedView as View,
+  useTheme,
 } from './ThemeRuntime';
 import AppIcon from './AppIcon';
 import { useAudio } from './AudioRuntime';
@@ -13,25 +14,35 @@ import useReducedMotion from './useReducedMotion';
 import useResponsiveLayout from './responsive';
 
 function SettingsToggle({ title, enabled, onChange }) {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={title}
       accessibilityState={{ checked: enabled }}
       onPress={() => onChange?.(!enabled)}
-      style={({ pressed, hovered, focused }) => [
+      style={({ pressed, hovered }) => [
         styles.toggle,
         hovered && styles.toggleHovered,
-        focused && interaction.focus,
         pressed && interaction.pressed,
       ]}
     >
-      <View style={styles.toggleCopy}>
-        <Text style={styles.toggleTitle}>{title}</Text>
-      </View>
-      <View style={[styles.toggleTrack, enabled && styles.toggleTrackOn]}>
-        <NativeView style={[styles.toggleThumb, enabled && styles.toggleThumbOn]} />
-      </View>
+      {({ focused }) => (
+        <>
+          <View style={styles.toggleCopy}>
+            <Text style={styles.toggleTitle}>{title}</Text>
+          </View>
+          <View style={[styles.toggleTrack, enabled && styles.toggleTrackOn]}>
+            <NativeView style={[styles.toggleThumb, enabled && styles.toggleThumbOn]} />
+            {focused ? (
+              <NativeView
+                pointerEvents="none"
+                style={[styles.toggleTrackFocusRing, { borderColor: theme.focus }]}
+              />
+            ) : null}
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -220,7 +231,8 @@ const styles = StyleSheet.create({
   toggleHovered: { backgroundColor: '#f7f4fa' },
   toggleCopy: { flex: 1, minWidth: 0 },
   toggleTitle: { color: '#372a45', fontSize: 11, lineHeight: 15, fontWeight: '800' },
-  toggleTrack: { width: 48, height: 28, justifyContent: 'center', padding: 3, borderWidth: 1, borderColor: '#ded6e9', borderRadius: 14, backgroundColor: '#efebf4' },
+  toggleTrack: { position: 'relative', width: 48, height: 28, justifyContent: 'center', padding: 3, borderWidth: 1, borderColor: '#ded6e9', borderRadius: 14, backgroundColor: '#efebf4' },
+  toggleTrackFocusRing: { position: 'absolute', top: -4, right: -4, bottom: -4, left: -4, borderWidth: 2, borderRadius: 18 },
   toggleTrackOn: { borderColor: palette.brand, backgroundColor: palette.brand },
   toggleThumb: { width: 20, height: 20, alignSelf: 'flex-start', borderRadius: 10, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 2, elevation: 1 },
   toggleThumbOn: { alignSelf: 'flex-end' },

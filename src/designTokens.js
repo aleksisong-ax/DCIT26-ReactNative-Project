@@ -1,5 +1,5 @@
 // Semantic colors for StudyPrep. The light theme mirrors the existing palette;
-// dark mode uses layered midnight-indigo surfaces and varied jewel-tone accents.
+// dark mode uses a true-black canvas, charcoal surface layers, and jewel-tone accents.
 export const themes = {
   light: {
     name: 'light',
@@ -74,13 +74,13 @@ export const themes = {
   dark: {
     name: 'dark',
     colorScheme: 'dark',
-    // A layered midnight-indigo base with distinct, muted jewel tones for content cards.
-    background: '#0b0d14',
-    page: '#10131c',
-    surface: '#141824',
-    surfaceRaised: '#1c2230',
-    surfaceSubtle: '#111520',
-    surfaceMuted: '#202738',
+    // A true-black canvas with charcoal surface layers and muted jewel-tone content cards.
+    background: '#000000',
+    page: '#000000',
+    surface: '#000000',
+    surfaceRaised: '#13151b',
+    surfaceSubtle: '#090a0d',
+    surfaceMuted: '#202127',
     text: '#f5f4fb',
     textSecondary: '#d6d9e7',
     textMuted: '#a7afc5',
@@ -106,7 +106,7 @@ export const themes = {
     info: '#a8d1f3',
     infoSoft: '#1a2938',
     shadow: '#000000',
-    browserThemeColor: '#0b0d14',
+    browserThemeColor: '#000000',
     // Bright accents stay readable over deep, hue-specific surfaces.
     accentPurple: '#c4b3ff',
     accentPink: '#f2afd0',
