@@ -51,6 +51,7 @@ import {
   profileAvatarCacheKey,
 } from './src/profileStorage';
 import {
+  BackHandler,
   Linking,
   StyleSheet,
   Easing,
@@ -731,6 +732,7 @@ export default function App() {
   const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('home');
   const [accountPromptVisible, setAccountPromptVisible] = useState(false);
+  const accountPromptVisibleRef = useRef(accountPromptVisible);
   const [materialsPage, setMaterialsPage] = useState('list');
   const [materialsInitialPage, setMaterialsInitialPage] = useState('list');
   const [materialsInitialAccountMode, setMaterialsInitialAccountMode] = useState('login');
@@ -754,6 +756,10 @@ export default function App() {
   const [quizQuestionIndex, setQuizQuestionIndex] = useState(0);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizResults, setQuizResults] = useState({});
+
+  useEffect(() => {
+    accountPromptVisibleRef.current = accountPromptVisible;
+  }, [accountPromptVisible]);
 
   useEffect(() => {
     if (!isInstalledPwa()) return undefined;
@@ -794,6 +800,52 @@ export default function App() {
   useLayoutEffect(() => {
     applyThemeToDocument(themeName, themeMode);
   }, [themeName, themeMode]);
+
+  useEffect(() => {
+    function returnHomeFromBack() {
+      if (accountPromptVisibleRef.current && isInstalledPwa()) {
+        AsyncStorage.setItem(INSTALLED_ACCOUNT_PROMPT_DISMISSED_KEY, 'dismissed').catch(() => {});
+      }
+      accountPromptVisibleRef.current = false;
+      setAccountPromptVisible(false);
+      setActiveTab('home');
+      setScreen('home');
+    }
+
+    if (Platform.OS === 'web' && isInstalledPwa() && typeof window !== 'undefined') {
+      function ensurePwaBackGuard() {
+        try {
+          const currentState = window.history.state;
+          window.history.pushState(
+            {
+              ...(currentState && typeof currentState === 'object' ? currentState : {}),
+              __studyprepPwaBackGuard: true,
+            },
+            '',
+            window.location.href,
+          );
+        } catch {
+          // Keep navigation available if the browser disallows history updates.
+        }
+      }
+
+      function handlePwaBack() {
+        returnHomeFromBack();
+        ensurePwaBackGuard();
+      }
+
+      ensurePwaBackGuard();
+      window.addEventListener('popstate', handlePwaBack);
+      return () => window.removeEventListener('popstate', handlePwaBack);
+    }
+
+    if (Platform.OS !== 'android') return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      returnHomeFromBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
 
   function changeThemeMode(nextMode) {
     if (!isThemeMode(nextMode)) return;

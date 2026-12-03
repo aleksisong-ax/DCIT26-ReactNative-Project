@@ -14,51 +14,13 @@ import useResponsiveLayout from './responsive';
 import AppIcon from './AppIcon';
 import { interaction, palette } from './designTokens';
 import useReducedMotion from './useReducedMotion';
+import { DAILY_CHALLENGE_QUESTION_COUNT, getDailyChallengeQuestions } from './dailyChallengeQuestions';
 
 const topicIconColors = {
   math: '#40547e',
   words: '#9c4e75',
   general: '#25707a',
 };
-
-// A fixed general-knowledge sample set; it is not personalized or refreshed daily.
-const sampleChallengeQuestions = [
-  {
-    category: 'Science',
-    question: 'Which gas makes up most of Earth’s atmosphere?',
-    options: ['Oxygen', 'Nitrogen', 'Carbon dioxide'],
-    answer: 1,
-    note: 'Nitrogen makes up about 78% of Earth’s atmosphere.',
-  },
-  {
-    category: 'Geography',
-    question: 'What is the largest ocean on Earth?',
-    options: ['Atlantic Ocean', 'Indian Ocean', 'Pacific Ocean'],
-    answer: 2,
-    note: 'The Pacific Ocean covers more area than all land on Earth combined.',
-  },
-  {
-    category: 'History',
-    question: 'Which ancient civilization built Machu Picchu?',
-    options: ['The Inca', 'The Maya', 'The Roman Empire'],
-    answer: 0,
-    note: 'The Inca built Machu Picchu in the Andes Mountains in the 15th century.',
-  },
-  {
-    category: 'Technology',
-    question: 'What does CPU stand for?',
-    options: ['Central Processing Unit', 'Computer Personal Utility', 'Core Program User'],
-    answer: 0,
-    note: 'The central processing unit executes instructions and processes data.',
-  },
-  {
-    category: 'Language',
-    question: 'Which word is closest in meaning to “concise”?',
-    options: ['Detailed', 'Brief', 'Uncertain'],
-    answer: 1,
-    note: 'Concise writing gives information clearly using few words.',
-  },
-];
 
 const NASA_APOD_ENDPOINT =
   'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=10';
@@ -708,7 +670,7 @@ export function HomeDashboard({
           <MotionView delay={layout.splitLayout ? 55 : 165}>
             <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Start a five-question sample challenge; this fixed set is not personalized"
+            accessibilityLabel="Start the five-question Daily Challenge; it changes every day"
             onPress={onDaily}
             style={({ pressed, hovered, focused }) =>
               PressableStyle({ pressed, hovered, focused }, styles.challengeCard)
@@ -718,9 +680,9 @@ export function HomeDashboard({
               <AppIcon name="list-checks" size={20} color="#a14e78" />
             </View>
             <View style={styles.challengeCopy}>
-              <Text style={styles.challengeLabel}>SAMPLE CHALLENGE</Text>
+              <Text style={styles.challengeLabel}>DAILY CHALLENGE</Text>
               <Text style={styles.challengeTitle}>Five questions. Two minutes.</Text>
-              <Text style={styles.challengeDescription}>Fixed set · not personalized</Text>
+              <Text style={styles.challengeDescription}>A fresh set every day</Text>
             </View>
             <View style={styles.challengeAction}>
               <Text style={styles.challengeActionText}>Start</Text>
@@ -789,17 +751,49 @@ function TopicButton({ icon, kind, title, subtitle, onPress }) {
 
 export function DailyChallenge({ onBack }) {
   const layout = useResponsiveLayout();
+  const [challengeDate, setChallengeDate] = useState(() => new Date());
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
-  const question = sampleChallengeQuestions[questionIndex];
+  const dailyChallengeQuestions = getDailyChallengeQuestions(challengeDate);
+  const question = dailyChallengeQuestions[questionIndex];
+
+  useEffect(() => {
+    let timer;
+    let active = true;
+
+    function scheduleNextLocalDay() {
+      const now = new Date();
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+      );
+      const delay = Math.max(1000, nextMidnight.getTime() - now.getTime() + 250);
+      timer = setTimeout(() => {
+        if (!active) return;
+        setChallengeDate(new Date());
+        setQuestionIndex(0);
+        setSelectedAnswer(null);
+        setScore(0);
+        setFinished(false);
+        scheduleNextLocalDay();
+      }, delay);
+    }
+
+    scheduleNextLocalDay();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   function submitAnswer() {
     if (selectedAnswer === null) return;
     const nextScore = score + (selectedAnswer === question.answer ? 1 : 0);
     setScore(nextScore);
-    if (questionIndex === sampleChallengeQuestions.length - 1) {
+    if (questionIndex === dailyChallengeQuestions.length - 1) {
       setFinished(true);
       return;
     }
@@ -834,8 +828,8 @@ export function DailyChallenge({ onBack }) {
           <AppIcon name="chevron-left" size={20} color="#fff" />
         </Pressable>
         <View style={styles.challengeHeaderCopy}>
-          <Text style={styles.challengeHeaderTitle}>Sample challenge</Text>
-          <Text style={styles.challengeHeaderSubtitle}>Fixed question set · not personalized or refreshed daily</Text>
+          <Text style={styles.challengeHeaderTitle}>Daily Challenge</Text>
+          <Text style={styles.challengeHeaderSubtitle}>A fresh set of five questions every day</Text>
         </View>
         <View style={styles.challengeHeaderBadge}><AppIcon name="circle-check" size={18} color="#3f527c" /></View>
       </View>
@@ -844,9 +838,9 @@ export function DailyChallenge({ onBack }) {
           <>
             <View style={styles.quizProgressRow}>
               <View style={styles.quizProgressTrack}>
-                <AnimatedProgress value={(questionIndex + 1) / sampleChallengeQuestions.length} />
+                <AnimatedProgress value={(questionIndex + 1) / dailyChallengeQuestions.length} />
               </View>
-              <Text style={styles.quizProgressLabel}>{questionIndex + 1} / {sampleChallengeQuestions.length}</Text>
+              <Text style={styles.quizProgressLabel}>{questionIndex + 1} / {dailyChallengeQuestions.length}</Text>
             </View>
             <Text style={styles.eyebrow}>{question.category.toUpperCase()}</Text>
             <Text style={styles.quizQuestion}>{question.question}</Text>
@@ -896,7 +890,7 @@ export function DailyChallenge({ onBack }) {
               ]}
             >
               <Text style={styles.primaryActionText}>
-                {questionIndex === sampleChallengeQuestions.length - 1 ? 'See my result' : 'Next question'}
+                {questionIndex === dailyChallengeQuestions.length - 1 ? 'See my result' : 'Next question'}
               </Text>
               <AppIcon name="arrow-right" size={17} color="#fff" />
             </Pressable>
@@ -905,13 +899,13 @@ export function DailyChallenge({ onBack }) {
           <View style={styles.resultView}>
             <View style={styles.resultRing}>
               <Text style={styles.resultScore}>{score}</Text>
-              <Text style={styles.resultOutOf}>OUT OF 5</Text>
+              <Text style={styles.resultOutOf}>OUT OF {DAILY_CHALLENGE_QUESTION_COUNT}</Text>
             </View>
-            <Text style={styles.eyebrow}>SAMPLE COMPLETE</Text>
+            <Text style={styles.eyebrow}>DAILY CHALLENGE COMPLETE</Text>
             <Text style={styles.resultTitle}>
               {score >= 4 ? 'Brilliant work.' : score >= 2 ? 'Nice progress.' : 'Keep discovering.'}
             </Text>
-            <Text style={styles.resultDescription}>This fixed sample score isn’t saved, and the same questions appear each time you try it.</Text>
+            <Text style={styles.resultDescription}>Your score isn’t saved. A new five-question set arrives each day.</Text>
             <Pressable
               accessibilityRole="button"
               onPress={onBack}
@@ -929,7 +923,7 @@ export function DailyChallenge({ onBack }) {
                 PressableStyle({ pressed, hovered, focused }, styles.restartAction)
               }
             >
-              <Text style={styles.restartActionText}>Repeat sample set</Text>
+              <Text style={styles.restartActionText}>Try today’s challenge again</Text>
             </Pressable>
           </View>
         )}
@@ -1015,8 +1009,8 @@ export function BottomNavigation({ active, onNavigate }) {
     { key: 'home', icon: 'house', label: 'Home' },
     { key: 'learn', icon: 'book-open', label: 'Learn' },
     { key: 'create', icon: 'plus', label: 'Create' },
-    { key: 'settings', icon: 'settings', label: 'Settings' },
     { key: 'social', icon: 'users-round', label: 'Social' },
+    { key: 'settings', icon: 'settings', label: 'Settings' },
   ];
   return (
     <View style={styles.bottomNav} accessibilityRole="tablist">
