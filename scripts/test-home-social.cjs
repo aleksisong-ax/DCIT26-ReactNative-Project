@@ -33,11 +33,17 @@ test("the friend profile payload still exposes the same avatar helper", () => {
   assert.match(serverApp, /\.\.\.toAvatarJson\(user\),/);
 });
 
-test("the featured discovery re-checks instead of freezing yesterday's date", () => {
-  assert.match(dashboard, /APOD_RECHECK_INTERVAL_MS/);
-  assert.match(dashboard, /const cachedIsToday = cached\?\.discovery\?\.date === requestedFor;/);
-  assert.match(dashboard, /checkedRecently/);
+test("the cached discovery never ends a load, it only paints early", () => {
+  assert.match(dashboard, /never to end the load/);
+  assert.doesNotMatch(dashboard, /checkedRecently|cachedIsToday/);
   assert.match(dashboard, /checkedAt: Date\.now\(\)/);
+});
+
+test("the feed request retries once with a cache-busting query and a timeout", () => {
+  assert.match(dashboard, /const APOD_REQUEST_TIMEOUT_MS = 12000;/);
+  assert.match(dashboard, /new AbortController\(\)/);
+  assert.match(dashboard, /if \(attempt === 0\) return requestApodFeed\(1\);/);
+  assert.match(dashboard, /cache: 'no-store'/);
 });
 
 test("the featured discovery refreshes on a new day, on reconnect, and on foreground", () => {
@@ -46,10 +52,11 @@ test("the featured discovery refreshes on a new day, on reconnect, and on foregr
   assert.match(dashboard, /\}, \[recentUnit\?\.id, wordDate, discoveryRefreshTick\]\);/);
 });
 
-test("the featured discovery says when it is not today's entry", () => {
+test("the discovery meta shows NASA's own date and no cache wording", () => {
   assert.match(dashboard, /const discoveryIsToday = featuredDiscovery\?\.date === localDateKey;/);
-  assert.match(dashboard, /' · SAVED COPY'/);
-  assert.match(dashboard, /' · LATEST AVAILABLE'/);
+  assert.match(dashboard, /`NASA APOD · \$\{featuredDiscovery\.date\}`/);
+  assert.doesNotMatch(dashboard, /SAVED COPY|LATEST AVAILABLE/);
+  assert.match(dashboard, /const discoveryCheckedLabel = discoveryCheckedAt/);
 });
 
 test("friend profile fetching stays available to the client", () => {
@@ -60,4 +67,5 @@ test("a discovery dated before today offers a manual re-check", () => {
   assert.match(dashboard, /Check again for today's featured discovery/);
   assert.match(dashboard, /setDiscoveryRefreshTick\(\(tick\) => tick \+ 1\)/);
   assert.match(dashboard, /NASA adds a new picture in the afternoon, Philippine/);
+  assert.match(dashboard, /\$\{discoveryCheckedLabel\}/);
 });

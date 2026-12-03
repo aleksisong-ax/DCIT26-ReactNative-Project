@@ -25,9 +25,6 @@ const topicIconColors = {
 const NASA_APOD_ENDPOINT =
   'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=10';
 const APOD_CACHE_KEY = '@studyprep/featured-apod-v1';
-// NASA publishes late in the US day; re-check at most this often while the
-// newest available entry is still yesterday's.
-const APOD_RECHECK_INTERVAL_MS = 30 * 60 * 1000;
 const offlineDiscovery = {
   title: 'Why does the sky appear blue?',
   explanation:
@@ -358,6 +355,36 @@ function AnimatedTabIcon({ selected, style, children }) {
   );
 }
 
+// The feed occasionally stalls on mobile networks, so allow a generous
+// timeout and one silent retry with a cache-busting query before giving up.
+const APOD_REQUEST_TIMEOUT_MS = 12000;
+
+async function requestApodFeed(attempt = 0) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), APOD_REQUEST_TIMEOUT_MS);
+  try {
+    const endpoint = apodFeedEndpoint(attempt);
+    const response = await fetch(endpoint, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`NASA APOD request failed (${response.status})`);
+    return await response.json();
+  } catch (error) {
+    if (attempt === 0) return requestApodFeed(1);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function apodFeedEndpoint(attempt) {
+  if (attempt === 0) return NASA_APOD_ENDPOINT;
+  const separator = NASA_APOD_ENDPOINT.includes('?') ? '&' : '?';
+  return `${NASA_APOD_ENDPOINT}${separator}orderby=date&order=desc&_=${Date.now()}`;
+}
+
 export function HomeDashboard({
   profilePicture,
   onDaily,
@@ -371,7 +398,7 @@ export function HomeDashboard({
   const [revealed, setRevealed] = useState(false);
   const [featuredDiscovery, setFeaturedDiscovery] = useState(null);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
-  const [discoveryFromCache, setDiscoveryFromCache] = useState(false);
+  const [discoveryCheckedAt, setDiscoveryCheckedAt] = useState(null);
   const [discoveryRefreshTick, setDiscoveryRefreshTick] = useState(0);
   const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
   const [textActionFocusVisible, setTextActionFocusVisible] = useState(false);
@@ -436,33 +463,23 @@ export function HomeDashboard({
       let cached = null;
       try {
         cached = parseApodCache(await AsyncStorage.getItem(APOD_CACHE_KEY));
+        // The cache exists to paint instantly, never to end the load: a cached
+        // entry can be last week's picture, so it is always re-validated
+        // against the feed before the card settles.
         if (cached?.discovery && active) {
           setFeaturedDiscovery(cached.discovery);
-          setDiscoveryFromCache(true);
+          setDiscoveryCheckedAt(
+            typeof cached.checkedAt === 'number' ? cached.checkedAt : null,
+          );
           setDiscoveryImageFailed(false);
           setRevealed(false);
-        }
-        // Only a discovery dated today ends the load. When NASA has not
-        // published today's picture yet, keep the cached one on screen but
-        // check again later instead of freezing the date for the whole day.
-        const cachedIsToday = cached?.discovery?.date === requestedFor;
-        const checkedRecently =
-          typeof cached?.checkedAt === 'number' &&
-          Date.now() - cached.checkedAt < APOD_RECHECK_INTERVAL_MS;
-        if (cached?.discovery && (cachedIsToday || checkedRecently)) {
-          if (active) setDiscoveryLoading(false);
-          return;
         }
       } catch {
         cached = null;
       }
 
       try {
-        const response = await fetch(NASA_APOD_ENDPOINT, {
-          headers: { Accept: 'application/json' },
-        });
-        if (!response.ok) throw new Error('NASA APOD request failed');
-        const payload = await response.json();
+        const payload = await requestApodFeed();
         const availableItems = Array.isArray(payload)
           ? payload.map(normalizeApodItem).filter(Boolean)
           : [normalizeApodItem(payload)].filter(Boolean);
@@ -482,11 +499,13 @@ export function HomeDashboard({
 
         if (!active) return;
         setFeaturedDiscovery(item);
-        setDiscoveryFromCache(false);
+        setDiscoveryCheckedAt(Date.now());
         setDiscoveryImageFailed(false);
         setRevealed(false);
       } catch {
         if (!active) return;
+        // Keep the cached picture (or the offline sample) rather than blanking
+        // the card; the next foreground or reconnect retries silently.
         if (cached?.discovery) {
           setFeaturedDiscovery(cached.discovery);
         } else {
@@ -518,18 +537,17 @@ export function HomeDashboard({
     : offlineDiscovery.alt;
   const localDateKey = getLocalDateKey(wordDate);
   const discoveryIsToday = featuredDiscovery?.date === localDateKey;
-  const discoveryFreshness = !featuredDiscovery
-    ? ''
-    : discoveryIsToday
-      ? ''
-      : discoveryFromCache
-        ? ' · SAVED COPY'
-        : ' · LATEST AVAILABLE';
   const discoveryMeta = featuredDiscovery
-    ? `NASA APOD · ${featuredDiscovery.date}${discoveryFreshness}`
+    ? `NASA APOD · ${featuredDiscovery.date}`
     : isLoadingDiscovery
       ? 'NASA APOD · UPDATING'
       : 'OFFLINE SAMPLE · NOT LIVE';
+  const discoveryCheckedLabel = discoveryCheckedAt
+    ? `Checked ${new Date(discoveryCheckedAt).toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      })}${getLocalDateKey(new Date(discoveryCheckedAt)) === localDateKey ? ' today' : ''}`
+    : '';
   const discoveryTitle = isLoadingDiscovery
     ? 'Finding today’s discovery…'
     : displayDiscovery.title;
@@ -645,6 +663,7 @@ export function HomeDashboard({
                   <Text style={styles.dailyRefreshNote}>
                     NASA adds a new picture in the afternoon, Philippine
                     time.
+                    {discoveryCheckedLabel ? ` ${discoveryCheckedLabel}.` : ''}
                   </Text>
                   <Pressable
                     accessibilityRole="button"
