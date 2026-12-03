@@ -67,6 +67,7 @@ export default function ProfileSettings({
   profilePicture,
   onProfilePictureChange,
   onBack,
+  onOpenCloudSettings,
   savedCount = null,
   completedLectureCount = 0,
 }) {
