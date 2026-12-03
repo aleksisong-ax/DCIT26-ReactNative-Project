@@ -48,7 +48,9 @@ function AppearanceControls({ mode, systemThemeName, onChange }) {
     <View style={styles.controls}>
       <SettingsToggle
         title="Dark mode"
-        subtitle="Turn on for a dark interface; changing this overrides the device setting."
+        subtitle={darkModeEnabled
+          ? 'On. Turn off to switch to light mode.'
+          : 'Off. Turn on to switch to dark mode.'}
         enabled={darkModeEnabled}
         onChange={(enabled) => onChange?.(enabled ? 'dark' : 'light')}
       />
