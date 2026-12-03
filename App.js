@@ -1543,7 +1543,6 @@ export default function App() {
                       <Text style={styles.featuredPathTitle}>Build your math confidence</Text>
                       <Text style={styles.featuredPathDetail}>Grades 1–6 · Guided practice</Text>
                     </View>
-                    <Text style={styles.featuredPathArt} pointerEvents="none" accessibilityElementsHidden>π</Text>
                     <View style={styles.featuredPathArrow}>
                       <AppIcon name="arrow-up-right" size={16} color="#fff" />
                     </View>
@@ -2523,7 +2522,6 @@ const styles = StyleSheet.create({
   featuredPathEyebrow: { color: '#bdc9e3', fontSize: 8, lineHeight: 11, fontWeight: '800', letterSpacing: 0.9 },
   featuredPathTitle: { color: '#fff', fontSize: 16, lineHeight: 21, fontWeight: '800', marginTop: 6 },
   featuredPathDetail: { color: '#cbd4e7', fontSize: 8, lineHeight: 12, marginTop: 6 },
-  featuredPathArt: { position: 'absolute', right: 32, top: 2, color: 'rgba(255,255,255,0.12)', fontSize: 78, fontWeight: '800' },
   featuredPathArrow: { position: 'absolute', right: 13, bottom: 13, width: 31, height: 31, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 16 },
   libraryLead: { color: '#8b8094', fontSize: 9, lineHeight: 14, marginTop: 4 },
   noResults: { width: '100%', alignItems: 'center', justifyContent: 'center', padding: 25, borderWidth: 1, borderStyle: 'dashed', borderColor: '#ded5e7', borderRadius: 17 },
