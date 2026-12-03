@@ -92,7 +92,7 @@ function SettingsAction({ icon, title, subtitle, onPress }) {
 }
 
 export default function SettingsScreen({
-  themeMode = 'system',
+  themeMode = 'light',
   systemThemeName = 'light',
   onThemeModeChange,
   themeSaveMessage = '',

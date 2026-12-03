@@ -347,12 +347,12 @@ export function ThemeTransition({ children, themeName, reduceMotion = false }) {
 }
 
 export function readWebThemeMode() {
-  if (Native.Platform.OS !== 'web' || typeof window === 'undefined') return 'system';
+  if (Native.Platform.OS !== 'web' || typeof window === 'undefined') return 'light';
   try {
     const storedMode = window.localStorage.getItem(WEB_THEME_STORAGE_KEY);
-    return isThemeMode(storedMode) ? storedMode : 'system';
+    return isThemeMode(storedMode) ? storedMode : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 
