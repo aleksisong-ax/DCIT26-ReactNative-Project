@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+  ThemedModal as Modal,
+  ThemedPressable as Pressable,
+  ThemedText as Text,
+  ThemedView as View,
+} from './ThemeRuntime';
 import AppIcon from './AppIcon';
 
 function isRunningStandalone() {

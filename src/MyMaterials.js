@@ -2,17 +2,15 @@ import React, { useEffect, useRef, useState } from "react";
 import AppIcon from "./AppIcon";
 import useResponsiveLayout, { widthForColumns } from "./responsive";
 import { controlSize, interaction, palette, radii } from "./designTokens";
+import { Linking, Platform, StyleSheet } from "react-native";
 import {
-  Image,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+  ThemedImage as Image,
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedTextInput as TextInput,
+  ThemedView as View,
+} from "./ThemeRuntime";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as DocumentPicker from "expo-document-picker";
 import DocumentImportPreview from "./DocumentImportPreview";
@@ -1371,16 +1369,18 @@ export default function MyMaterials({
       setPage("list");
     }
   }
-  function checkAnswer() {
+  function checkAnswer(response = answerResponse) {
+    if (answerChecked) return;
     if (
-      answerResponse === null ||
-      (typeof answerResponse === "string" && !answerResponse.trim())
+      response === null ||
+      (typeof response === "string" && !response.trim())
     ) {
       setError("Choose or enter an answer first.");
       return;
     }
 
-    const isCorrect = isAnswerCorrect(currentQuestion, answerResponse);
+    const isCorrect = isAnswerCorrect(currentQuestion, response);
+    setAnswerResponse(response);
     setAnswerResults((currentResults) => [...currentResults, isCorrect]);
     setAnswerChecked(true);
     setError("");
@@ -2575,17 +2575,25 @@ export default function MyMaterials({
                           disabled: answerChecked,
                         }}
                         disabled={answerChecked}
-                        onPress={() => setAnswerResponse(optionIndex)}
+                        onPress={() => checkAnswer(optionIndex)}
                         key={optionIndex}
                         style={({ pressed, hovered, focused }) => [
                           styles.answer,
                           answerResponse === optionIndex && styles.answerSelected,
+                          answerChecked && optionIndex === currentQuestion.correctIndex && styles.answerCorrect,
+                          answerChecked && answerResponse === optionIndex && answerResponse !== currentQuestion.correctIndex && styles.answerIncorrect,
                           hovered && styles.controlHovered,
                           focused && interaction.focus,
                           pressed && !answerChecked && interaction.pressed,
                         ]}
                       >
-                        <Text style={styles.answerText}>
+                        <Text
+                          style={[
+                            styles.answerText,
+                            answerChecked && optionIndex === currentQuestion.correctIndex && styles.answerTextCorrect,
+                            answerChecked && answerResponse === optionIndex && answerResponse !== currentQuestion.correctIndex && styles.answerTextIncorrect,
+                          ]}
+                        >
                           {currentQuestion.type === "true_false"
                             ? option
                             : `${String.fromCharCode(65 + optionIndex)}. ${option}`}
@@ -2633,9 +2641,13 @@ export default function MyMaterials({
                         onPress={nextQuestion}
                       />
                     </>
-                  ) : (
-                    <Action label="Check answer" onPress={checkAnswer} />
-                  )}
+                  ) : currentQuestion.type === "identification" ? (
+                    <Action
+                      label="Submit answer"
+                      disabled={typeof answerResponse !== "string" || !answerResponse.trim()}
+                      onPress={checkAnswer}
+                    />
+                  ) : null}
                 </>
               )}
               {error ? (
@@ -3041,7 +3053,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   answerSelected: { borderColor: "#5b24d8", backgroundColor: "#f2ebff" },
+  answerCorrect: { borderColor: "#65a783", backgroundColor: "#eff8f2" },
+  answerIncorrect: { borderColor: "#d88888", backgroundColor: "#fff3f3" },
   answerText: { color: "#342247", fontSize: 15 },
+  answerTextCorrect: { color: "#216b49", fontWeight: "800" },
+  answerTextIncorrect: { color: "#9b4444", fontWeight: "800" },
   feedbackRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   feedback: {
     flex: 1,

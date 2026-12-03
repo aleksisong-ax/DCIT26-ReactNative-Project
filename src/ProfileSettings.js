@@ -2,19 +2,17 @@ import React, { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { Image as NativeImage, Platform, StyleSheet } from 'react-native';
 import {
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+  ThemedImage as Image,
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedTextInput as TextInput,
+  ThemedView as View,
+} from './ThemeRuntime';
 import AppIcon from './AppIcon';
 import { interaction, palette, radii } from './designTokens';
-import useReducedMotion from './useReducedMotion';
 import useResponsiveLayout from './responsive';
 import {
   deleteProfileAvatar,
@@ -31,16 +29,17 @@ import {
 
 const MAX_PROFILE_NAME_LENGTH = 32;
 const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;
-const MAX_AVATAR_BYTES = 512 * 1024;
+const MAX_AVATAR_BYTES = 128 * 1024;
 const AVATAR_RESIZE_STEPS = [
-  { maxDimension: 512, compress: 0.78 },
-  { maxDimension: 384, compress: 0.68 },
-  { maxDimension: 256, compress: 0.58 },
+  { maxDimension: 256, compress: 0.68 },
+  { maxDimension: 224, compress: 0.56 },
+  { maxDimension: 192, compress: 0.44 },
+  { maxDimension: 160, compress: 0.32 },
 ];
 
 function getImageDimensions(uri) {
   return new Promise((resolve, reject) => {
-    Image.getSize(uri, (width, height) => resolve({ width, height }), reject);
+    NativeImage.getSize(uri, (width, height) => resolve({ width, height }), reject);
   });
 }
 
@@ -61,44 +60,17 @@ async function optimizeProfilePicture(uri) {
     if (optimized.base64 && estimatedBytes <= MAX_AVATAR_BYTES) return optimized;
   }
 
-  throw new Error('Could not reduce that photo below 512 KB. Choose another image.');
-}
-
-function SettingAction({ icon, title, subtitle, onPress }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${subtitle}`}
-      onPress={onPress}
-      style={({ pressed, hovered, focused }) => [
-        styles.settingAction,
-        hovered && interaction.hovered,
-        focused && interaction.focus,
-        pressed && interaction.pressed,
-      ]}
-    >
-      <View style={styles.settingIcon}>
-        <AppIcon name={icon} size={19} color="#5d38c7" />
-      </View>
-      <View style={styles.settingCopy}>
-        <Text style={styles.settingTitle}>{title}</Text>
-        <Text style={styles.settingSubtitle}>{subtitle}</Text>
-      </View>
-      <AppIcon name="arrow-right" size={16} color="#87779d" />
-    </Pressable>
-  );
+  throw new Error('Could not reduce that photo below 128 KB. Choose another image.');
 }
 
 export default function ProfileSettings({
   profilePicture,
   onProfilePictureChange,
   onBack,
-  onOpenMaterials,
-  onOpenCloudSettings,
-  onOpenFriends,
+  savedCount = null,
+  completedLectureCount = 0,
 }) {
   const layout = useResponsiveLayout();
-  const reducedMotion = useReducedMotion();
   const [displayName, setDisplayName] = useState('Learner');
   const [nameDraft, setNameDraft] = useState('Learner');
   const [loadingName, setLoadingName] = useState(true);
@@ -294,9 +266,9 @@ export default function ProfileSettings({
           <AppIcon name="arrow-left" size={18} color="#5030b7" />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
-          <Text style={styles.pageTitle}>Profile &amp; settings</Text>
-          <Text style={styles.pageSubtitle}>Manage your learner profile and app settings.</Text>
+          <Text style={styles.eyebrow}>YOUR PROFILE</Text>
+          <Text style={styles.pageTitle}>Profile</Text>
+          <Text style={styles.pageSubtitle}>Manage your profile and see your learning progress.</Text>
         </View>
       </View>
 
@@ -323,6 +295,31 @@ export default function ProfileSettings({
         </View>
       </View>
 
+      <View style={styles.profileProgressCard}>
+        <View style={styles.profileProgressHeading}>
+          <View style={styles.progressCopy}>
+            <Text style={styles.progressTitle}>Your progress</Text>
+            <Text style={styles.progressSubtitle}>A snapshot of your StudyPrep activity.</Text>
+          </View>
+          <View style={styles.progressIcon}>
+            <AppIcon name="chart-no-axes-column-increasing" size={18} color="#5d38c7" />
+          </View>
+        </View>
+        <View style={styles.profileProgressStats}>
+          <View style={styles.profileProgressStat}>
+            <Text style={styles.profileProgressValue}>{completedLectureCount}</Text>
+            <Text style={styles.profileProgressLabel}>Finished lectures</Text>
+          </View>
+          <View style={styles.profileProgressStat}>
+            <Text style={styles.profileProgressValue}>{savedCount === null ? '—' : savedCount}</Text>
+            <Text style={styles.profileProgressLabel}>Saved materials</Text>
+          </View>
+        </View>
+        <Text style={styles.profileProgressNote}>
+          Finished built-in lectures are saved locally or synced with your account. Study time and streaks are not tracked.
+        </Text>
+      </View>
+
       <View style={styles.sectionHeading}>
         <Text style={styles.sectionTitle}>Profile picture</Text>
         <Text style={styles.sectionCaption}>{session ? 'ACCOUNT' : 'OPTIONAL'}</Text>
@@ -334,7 +331,7 @@ export default function ProfileSettings({
           </View>
           <View style={styles.pictureCardCopy}>
             <Text style={styles.pictureCardTitle}>{profilePicture ? 'Update your photo' : 'Add a photo'}</Text>
-            <Text style={styles.pictureCardHint}>JPEG, PNG, WebP or HEIC · optimized to a small JPEG before upload.</Text>
+            <Text style={styles.pictureCardHint}>JPEG, PNG, WebP or HEIC · resized to 256 px max and compressed to 128 KB or less before upload.</Text>
           </View>
         </View>
         {loadingProfile ? (
@@ -457,44 +454,6 @@ export default function ProfileSettings({
         ) : null}
       </View>
 
-      <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>Settings</Text>
-        <Text style={styles.sectionCaption}>APP &amp; ACCOUNT</Text>
-      </View>
-      <View style={styles.settingsCard}>
-        <SettingAction
-          icon="users-round"
-          title="Friends & shared progress"
-          subtitle="Use invite codes and see accepted friends’ profiles and finished lessons."
-          onPress={onOpenFriends}
-        />
-        <View style={styles.divider} />
-        <SettingAction
-          icon="book-open-text"
-          title="Your materials"
-          subtitle="Open your saved notes, flashcards, and quizzes."
-          onPress={onOpenMaterials}
-        />
-        <View style={styles.divider} />
-        <SettingAction
-          icon="cloud"
-          title="Cloud account & AI"
-          subtitle="Manage optional cloud sync and account access."
-          onPress={onOpenCloudSettings}
-        />
-      </View>
-
-      <View style={styles.infoCard}>
-        <View style={styles.infoIcon}>
-          <AppIcon name="settings" size={18} color="#5d38c7" />
-        </View>
-        <View style={styles.infoCopy}>
-          <Text style={styles.infoTitle}>Motion &amp; accessibility</Text>
-          <Text style={styles.infoText}>Animations follow your device’s reduced-motion preference.</Text>
-        </View>
-        <Text style={styles.preferenceValue}>{reducedMotion ? 'Reduced' : 'Standard'}</Text>
-      </View>
-
       <View style={styles.privacyNote}>
         <AppIcon name="info" size={16} color="#6b5687" />
         <Text style={styles.privacyText}>
@@ -585,19 +544,17 @@ const styles = StyleSheet.create({
   saveButtonDisabled: { opacity: 0.6 },
   saveButtonText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   saveMessage: { color: '#6d5f7b', fontSize: 10, lineHeight: 14, marginTop: 8 },
-  settingsCard: { paddingHorizontal: 13, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fff' },
-  settingAction: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 11 },
-  settingIcon: { width: 39, height: 39, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#f0eafd' },
-  settingCopy: { flex: 1, minWidth: 0 },
-  settingTitle: { color: '#372a45', fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  settingSubtitle: { color: '#897e94', fontSize: 9, lineHeight: 14, marginTop: 3 },
-  divider: { height: 1, marginLeft: 50, backgroundColor: '#f0ebf4' },
-  infoCard: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#f7f4fa' },
-  infoIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: '#ebe3f8' },
-  infoCopy: { flex: 1, minWidth: 0 },
-  infoTitle: { color: '#49395a', fontSize: 10, lineHeight: 14, fontWeight: '800' },
-  infoText: { color: '#837791', fontSize: 8, lineHeight: 12, marginTop: 3 },
-  preferenceValue: { color: '#6d5a84', fontSize: 8, lineHeight: 12, fontWeight: '800' },
+  profileProgressCard: { padding: 15, borderWidth: 1, borderColor: '#eee8f3', borderRadius: 16, backgroundColor: '#fbfafc', gap: 13 },
+  profileProgressHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progressCopy: { flex: 1, minWidth: 0 },
+  progressTitle: { color: '#372a45', fontSize: 14, lineHeight: 19, fontWeight: '800' },
+  progressSubtitle: { color: '#897e94', fontSize: 9, lineHeight: 14, marginTop: 3 },
+  progressIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#f0eafd' },
+  profileProgressStats: { flexDirection: 'row', gap: 10 },
+  profileProgressStat: { flex: 1, minHeight: 68, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#f3eff9' },
+  profileProgressValue: { color: '#4f2db3', fontSize: 20, lineHeight: 25, fontWeight: '800' },
+  profileProgressLabel: { color: '#746683', fontSize: 9, lineHeight: 13, fontWeight: '700', marginTop: 2 },
+  profileProgressNote: { color: '#837791', fontSize: 9, lineHeight: 14 },
   privacyNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 1, paddingHorizontal: 3 },
   privacyText: { flex: 1, color: '#8b8196', fontSize: 9, lineHeight: 14 },
 });

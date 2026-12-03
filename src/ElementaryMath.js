@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import {
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedView as View,
+} from './ThemeRuntime';
 import useResponsiveLayout, { widthForColumns } from './responsive';
 import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';

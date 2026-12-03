@@ -1,17 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Easing, Linking, StyleSheet } from 'react-native';
 import {
-  Image,
-  ImageBackground,
-  Animated,
-  Easing,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+  ThemedAnimated as Animated,
+  ThemedImage as Image,
+  ThemedImageBackground as ImageBackground,
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedView as View,
+} from './ThemeRuntime';
 import useResponsiveLayout from './responsive';
 import AppIcon from './AppIcon';
 import { interaction, palette } from './designTokens';
@@ -75,6 +73,79 @@ const offlineDiscovery = {
   imageUrl: '',
   alt: 'Blue sky with soft white clouds',
 };
+
+const dailyVocabulary = [
+  { word: 'Abundant', partOfSpeech: 'adjective', definition: 'Present in more than enough quantity; plentiful.', example: 'After the rain, the garden produced an abundant crop of tomatoes.' },
+  { word: 'Adapt', partOfSpeech: 'verb', definition: 'To change so you can meet new conditions or needs.', example: 'We had to adapt our plan when the bus arrived late.' },
+  { word: 'Acknowledge', partOfSpeech: 'verb', definition: 'To recognize or accept that something is true or exists.', example: 'She acknowledged the mistake and corrected it right away.' },
+  { word: 'Ambiguous', partOfSpeech: 'adjective', definition: 'Open to more than one possible meaning or interpretation.', example: 'The ambiguous directions left us unsure which road to take.' },
+  { word: 'Apt', partOfSpeech: 'adjective', definition: 'Suitable or especially fitting for a particular situation.', example: '“A fresh start” was an apt description of the new school year.' },
+  { word: 'Articulate', partOfSpeech: 'adjective', definition: 'Able to express ideas clearly and effectively.', example: 'He gave an articulate explanation of how the experiment worked.' },
+  { word: 'Astute', partOfSpeech: 'adjective', definition: 'Quick to notice details and make sensible judgments.', example: 'Her astute observation helped the team find the missing clue.' },
+  { word: 'Benevolent', partOfSpeech: 'adjective', definition: 'Kind and eager to help others or do good.', example: 'A benevolent neighbor brought meals to the family.' },
+  { word: 'Candid', partOfSpeech: 'adjective', definition: 'Honest and direct, even when the truth is difficult.', example: 'The coach gave us candid feedback after the game.' },
+  { word: 'Catalyst', partOfSpeech: 'noun', definition: 'A person or event that causes change or makes it happen faster.', example: 'That first science project was a catalyst for her interest in biology.' },
+  { word: 'Coherent', partOfSpeech: 'adjective', definition: 'Clear, logical, and easy to follow.', example: 'He organized his notes into a coherent summary.' },
+  { word: 'Compassion', partOfSpeech: 'noun', definition: 'Concern for someone who is struggling, along with a wish to help.', example: 'The class showed compassion by welcoming the new student.' },
+  { word: 'Concise', partOfSpeech: 'adjective', definition: 'Brief but clear, with no unnecessary words.', example: 'Please write a concise answer in two or three sentences.' },
+  { word: 'Considerate', partOfSpeech: 'adjective', definition: 'Thoughtful about how your actions affect other people.', example: 'It was considerate of Maya to save a seat for her friend.' },
+  { word: 'Conspicuous', partOfSpeech: 'adjective', definition: 'Easy to notice or attract attention.', example: 'The bright yellow sign was conspicuous from across the street.' },
+  { word: 'Credible', partOfSpeech: 'adjective', definition: 'Believable and supported by trustworthy information.', example: 'The report used credible sources for its facts.' },
+  { word: 'Cultivate', partOfSpeech: 'verb', definition: 'To develop a skill, quality, or relationship through care and effort.', example: 'Reading widely can help cultivate curiosity.' },
+  { word: 'Deduce', partOfSpeech: 'verb', definition: 'To reach a conclusion by using evidence and reasoning.', example: 'From the wet pavement, we deduced that it had rained.' },
+  { word: 'Diligent', partOfSpeech: 'adjective', definition: 'Careful and steady in putting effort into a task.', example: 'Her diligent practice helped her learn the piano piece.' },
+  { word: 'Diverse', partOfSpeech: 'adjective', definition: 'Made up of people or things with many different qualities.', example: 'The library has a diverse collection of stories from around the world.' },
+  { word: 'Elusive', partOfSpeech: 'adjective', definition: 'Difficult to find, catch, or understand.', example: 'The answer seemed elusive until we checked the final clue.' },
+  { word: 'Empathy', partOfSpeech: 'noun', definition: 'The ability to understand or share how another person feels.', example: 'Listening without interrupting is one way to show empathy.' },
+  { word: 'Enhance', partOfSpeech: 'verb', definition: 'To improve or increase the quality of something.', example: 'A clear diagram can enhance a science presentation.' },
+  { word: 'Equitable', partOfSpeech: 'adjective', definition: 'Fair and impartial, with people treated justly.', example: 'The teacher made an equitable plan so everyone had a turn.' },
+  { word: 'Flourish', partOfSpeech: 'verb', definition: 'To grow, develop, or do very well.', example: 'With regular practice, the young musicians began to flourish.' },
+  { word: 'Fortitude', partOfSpeech: 'noun', definition: 'Courage and strength when facing difficulty.', example: 'It took fortitude to keep trying after several setbacks.' },
+  { word: 'Foster', partOfSpeech: 'verb', definition: 'To encourage the growth or development of something.', example: 'The club creates projects that foster teamwork.' },
+  { word: 'Genuine', partOfSpeech: 'adjective', definition: 'Real, sincere, and not pretending to be something else.', example: 'Her genuine excitement made the celebration brighter.' },
+  { word: 'Gratitude', partOfSpeech: 'noun', definition: 'A feeling of thankfulness for something or someone.', example: 'He expressed gratitude to the volunteers who cleaned the park.' },
+  { word: 'Hypothesis', partOfSpeech: 'noun', definition: 'A possible explanation that can be tested through investigation.', example: 'Our hypothesis was that the plant would grow faster in sunlight.' },
+  { word: 'Improvise', partOfSpeech: 'verb', definition: 'To create or perform something without preparation, using what is available.', example: 'When the recipe ran out of lemons, we improvised with calamansi.' },
+  { word: 'Inquisitive', partOfSpeech: 'adjective', definition: 'Eager to learn, explore, and ask questions.', example: 'The inquisitive child asked how the moon changes shape.' },
+  { word: 'Insight', partOfSpeech: 'noun', definition: 'A clear and deeper understanding of a situation or idea.', example: 'The class discussion gave me new insight into the poem.' },
+  { word: 'Integrity', partOfSpeech: 'noun', definition: 'The quality of being honest and guided by strong principles.', example: 'Returning the lost wallet showed integrity.' },
+  { word: 'Inevitable', partOfSpeech: 'adjective', definition: 'Certain to happen and not possible to avoid.', example: 'With dark clouds gathering, a rain shower seemed inevitable.' },
+  { word: 'Keen', partOfSpeech: 'adjective', definition: 'Very interested in or enthusiastic about something.', example: 'Lina is keen to learn how to build a simple robot.' },
+  { word: 'Lucid', partOfSpeech: 'adjective', definition: 'Clearly expressed or easy to understand.', example: 'The guide gave a lucid explanation of the tricky math problem.' },
+  { word: 'Meticulous', partOfSpeech: 'adjective', definition: 'Extremely careful about details and accuracy.', example: 'He was meticulous when labeling each part of the model.' },
+  { word: 'Nuance', partOfSpeech: 'noun', definition: 'A small difference in meaning, feeling, or appearance.', example: 'A careful reader can notice the nuance between the two words.' },
+  { word: 'Observe', partOfSpeech: 'verb', definition: 'To watch carefully or notice something.', example: 'We observed how the shadow moved during the afternoon.' },
+  { word: 'Optimistic', partOfSpeech: 'adjective', definition: 'Hopeful and confident that things can turn out well.', example: 'Even after the delay, the team stayed optimistic about finishing.' },
+  { word: 'Perseverance', partOfSpeech: 'noun', definition: 'Continued effort, especially when something is difficult.', example: 'Her perseverance helped her finish the long-distance race.' },
+  { word: 'Pragmatic', partOfSpeech: 'adjective', definition: 'Focused on practical actions and workable solutions.', example: 'A pragmatic solution was to share the equipment in shifts.' },
+  { word: 'Reconcile', partOfSpeech: 'verb', definition: 'To restore a friendly relationship or bring different views into agreement.', example: 'The two friends talked calmly and reconciled after their argument.' },
+  { word: 'Resilient', partOfSpeech: 'adjective', definition: 'Able to recover and keep going after difficulty.', example: 'The resilient seedlings grew again after the strong wind.' },
+  { word: 'Resourceful', partOfSpeech: 'adjective', definition: 'Good at finding clever ways to solve problems.', example: 'The resourceful hikers used a map when their phone lost signal.' },
+  { word: 'Sincere', partOfSpeech: 'adjective', definition: 'Honest and genuine in what you say or feel.', example: 'She offered a sincere apology for arriving late.' },
+  { word: 'Significant', partOfSpeech: 'adjective', definition: 'Important enough to be noticed or have an effect.', example: 'Daily reading made a significant difference to his vocabulary.' },
+  { word: 'Subtle', partOfSpeech: 'adjective', definition: 'Not obvious; delicate or difficult to notice.', example: 'There was a subtle change in the color of the evening sky.' },
+  { word: 'Tenacious', partOfSpeech: 'adjective', definition: 'Very persistent and not willing to give up easily.', example: 'The tenacious learner tried several methods until one worked.' },
+  { word: 'Tolerant', partOfSpeech: 'adjective', definition: 'Willing to respect people whose views or habits differ from yours.', example: 'A tolerant classroom makes room for different opinions.' },
+  { word: 'Tranquil', partOfSpeech: 'adjective', definition: 'Calm, quiet, and peaceful.', example: 'We found a tranquil spot beside the garden pond.' },
+  { word: 'Transform', partOfSpeech: 'verb', definition: 'To change something greatly in form, appearance, or character.', example: 'A coat of paint can transform an old wooden chair.' },
+  { word: 'Unanimous', partOfSpeech: 'adjective', definition: 'Agreed to by every person in a group.', example: 'The class was unanimous in choosing the museum for its trip.' },
+  { word: 'Validate', partOfSpeech: 'verb', definition: 'To confirm that something is correct, sound, or reasonable.', example: 'We repeated the test to validate our results.' },
+  { word: 'Versatile', partOfSpeech: 'adjective', definition: 'Able to do many things well or adapt to different uses.', example: 'A notebook is a versatile tool for lists, sketches, and ideas.' },
+  { word: 'Vital', partOfSpeech: 'adjective', definition: 'Essential or extremely important.', example: 'Clean water is vital for people, plants, and animals.' },
+  { word: 'Wary', partOfSpeech: 'adjective', definition: 'Careful because something may be risky or unsafe.', example: 'The hikers were wary of the slippery path after the rain.' },
+  { word: 'Wholesome', partOfSpeech: 'adjective', definition: 'Good for health or well-being; positive and nourishing.', example: 'The story offered a wholesome message about helping neighbors.' },
+  { word: 'Zenith', partOfSpeech: 'noun', definition: 'The highest point or greatest level of something.', example: 'The climbers reached the zenith of the hill just before sunset.' },
+];
+
+function getLocalDayOfYear(date = new Date()) {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const firstDay = Date.UTC(date.getFullYear(), 0, 1);
+  return Math.floor((today - firstDay) / 86_400_000);
+}
+
+function getWordOfTheDay(date = new Date()) {
+  return dailyVocabulary[getLocalDayOfYear(date) % dailyVocabulary.length];
+}
 
 function getLocalDateKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -323,12 +394,7 @@ function AnimatedTabIcon({ selected, style, children }) {
 }
 
 export function HomeDashboard({
-  onContinue,
   profilePicture,
-  continueEyebrow = 'START LEARNING',
-  continueTitle = 'General Knowledge',
-  continueSubtitle = 'Unit 05 · Starter lecture',
-  continueAction = 'Open lecture',
   onDaily,
   onVocabulary,
   onMath,
@@ -336,6 +402,7 @@ export function HomeDashboard({
   onProfile,
 }) {
   const layout = useResponsiveLayout();
+  const [wordDate, setWordDate] = useState(() => new Date());
   const [revealed, setRevealed] = useState(false);
   const [featuredDiscovery, setFeaturedDiscovery] = useState(null);
   const [discoveryMode, setDiscoveryMode] = useState('loading');
@@ -343,6 +410,32 @@ export function HomeDashboard({
   const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
   const [textActionFocusVisible, setTextActionFocusVisible] = useState(false);
   const textActionRef = useRef(null);
+
+  useEffect(() => {
+    let timer;
+    let active = true;
+
+    function scheduleNextLocalDay() {
+      const now = new Date();
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+      );
+      const delay = Math.max(1000, nextMidnight.getTime() - now.getTime() + 250);
+      timer = setTimeout(() => {
+        if (!active) return;
+        setWordDate(new Date());
+        scheduleNextLocalDay();
+      }, delay);
+    }
+
+    scheduleNextLocalDay();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -458,6 +551,11 @@ export function HomeDashboard({
     }
   }
   const now = new Date();
+  const wordOfTheDay = getWordOfTheDay(wordDate);
+  const wordDateLabel = new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+  }).format(wordDate).toUpperCase();
   const dateLabel = new Intl.DateTimeFormat('en', {
     weekday: 'long',
     month: 'long',
@@ -491,7 +589,7 @@ export function HomeDashboard({
           <View style={styles.homeHeaderActions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open profile and settings"
+              accessibilityLabel="Open profile"
               onPress={onProfile}
               style={({ pressed, hovered, focused }) =>
                 PressableStyle({ pressed, hovered, focused }, styles.accountButton)
@@ -506,23 +604,23 @@ export function HomeDashboard({
       <View style={[styles.homeColumns, layout.splitLayout && styles.homeColumnsWide]}>
         <View style={[styles.homeColumn, layout.splitLayout && styles.homePrimary]}>
           <MotionView delay={55}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${continueAction}: ${continueTitle}`}
-              onPress={onContinue}
-              style={({ pressed, hovered, focused }) =>
-                PressableStyle({ pressed, hovered, focused }, styles.continueCard)
-              }
+            <View
+              accessible
+              accessibilityLabel={`Word of the day for ${wordDateLabel}: ${wordOfTheDay.word}, ${wordOfTheDay.partOfSpeech}. Definition: ${wordOfTheDay.definition} Example: ${wordOfTheDay.example}`}
+              style={styles.wordCard}
             >
-              <Text style={styles.continueLabel}>{continueEyebrow}</Text>
-              <Text style={styles.continueTitle}>{continueTitle}</Text>
-              <Text style={styles.continueSubtitle}>{continueSubtitle}</Text>
-              <View style={styles.continueFooter}>
-                <Text style={styles.continueAction}>{continueAction}</Text>
-                <View style={styles.continueArrow}><AppIcon name="arrow-right" size={16} color="#fff" /></View>
+              <Text style={styles.wordEyebrow}>WORD OF THE DAY · {wordDateLabel}</Text>
+              <View style={styles.wordTitleRow}>
+                <Text style={styles.wordTitle}>{wordOfTheDay.word}</Text>
+                <Text style={styles.wordPartOfSpeech}>{wordOfTheDay.partOfSpeech}</Text>
               </View>
-              <View style={styles.continueOrbit} pointerEvents="none" />
-            </Pressable>
+              <Text style={styles.wordDefinition}>{wordOfTheDay.definition}</Text>
+              <View style={styles.wordExampleBlock}>
+                <Text style={styles.wordExampleLabel}>IN A SENTENCE</Text>
+                <Text style={styles.wordExample}>“{wordOfTheDay.example}”</Text>
+              </View>
+              <View style={styles.wordOrbit} pointerEvents="none" />
+            </View>
           </MotionView>
 
           <MotionView delay={110}>
@@ -926,7 +1024,8 @@ export function BottomNavigation({ active, onNavigate }) {
     { key: 'home', icon: 'house', label: 'Home' },
     { key: 'learn', icon: 'book-open', label: 'Learn' },
     { key: 'create', icon: 'plus', label: 'Create' },
-    { key: 'progress', icon: 'chart-no-axes-column-increasing', label: 'Progress' },
+    { key: 'settings', icon: 'settings', label: 'Settings' },
+    { key: 'social', icon: 'users-round', label: 'Social' },
   ];
   return (
     <View style={styles.bottomNav} accessibilityRole="tablist">
@@ -1000,22 +1099,24 @@ const styles = StyleSheet.create({
   homeColumn: { minWidth: 0 },
   homePrimary: { flex: 1.2 },
   homeSecondary: { flex: 0.9, paddingTop: 2 },
-  continueCard: {
+  wordCard: {
     position: 'relative',
-    minHeight: 144,
+    minHeight: 176,
     marginBottom: 21,
-    padding: 20,
+    padding: 18,
     overflow: 'hidden',
     borderRadius: 20,
     backgroundColor: '#5e39c8',
   },
-  continueLabel: { color: '#d8ccf5', fontSize: 8, fontWeight: '800', letterSpacing: 1.3, marginBottom: 9 },
-  continueTitle: { color: '#fff', fontSize: 18, lineHeight: 23, fontWeight: '800', maxWidth: '78%' },
-  continueSubtitle: { color: '#d9d0ef', fontSize: 9, lineHeight: 14, marginTop: 5 },
-  continueFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 13 },
-  continueAction: { color: '#efe9ff', fontSize: 9, fontWeight: '800' },
-  continueArrow: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', borderRadius: 17 },
-  continueOrbit: { position: 'absolute', right: -37, top: -55, width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  wordEyebrow: { color: '#d8ccf5', fontSize: 8, lineHeight: 12, fontWeight: '800', letterSpacing: 1, marginBottom: 7 },
+  wordTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wordTitle: { color: '#fff', fontSize: 21, lineHeight: 26, fontWeight: '800' },
+  wordPartOfSpeech: { color: '#e7defb', fontSize: 8, lineHeight: 12, fontWeight: '700', textTransform: 'capitalize', paddingHorizontal: 7, paddingVertical: 4, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.14)' },
+  wordDefinition: { color: '#f1edff', fontSize: 10, lineHeight: 15, marginTop: 4, maxWidth: '95%' },
+  wordExampleBlock: { gap: 3, marginTop: 8, maxWidth: '94%' },
+  wordExampleLabel: { color: '#d8ccf5', fontSize: 7, lineHeight: 10, fontWeight: '800', letterSpacing: 0.9 },
+  wordExample: { color: '#e5def9', fontSize: 9, lineHeight: 14, fontStyle: 'italic' },
+  wordOrbit: { position: 'absolute', right: -37, top: -55, width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
   sectionHeading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginBottom: 12 },
   sectionTitle: { color: '#251a36', fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.4 },
   dailyBadge: { color: '#276d76', fontSize: 8, fontWeight: '800', letterSpacing: 0.6, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 20, backgroundColor: '#e5f2f2' },

@@ -1,5 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
+import { Easing } from 'react-native';
+import {
+  ThemedAnimated as Animated,
+  ThemedPressable as Pressable,
+  ThemedText as Text,
+  ThemedView as View,
+} from './ThemeRuntime';
 import { interaction, palette, radii } from './designTokens';
 import AppIcon from './AppIcon';
 import useReducedMotion from './useReducedMotion';

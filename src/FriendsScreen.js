@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { Platform, Share, StyleSheet } from 'react-native';
 import {
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+  ThemedImage as Image,
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedTextInput as TextInput,
+  ThemedView as View,
+} from './ThemeRuntime';
 import AppIcon from './AppIcon';
 import { interaction, palette, radii } from './designTokens';
 import useResponsiveLayout from './responsive';
@@ -330,7 +328,7 @@ export default function FriendsScreen({ onBack, onOpenCloudSettings }) {
         styles.page,
         {
           paddingHorizontal: layout.pagePadding,
-          paddingBottom: 42,
+          paddingBottom: 116,
           maxWidth: layout.contentMaxWidth,
         },
       ]}
@@ -339,7 +337,7 @@ export default function FriendsScreen({ onBack, onOpenCloudSettings }) {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={selectedFriend ? 'Back to friend list' : 'Back to profile settings'}
+          accessibilityLabel={selectedFriend ? 'Back to friend list' : 'Back to Home'}
           onPress={selectedFriend ? returnToFriendList : onBack}
           style={({ pressed, hovered, focused }) => [
             styles.backButton,
@@ -351,7 +349,7 @@ export default function FriendsScreen({ onBack, onOpenCloudSettings }) {
           <AppIcon name="arrow-left" size={18} color="#5030b7" />
         </Pressable>
         <View style={styles.headerCopy}>
-          <Text style={styles.eyebrow}>ACCOUNT &amp; COMMUNITY</Text>
+          <Text style={styles.eyebrow}>SOCIAL &amp; COMMUNITY</Text>
           <Text style={styles.pageTitle}>{selectedFriend ? 'Friend profile' : 'Your friends'}</Text>
           <Text style={styles.pageSubtitle}>
             {selectedFriend
@@ -393,7 +391,6 @@ export default function FriendsScreen({ onBack, onOpenCloudSettings }) {
               </View>
               <View style={styles.divider} />
               <Text style={styles.sectionTitle}>Finished lectures</Text>
-              <Text style={styles.mutedText}>Only built-in lessons they marked finished are shared. Notes, custom materials, emails, and quiz answers stay private.</Text>
               {completedLectures.length ? (
                 <View style={styles.lectureList}>
                   {completedLectures.map((lecture) => (

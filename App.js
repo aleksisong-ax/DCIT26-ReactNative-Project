@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AudioProvider } from './src/AudioRuntime';
 import { builtInPracticeAdditions } from './src/builtInPracticeAdditions';
 import MyMaterials from './src/MyMaterials';
 import ProfileSettings from './src/ProfileSettings';
+import SettingsScreen from './src/SettingsScreen';
 import FriendsScreen from './src/FriendsScreen';
 import AppIcon from './src/AppIcon';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
@@ -10,9 +12,25 @@ import {
   BottomNavigation,
   DailyChallenge,
   HomeDashboard,
-  ProgressDashboard,
 } from './src/StudyDashboard';
-import { interaction, palette, radii } from './src/designTokens';
+import { interaction, palette, radii, themes, isThemeMode } from './src/designTokens';
+import {
+  applyThemeToDocument,
+  readWebThemeMode,
+  ThemeProvider,
+  ThemeTransition,
+  THEME_STORAGE_KEY,
+  WEB_THEME_STORAGE_KEY,
+  ThemedAnimated as Animated,
+  ThemedImage as Image,
+  ThemedPressable as Pressable,
+  ThemedSafeAreaView as SafeAreaView,
+  ThemedScrollView as ScrollView,
+  ThemedStatusBar as StatusBar,
+  ThemedText as Text,
+  ThemedTextInput as TextInput,
+  ThemedView as View,
+} from './src/ThemeRuntime';
 import Vocabulary from './src/Vocabulary';
 import FlipCard from './src/FlipCard';
 import Entrance from './src/Entrance';
@@ -31,18 +49,11 @@ import {
   profileAvatarCacheKey,
 } from './src/profileStorage';
 import {
-  SafeAreaView,
-  ScrollView,
-  View,
-  Text,
   Linking,
-  TextInput,
-  Image,
-  Pressable,
   StyleSheet,
-  StatusBar,
-  Animated,
   Easing,
+  Platform,
+  useColorScheme,
 } from 'react-native';
 
 const sampleUnits = [
@@ -327,9 +338,6 @@ const unitFilters = [
   'Mathematics',
 ];
 const MATERIALS_STORAGE_KEY = '@prepcrux/materials-v1';
-const RECENT_LEARNING_STORAGE_KEY = '@studyprep/recent-learning-v1';
-const DEFAULT_RECENT_UNIT_ID = 'general-knowledge';
-const RECENT_ACTIVITY_SCREENS = ['flashcard', 'quiz', 'reviewer', 'summary'];
 
 function parseHomeMaterials(raw) {
   if (!raw) return [];
@@ -347,32 +355,6 @@ function parseHomeMaterials(raw) {
   } catch {
     return [];
   }
-}
-
-function parseRecentLearning(raw) {
-  if (!raw) return null;
-  try {
-    const saved = JSON.parse(raw);
-    if (!saved || typeof saved !== 'object') return null;
-    if (
-      ['unit', 'lecture', 'activity'].includes(saved.type) &&
-      typeof saved.unitId === 'string' &&
-      sampleUnits.some((unit) => unit.id === saved.unitId)
-    ) {
-      if (saved.type === 'unit' || saved.type === 'lecture') {
-        return { type: saved.type, unitId: saved.unitId };
-      }
-      if (RECENT_ACTIVITY_SCREENS.includes(saved.screen)) {
-        return { type: 'activity', unitId: saved.unitId, screen: saved.screen };
-      }
-    }
-    if (['math', 'vocabulary', 'daily'].includes(saved.type)) {
-      return { type: saved.type };
-    }
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 function normalizeCompletedLectures(value) {
@@ -460,85 +442,6 @@ function applyPendingCompletionChanges(serverRecords, pendingOperations, cachedR
   return Array.from(mergedById.values()).sort((left, right) =>
     right.completedAt.localeCompare(left.completedAt),
   );
-}
-
-function getRecentLearningCard(recentLearning) {
-  const unitId =
-    recentLearning?.type === 'unit' ||
-    recentLearning?.type === 'lecture' ||
-    recentLearning?.type === 'activity'
-      ? recentLearning.unitId
-      : null;
-  const unitIndex = sampleUnits.findIndex((unit) => unit.id === unitId);
-  if (unitIndex >= 0) {
-    const unit = sampleUnits[unitIndex];
-    const unitLabel = `Unit ${String(unitIndex + 1).padStart(2, '0')}`;
-    if (recentLearning.type === 'activity') {
-      const activityLabels = {
-        flashcard: 'Flashcards',
-        quiz: 'Quick quiz',
-        reviewer: 'Reviewer',
-        summary: 'Summary',
-      };
-      const activity = activityLabels[recentLearning.screen];
-      return {
-        eyebrow: 'CONTINUE LEARNING',
-        title: unit.title,
-        subtitle: `${unitLabel} · ${activity}`,
-        action: `Continue ${activity.toLowerCase()}`,
-      };
-    }
-    if (recentLearning.type === 'lecture') {
-      return {
-        eyebrow: 'CONTINUE LEARNING',
-        title: unit.title,
-        subtitle: `${unitLabel} · Lecture`,
-        action: 'Continue lecture',
-      };
-    }
-    return {
-      eyebrow: 'CONTINUE LEARNING',
-      title: unit.title,
-      subtitle: `${unitLabel} · ${unit.group}`,
-      action: 'Choose how to study',
-    };
-  }
-
-  if (recentLearning?.type === 'math') {
-    return {
-      eyebrow: 'RECENTLY OPENED',
-      title: 'Elementary Mathematics',
-      subtitle: 'Grades 1–6 · Mathematics lessons',
-      action: 'Continue mathematics',
-    };
-  }
-  if (recentLearning?.type === 'vocabulary') {
-    return {
-      eyebrow: 'RECENTLY OPENED',
-      title: 'Vocabulary',
-      subtitle: 'Dictionary activities',
-      action: 'Continue vocabulary',
-    };
-  }
-  if (recentLearning?.type === 'daily') {
-    return {
-      eyebrow: 'RECENTLY OPENED',
-      title: 'General Knowledge',
-      subtitle: 'Sample challenge · 5 questions',
-      action: 'Start challenge again',
-    };
-  }
-
-  const fallbackIndex = sampleUnits.findIndex(
-    (unit) => unit.id === DEFAULT_RECENT_UNIT_ID,
-  );
-  const fallback = sampleUnits[fallbackIndex];
-  return {
-    eyebrow: 'START LEARNING',
-    title: fallback.title,
-    subtitle: `Unit ${String(fallbackIndex + 1).padStart(2, '0')} · Starter lecture`,
-    action: 'Open lecture',
-  };
 }
 
 function getHomeMaterialType(material) {
@@ -774,6 +677,14 @@ function WelcomeHero({ wide = false }) {
 
 export default function App() {
   const layout = useResponsiveLayout();
+  const systemColorScheme = useColorScheme();
+  const systemThemeName = systemColorScheme === 'dark' ? 'dark' : 'light';
+  const [themeMode, setThemeMode] = useState(readWebThemeMode);
+  const [themeReady, setThemeReady] = useState(Platform.OS === 'web');
+  const [themeSaveMessage, setThemeSaveMessage] = useState('');
+  const themeName = themeMode === 'system' ? systemThemeName : themeMode;
+  const theme = themes[themeName] || themes.light;
+  const reduceMotion = useReducedMotion();
   const [screen, setScreen] = useState('welcome');
   const [activeTab, setActiveTab] = useState('home');
   const [materialsPage, setMaterialsPage] = useState('list');
@@ -784,14 +695,12 @@ export default function App() {
   const [unitFilter, setUnitFilter] = useState('All');
   const [homeMaterials, setHomeMaterials] = useState([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
-  const [recentLearning, setRecentLearning] = useState(null);
   const [profilePicture, setProfilePicture] = useState(null);
   const [completedLectures, setCompletedLectures] = useState([]);
   const [savingLectureId, setSavingLectureId] = useState('');
   const [lectureCompletionMessage, setLectureCompletionMessage] = useState('');
   const completionLoadSequence = useRef(0);
   const completionMutationSequence = useRef(0);
-  const recentLearningLoaded = useRef(false);
   const [unitIndex, setUnitIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [flashcardIndex, setFlashcardIndex] = useState(0);
@@ -800,6 +709,44 @@ export default function App() {
   const [quizQuestionIndex, setQuizQuestionIndex] = useState(0);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizResults, setQuizResults] = useState({});
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    let active = true;
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((savedMode) => {
+        if (active && isThemeMode(savedMode)) setThemeMode(savedMode);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setThemeReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    applyThemeToDocument(themeName, themeMode);
+  }, [themeName, themeMode]);
+
+  function changeThemeMode(nextMode) {
+    if (!isThemeMode(nextMode)) return;
+    setThemeMode(nextMode);
+    setThemeSaveMessage('');
+    try {
+      if (Platform.OS === 'web') {
+        window.localStorage.setItem(WEB_THEME_STORAGE_KEY, nextMode);
+      } else {
+        AsyncStorage.setItem(THEME_STORAGE_KEY, nextMode).catch(() => {
+          setThemeSaveMessage('Appearance changed for now, but could not be saved on this device.');
+        });
+      }
+    } catch {
+      setThemeSaveMessage('Appearance changed for now, but could not be saved on this device.');
+    }
+  }
+
   const selectedUnit = sampleUnits[unitIndex];
   const selectedUnitFlashcards = getUnitFlashcards(selectedUnit);
   const activeFlashcard = selectedUnitFlashcards[flashcardIndex] || selectedUnitFlashcards[0];
@@ -831,7 +778,6 @@ export default function App() {
     const matchesQuery = searchText.includes(libraryQuery.trim().toLowerCase());
     return matchesGroup && matchesQuery;
   });
-  const recentLearningCard = getRecentLearningCard(recentLearning);
   const selectedLectureCompleted = completedLectures.some(
     (entry) => entry.lessonId === selectedUnit.id,
   );
@@ -846,7 +792,7 @@ export default function App() {
     setQuizResults({});
   }
 
-  function checkCurrentQuizAnswer() {
+  function checkCurrentQuizAnswer(selectedOptionIndex = selectedAnswer) {
     if (!activeQuizQuestion || quizSubmitted) return;
     let isCorrect = false;
     if (activeQuizQuestion.type === 'identification') {
@@ -858,8 +804,9 @@ export default function App() {
       ].map(normalizeQuizAnswer);
       isCorrect = acceptedAnswers.includes(response);
     } else {
-      if (selectedAnswer === null) return;
-      isCorrect = selectedAnswer === activeQuizQuestion.answer;
+      if (selectedOptionIndex === null) return;
+      setSelectedAnswer(selectedOptionIndex);
+      isCorrect = selectedOptionIndex === activeQuizQuestion.answer;
     }
     setQuizResults((current) => ({ ...current, [quizQuestionIndex]: isCorrect }));
     setQuizSubmitted(true);
@@ -892,7 +839,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!['home', 'library', 'progress'].includes(screen)) return undefined;
+    if (!['home', 'library', 'profile'].includes(screen)) return undefined;
     let active = true;
     setMaterialsLoading(true);
     AsyncStorage.getItem(MATERIALS_STORAGE_KEY)
@@ -914,24 +861,7 @@ export default function App() {
   }, [screen]);
 
   useEffect(() => {
-    let active = true;
-    AsyncStorage.getItem(RECENT_LEARNING_STORAGE_KEY)
-      .then((raw) => {
-        if (active && !recentLearningLoaded.current) {
-          setRecentLearning(parseRecentLearning(raw));
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) recentLearningLoaded.current = true;
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!['welcome', 'home', 'library', 'progress'].includes(screen)) return undefined;
+    if (!['welcome', 'home', 'library', 'profile', 'settings', 'social'].includes(screen)) return undefined;
     const requestSequence = ++completionLoadSequence.current;
     const mutationSequence = completionMutationSequence.current;
     async function loadCompletedLectures() {
@@ -1039,16 +969,6 @@ export default function App() {
     };
   }, [screen]);
 
-  function rememberRecentLearning(record) {
-    if (!record) return;
-    recentLearningLoaded.current = true;
-    setRecentLearning(record);
-    AsyncStorage.setItem(
-      RECENT_LEARNING_STORAGE_KEY,
-      JSON.stringify(record),
-    ).catch(() => {});
-  }
-
   async function toggleLectureCompletion(lessonId) {
     const unit = sampleUnits.find((item) => item.id === lessonId);
     if (!unit || savingLectureId) return;
@@ -1131,8 +1051,8 @@ export default function App() {
     const returnTab =
       returnScreen === 'library'
         ? 'learn'
-        : returnScreen === 'progress'
-          ? 'progress'
+        : ['home', 'profile', 'settings', 'social'].includes(returnScreen)
+          ? returnScreen
           : 'home';
     setMaterialsReturnTo(returnTab);
     setMaterialsPage(initialPage);
@@ -1145,8 +1065,8 @@ export default function App() {
       const returnTab =
         screen === 'library'
           ? 'learn'
-          : screen === 'progress'
-            ? 'progress'
+          : ['home', 'settings', 'social'].includes(screen)
+            ? screen
             : screen === 'materials'
               ? materialsReturnTo
               : 'home';
@@ -1165,16 +1085,13 @@ export default function App() {
     setScreen(materialsReturnTo === 'learn' ? 'library' : materialsReturnTo);
   }
   const showBottomNavigation =
-    ['home', 'library', 'progress'].includes(screen) ||
+    ['home', 'library', 'settings', 'social'].includes(screen) ||
     (screen === 'materials' && materialsPage === 'list');
 
   function openLearningScreen(screenName) {
     const returnScreen = screen === 'library' ? 'library' : 'home';
     setLearningReturnTo(returnScreen);
     setActiveTab(returnScreen === 'library' ? 'learn' : 'home');
-    if (screenName === 'math' || screenName === 'vocabulary') {
-      rememberRecentLearning({ type: screenName });
-    }
     setScreen(screenName);
   }
   function leaveLearningScreen() {
@@ -1182,85 +1099,34 @@ export default function App() {
     setScreen(learningReturnTo);
   }
   function openUnit(unitPosition) {
-    const unit = sampleUnits[unitPosition];
     setLearningReturnTo(screen === 'library' ? 'library' : 'home');
     setActiveTab(screen === 'library' ? 'learn' : 'home');
     setUnitIndex(unitPosition);
     resetPracticeProgress();
     setLectureCompletionMessage('');
-    if (unit) rememberRecentLearning({ type: 'unit', unitId: unit.id });
     setScreen('unit');
   }
   function openActivity(screenName) {
     resetPracticeProgress();
     setLectureCompletionMessage('');
-    if (RECENT_ACTIVITY_SCREENS.includes(screenName)) {
-      rememberRecentLearning({
-        type: 'activity',
-        unitId: selectedUnit.id,
-        screen: screenName,
-      });
-    }
     setScreen(screenName);
   }
-  function openLecture(unitId) {
-    const position = sampleUnits.findIndex((unit) => unit.id === unitId);
-    if (position < 0) return;
-    const returnScreen = screen === 'library' ? 'library' : 'home';
-    setLearningReturnTo(returnScreen);
-    setActiveTab(returnScreen === 'library' ? 'learn' : 'home');
-    setUnitIndex(position);
-    resetPracticeProgress();
-    setLectureCompletionMessage('');
-    rememberRecentLearning({ type: 'lecture', unitId });
-    setScreen('summary');
-  }
   function openDailyChallenge() {
-    rememberRecentLearning({ type: 'daily' });
     setScreen('daily');
   }
-  function resumeRecentLearning() {
-    if (recentLearning?.type === 'lecture') {
-      openLecture(recentLearning.unitId);
-      return;
-    }
-    if (recentLearning?.type === 'unit') {
-      const position = sampleUnits.findIndex(
-        (unit) => unit.id === recentLearning.unitId,
-      );
-      const fallbackPosition = sampleUnits.findIndex(
-        (unit) => unit.id === DEFAULT_RECENT_UNIT_ID,
-      );
-      openUnit(position >= 0 ? position : fallbackPosition);
-      return;
-    }
-    if (recentLearning?.type === 'activity') {
-      const position = sampleUnits.findIndex((unit) => unit.id === recentLearning.unitId);
-      if (position >= 0) {
-        setLearningReturnTo('home');
-        setActiveTab('home');
-        setUnitIndex(position);
-        resetPracticeProgress();
-        setScreen(recentLearning.screen);
-        return;
-      }
-    }
-    if (recentLearning?.type === 'math' || recentLearning?.type === 'vocabulary') {
-      openLearningScreen(recentLearning.type);
-      return;
-    }
-    if (recentLearning?.type === 'daily') {
-      openDailyChallenge();
-      return;
-    }
-    openLecture(DEFAULT_RECENT_UNIT_ID);
+
+  if (!themeReady) {
+    return <View style={{ flex: 1, backgroundColor: themes[systemThemeName].background }} />;
   }
-  return (
+
+  const appContent = (
     <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.safeWelcome]}>
       <WebHoverMotion />
       <StatusBar
-        barStyle={screen === 'welcome' || screen === 'unit' || screen === 'daily' ? 'light-content' : 'dark-content'}
-        backgroundColor={screen === 'welcome' ? '#5934c8' : '#eeeaf5'}
+        barStyle={themeName === 'dark' || screen === 'welcome' || screen === 'unit' || screen === 'daily'
+          ? 'light-content'
+          : 'dark-content'}
+        backgroundColor={screen === 'welcome' ? '#5934c8' : theme.background}
       />
       <View
         style={[
@@ -1285,24 +1151,31 @@ export default function App() {
             <ProfileSettings
               profilePicture={profilePicture}
               onProfilePictureChange={setProfilePicture}
-              onBack={() => setScreen('home')}
-              onOpenMaterials={() => openMaterials('home')}
-              onOpenCloudSettings={() => openMaterials('home', 'account')}
-              onOpenFriends={() => setScreen('friends')}
+              onBack={() => {
+                setActiveTab('home');
+                setScreen('home');
+              }}
+              onOpenCloudSettings={() => openMaterials('profile', 'account')}
+              savedCount={materialsLoading ? null : homeMaterials.length}
+              completedLectureCount={completedLectures.length}
             />
-          ) : screen === 'friends' ? (
+          ) : screen === 'settings' ? (
+            <SettingsScreen
+              themeMode={themeMode}
+              systemThemeName={systemThemeName}
+              onThemeModeChange={changeThemeMode}
+              themeSaveMessage={themeSaveMessage}
+              onOpenMaterials={() => openMaterials('settings')}
+              onOpenCloudSettings={() => openMaterials('settings', 'account')}
+            />
+          ) : screen === 'social' ? (
             <FriendsScreen
-              onBack={() => setScreen('profile')}
-              onOpenCloudSettings={() => openMaterials('home', 'account')}
+              onBack={() => navigateTab('home')}
+              onOpenCloudSettings={() => openMaterials('social', 'account')}
             />
           ) : screen === 'home' ? (
             <HomeDashboard
-              onContinue={resumeRecentLearning}
               profilePicture={profilePicture}
-              continueEyebrow={recentLearningCard.eyebrow}
-              continueTitle={recentLearningCard.title}
-              continueSubtitle={recentLearningCard.subtitle}
-              continueAction={recentLearningCard.action}
               onDaily={openDailyChallenge}
               onVocabulary={() => openLearningScreen('vocabulary')}
               onMath={() => openLearningScreen('math')}
@@ -1315,13 +1188,6 @@ export default function App() {
                 setActiveTab('home');
                 setScreen('home');
               }}
-            />
-          ) : screen === 'progress' ? (
-            <ProgressDashboard
-              savedCount={materialsLoading ? null : homeMaterials.length}
-              completedLectureCount={completedLectures.length}
-              onLearn={() => navigateTab('learn')}
-              onMaterials={() => openMaterials('progress')}
             />
           ) : screen === 'welcome' ? (
             <ScrollView style={styles.welcomeScroll} contentContainerStyle={styles.welcomeFrame}>
@@ -1828,7 +1694,7 @@ export default function App() {
                                 disabled: quizSubmitted,
                               }}
                               disabled={quizSubmitted}
-                              onPress={() => setSelectedAnswer(optionIndex)}
+                              onPress={() => checkCurrentQuizAnswer(optionIndex)}
                               style={({ pressed, hovered, focused }) => [
                                 styles.option,
                                 selectedAnswer === optionIndex && styles.optionSelected,
@@ -1872,12 +1738,14 @@ export default function App() {
                         ) : null}
                         <View style={styles.quizControls}>
                           {!quizSubmitted ? (
-                            <Button
-                              label="Check answer"
-                              onPress={checkCurrentQuizAnswer}
-                              disabled={!canSubmitQuizAnswer}
-                              style={styles.quizActionButton}
-                            />
+                            activeQuizQuestion.type === 'identification' ? (
+                              <Button
+                                label="Submit answer"
+                                onPress={checkCurrentQuizAnswer}
+                                disabled={!canSubmitQuizAnswer}
+                                style={styles.quizActionButton}
+                              />
+                            ) : null
                           ) : (
                             <Button
                               label={quizQuestionIndex + 1 === selectedUnitQuizQuestions.length ? 'See your score' : 'Next question'}
@@ -2009,6 +1877,14 @@ export default function App() {
         ) : null}
       </View>
     </SafeAreaView>
+  );
+
+  return (
+    <AudioProvider>
+      <ThemeTransition themeName={themeName} reduceMotion={reduceMotion}>
+        <ThemeProvider theme={theme}>{appContent}</ThemeProvider>
+      </ThemeTransition>
+    </AudioProvider>
   );
 }
 const styles = StyleSheet.create({

@@ -65,6 +65,19 @@ const headStart = "<!-- StudyPrep PWA metadata:start -->";
 const headEnd = "<!-- StudyPrep PWA metadata:end -->";
 const bodyStart = "<!-- StudyPrep PWA registration:start -->";
 const bodyEnd = "<!-- StudyPrep PWA registration:end -->";
+const themeRuntimeStyles = [
+  '<style id="studyprep-theme-runtime">',
+  'html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] #root{background-color:#19181f;color-scheme:dark}',
+  'html[data-theme="light"]{color-scheme:light}',
+  'html.studyprep-theme-ready #root,html.studyprep-theme-ready #root *{transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease,outline-color 160ms ease,box-shadow 160ms ease,fill 160ms ease,stroke 160ms ease}',
+  '@media(prefers-reduced-motion:reduce){html.studyprep-theme-ready #root,html.studyprep-theme-ready #root *{transition:none!important}}',
+  '</style>',
+].join("\n    ");
+const themeBootstrapScript = [
+  '<script id="studyprep-theme-bootstrap">',
+  '(()=>{let stored=null;try{stored=window.localStorage.getItem("studyprep.themeMode.v1")}catch{}const mode=["light","dark","system"].includes(stored)?stored:"system";let prefersDark=false;try{prefersDark=window.matchMedia("(prefers-color-scheme: dark)").matches}catch{}const dark=mode==="dark"||(mode==="system"&&prefersDark);const theme=dark?"dark":"light";const root=document.documentElement;root.dataset.theme=theme;root.dataset.themeMode=mode;root.classList.add("studyprep-theme-ready");root.style.colorScheme=theme;root.style.backgroundColor=dark?"#19181f":"#eeeaf5";const color=document.querySelector("meta[name=theme-color]");if(color)color.content=dark?"#19181f":"#5030c6";const status=document.querySelector("meta[name=apple-mobile-web-app-status-bar-style]");if(status)status.content=dark?"black-translucent":"default"})();',
+  '</script>',
+].join("\n    ");
 let html = fs.readFileSync(indexPath, "utf8");
 function stripPwaBlock(source, startMarker, endMarker) {
   let result = source;
@@ -94,6 +107,8 @@ for (const relativePath of sortedFiles) {
       : fs.readFileSync(path.join(outputDirectory, relativePath)),
   );
 }
+buildHash.update(themeRuntimeStyles);
+buildHash.update(themeBootstrapScript);
 const cacheVersion = buildHash.digest("hex").slice(0, 12);
 
 let serviceWorker = fs.readFileSync(templatePath, "utf8");
@@ -119,6 +134,8 @@ const headTags = [
   '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
   `<link rel="manifest" href="${publicUrl("manifest.json")}" />`,
   `<link rel="apple-touch-icon" sizes="180x180" href="${publicUrl("icons/apple-touch-icon.png")}" />`,
+  themeRuntimeStyles,
+  themeBootstrapScript,
   headEnd,
 ].join("\n    ");
 if (!html.includes("</head>")) throw new Error("Could not find </head> in the web export.");

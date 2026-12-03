@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Easing } from 'react-native';
+import { ThemedAnimated as Animated } from './ThemeRuntime';
 import useReducedMotion from './useReducedMotion';
 
 // A short entrance only; navigation and actions never wait for animation.

@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
+import {
+  ThemedPressable as Pressable,
+  ThemedScrollView as ScrollView,
+  ThemedText as Text,
+  ThemedView as View,
+} from './ThemeRuntime';
 import useResponsiveLayout from './responsive';
 import { controlSize, interaction, palette, radii } from './designTokens';
 import Entrance from './Entrance';
@@ -147,7 +153,6 @@ export default function Vocabulary({ onExit }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedWord, setSelectedWord] = useState(null);
   const [answerChecked, setAnswerChecked] = useState(false);
-  const [selectionError, setSelectionError] = useState(false);
   const [score, setScore] = useState(0);
   const [quizQuestions, setQuizQuestions] = useState([]);
   const [wordOfTheDay, setWordOfTheDay] = useState(dailyWord);
@@ -212,7 +217,6 @@ export default function Vocabulary({ onExit }) {
     setScore(0);
     setSelectedWord(null);
     setAnswerChecked(false);
-    setSelectionError(false);
     setQuizQuestions([]);
     setPage('activity');
   }
@@ -220,13 +224,10 @@ export default function Vocabulary({ onExit }) {
     setWordOfTheDay(dailyWord());
     setPage('daily');
   }
-  function checkAnswer() {
-    if (selectedWord === null) {
-      setSelectionError(true);
-      return;
-    }
-    if (answerChecked) return;
-    if (selectedWord === quizQuestions[questionIndex].answer.word) setScore((value) => value + 1);
+  function checkAnswer(word) {
+    if (answerChecked || !quizQuestions[questionIndex]) return;
+    setSelectedWord(word);
+    if (word === quizQuestions[questionIndex].answer.word) setScore((value) => value + 1);
     setAnswerChecked(true);
   }
   function advanceQuestion() {
@@ -235,7 +236,6 @@ export default function Vocabulary({ onExit }) {
       setQuestionIndex(questionIndex + 1);
       setSelectedWord(null);
       setAnswerChecked(false);
-      setSelectionError(false);
     }
   }
   function goBack() {
@@ -391,28 +391,28 @@ export default function Vocabulary({ onExit }) {
                         disabled: answerChecked,
                       }}
                       disabled={answerChecked}
-                      onPress={() => {
-                        setSelectedWord(option.word);
-                        setSelectionError(false);
-                      }}
+                      onPress={() => checkAnswer(option.word)}
                       style={({ pressed, hovered, focused }) => [
                         styles.option,
-                        selectedWord === option.word && styles.optionSelected,
+                        selectedWord === option.word && !answerChecked && styles.optionSelected,
+                        answerChecked && option.word === currentQuestion.answer.word && styles.optionCorrect,
+                        answerChecked && selectedWord === option.word && selectedWord !== currentQuestion.answer.word && styles.optionIncorrect,
                         hovered && !answerChecked && styles.controlHovered,
                         focused && !answerChecked && interaction.focus,
                         pressed && !answerChecked && interaction.pressed,
                       ]}
                     >
-                      <Text style={styles.optionText}>
+                      <Text
+                        style={[
+                          styles.optionText,
+                          answerChecked && option.word === currentQuestion.answer.word && styles.optionTextCorrect,
+                          answerChecked && selectedWord === option.word && selectedWord !== currentQuestion.answer.word && styles.optionTextIncorrect,
+                        ]}
+                      >
                         {mode === 'quiz' ? option.definition : option.word}
                       </Text>
                     </Pressable>
                   ))}
-                  {selectionError && (
-                    <Text accessibilityRole="alert" style={styles.error}>
-                      Choose an answer first.
-                    </Text>
-                  )}
                   {answerChecked ? (
                     <>
                       <Entrance>
@@ -432,9 +432,7 @@ export default function Vocabulary({ onExit }) {
                         onPress={advanceQuestion}
                       />
                     </>
-                  ) : (
-                    <Action iconLeft="check" label="Check answer" onPress={checkAnswer} />
-                  )}
+                  ) : null}
                   <Credit
                     entries={mode === 'quiz' ? currentQuestion.options : [currentQuestion.answer]}
                   />
@@ -587,7 +585,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   optionSelected: { borderColor: '#5b24d8', backgroundColor: '#f2ebff' },
+  optionCorrect: { borderColor: '#65a783', backgroundColor: '#eff8f2' },
+  optionIncorrect: { borderColor: '#d88888', backgroundColor: '#fff3f3' },
   optionText: { fontSize: 15, lineHeight: 22, color: '#342247' },
+  optionTextCorrect: { color: '#216b49', fontWeight: '800' },
+  optionTextIncorrect: { color: '#9b4444', fontWeight: '800' },
   feedback: {
     fontSize: 15,
     lineHeight: 22,

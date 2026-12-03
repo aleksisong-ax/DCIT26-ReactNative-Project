@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Image, Pressable, Text, TextInput, View } from "react-native";
+import {
+  ThemedImage as Image,
+  ThemedPressable as Pressable,
+  ThemedText as Text,
+  ThemedTextInput as TextInput,
+  ThemedView as View,
+} from "./ThemeRuntime";
 import useResponsiveLayout from "./responsive";
 import { controlSize, interaction, palette, radii } from "./designTokens";
 import AppIcon from "./AppIcon";
