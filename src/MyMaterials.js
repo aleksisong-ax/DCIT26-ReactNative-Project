@@ -1407,7 +1407,10 @@ export default function MyMaterials({
       setPendingDelete(false);
       setPage("list");
     } else if (page === "result") setPage("detail");
-    else if (page === "account") setPage("list");
+    else if (page === "account") {
+      if (initialPage === "account") onExit();
+      else setPage("list");
+    }
     else if (page === "passwordReset") {
       setPasswordResetComplete(false);
       setPage("account");
@@ -1458,49 +1461,22 @@ export default function MyMaterials({
           {page === "list" && (
             <>
               <Text style={styles.heading}>Create study material</Text>
-              <View style={styles.cloudCard}>
-                <Text style={styles.cloudHeading}>
-                  {session
-                    ? "Cloud account connected"
-                    : "Local-first study space"}
-                </Text>
-                <Text style={styles.cloudCopy}>
-                  {session
-                    ? session.user.email
-                    : "Your materials stay on this device until you choose to connect an account. Cloud sync and Gemini are optional."}
-                </Text>
-                <Text style={styles.cloudFinePrint}>
-                  Gemini is restricted to 18+ professional/business learning,
-                  with explicit consent for each request.
-                </Text>
-                {syncError ? (
-                  <Text accessibilityRole="alert" style={styles.error}>
-                    {syncError}
-                  </Text>
-                ) : syncing ? (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={styles.cloudFinePrint}
-                  >
-                    Syncing your materials…
-                  </Text>
-                ) : null}
+              <View style={{ marginTop: 12 }}>
                 <Action
-                  secondary
+                  iconLeft="upload"
                   label={
-                    sessionLoading
-                      ? "Checking account…"
-                      : session
-                        ? "Cloud account & AI settings"
-                        : "Connect cloud account"
+                    importing
+                      ? importProgress || "Reading your file…"
+                      : "Import PDF, Word, PowerPoint, or image"
                   }
-                  onPress={() => {
-                    setError("");
-                    setPage("account");
-                  }}
-                  disabled={sessionLoading || syncing}
+                  onPress={pickDocument}
+                  disabled={loading || !!storageError || importing || saving}
                 />
               </View>
+              <Text style={styles.small}>
+                PDF, Word, PowerPoint, PNG, or JPG · up to 10 MB · text is read
+                on this device
+              </Text>
               {storageError ? (
                 <Text accessibilityRole="alert" style={styles.error}>
                   {storageError}
@@ -1557,23 +1533,6 @@ export default function MyMaterials({
                   </View>
                 ))}
               </View>
-              <View style={{ marginTop: 14 }}>
-                <Action
-                  secondary
-                  iconLeft="upload"
-                  label={
-                    importing
-                      ? importProgress || "Reading your file…"
-                      : "Import PDF, Word, PowerPoint, or image"
-                  }
-                  onPress={pickDocument}
-                  disabled={loading || !!storageError || importing || saving}
-                />
-              </View>
-              <Text style={styles.small}>
-                PDF, Word, PowerPoint, PNG, or JPG · up to 10 MB · text is read
-                on this device
-              </Text>
               <Text style={[styles.heading, { marginTop: 32 }]}>
                 Your collection
               </Text>
@@ -2764,18 +2723,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 20,
   },
-  cloudCard: {
-    borderWidth: 1,
-    borderColor: "#e8e0f2",
-    borderRadius: 16,
-    backgroundColor: "#faf8fd",
-    padding: 16,
-    marginBottom: 22,
-    gap: 9,
-  },
-  cloudHeading: { fontSize: 15, fontWeight: "800", color: "#2d1c45" },
-  cloudCopy: { fontSize: 13, lineHeight: 19, color: "#5e526c" },
-  cloudFinePrint: { fontSize: 12, lineHeight: 18, color: "#6d5a83" },
   noticeCard: {
     backgroundColor: "#f4effb",
     borderRadius: 14,
