@@ -293,6 +293,13 @@ export function createApp({
     .filter(Boolean),
   enableRateLimits = true,
 } = {}) {
+  // Keep the stable production PWA allowed even when a legacy Render
+  // CLIENT_ORIGINS value only lists GitHub Pages. Other web origins remain
+  // controlled by CLIENT_ORIGINS.
+  const allowedClientOrigins = new Set([
+    ...clientOrigins,
+    "https://studyprep-pwa.vercel.app",
+  ]);
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", parseTrustProxyHops(trustProxy));
@@ -303,8 +310,8 @@ export function createApp({
         // Native clients generally do not send Origin; JWT auth still applies.
         if (
           !origin ||
-          clientOrigins.includes("*") ||
-          clientOrigins.includes(origin)
+          allowedClientOrigins.has("*") ||
+          allowedClientOrigins.has(origin)
         ) {
           return callback(null, true);
         }

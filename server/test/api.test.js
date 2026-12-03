@@ -243,6 +243,43 @@ async function register(baseUrl, email = "professional@example.test") {
   return response.json();
 }
 
+test("production Vercel origin can preflight and reach the registration route", async () => {
+  const origin = "https://studyprep-pwa.vercel.app";
+  await withServer(async (baseUrl) => {
+    let response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+
+    // Invalid input proves POST reaches the matching route without creating an account.
+    response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+    assert.equal((await response.json()).error.code, "VALIDATION_ERROR");
+
+    response = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://untrusted.example",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+  }, { clientOrigins: ["https://aleksisong-ax.github.io"] });
+});
+
 test("account profile details and pictures require authentication and stay account-scoped", async () => {
   await withServer(async (baseUrl) => {
     const account = await register(baseUrl);

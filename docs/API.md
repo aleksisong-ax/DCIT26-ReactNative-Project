@@ -133,7 +133,7 @@ Provider key/quota errors return a generic, actionable message. No provider requ
 - JSON body limit: 512 KB (notes and materials have narrower schema limits). Raw profile-picture uploads are capped at 512 KB and allow only JPEG, PNG, or WebP signatures.
 - Login/register routes: eight requests per IP per 15 minutes. Password reset routes: six requests per IP per 15 minutes plus a one-minute resend cooldown per account. AI route: five per IP per hour. Profile picture upload/delete and friend-request creation: twelve requests per IP per hour. On Render, configure `TRUST_PROXY=1`; local direct access defaults to trusting no forwarded headers. Never use the unrestricted `true` setting.
 - Password reset uses SMTP configured only on the API host (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`). No reset email is sent until all required SMTP settings are valid.
-- CORS uses the `CLIENT_ORIGINS` allowlist. Native clients generally omit `Origin`; they still require bearer auth.
+- CORS always permits the stable production PWA origin `https://studyprep-pwa.vercel.app`; `CLIENT_ORIGINS` controls additional browser origins such as local development and GitHub Pages. Native clients generally omit `Origin`; they still require bearer auth.
 - Common status codes: `400` invalid input or reset code, `401` no/invalid session, `403` account not eligible, `404` not found, `409` duplicate account/material, `413` oversized body, `422` insufficient AI source content, `429` rate/quota limit, `500` generic server error, `503` key/network or SMTP reset configuration unavailable.
 
 ## Local API calls
