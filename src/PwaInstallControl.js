@@ -8,9 +8,53 @@ import {
 } from './ThemeRuntime';
 import AppIcon from './AppIcon';
 
-const INSTALL_PROMPT_DISMISSED_AT_KEY = 'studyprep.pwaInstallDismissedAt.v1';
+const INSTALL_PROMPT_DISMISSED_AT_KEY = 'studyprep.pwaInstallDismissedAt.v2';
 const INSTALL_PROMPT_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 const MOBILE_INSTALL_PROMPT_DELAY_MS = 900;
+
+let deferredInstallPrompt = null;
+let installPromptListenerReady = false;
+const installPromptSubscribers = new Set();
+
+function notifyInstallPromptSubscribers() {
+  installPromptSubscribers.forEach((subscriber) => subscriber(deferredInstallPrompt));
+}
+
+function captureInstallPromptEarly() {
+  if (
+    installPromptListenerReady ||
+    Platform.OS !== 'web' ||
+    typeof window === 'undefined'
+  ) {
+    return;
+  }
+  installPromptListenerReady = true;
+  window.addEventListener('beforeinstallprompt', (event) => {
+    if (getMobilePlatform() === 'other') return;
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    notifyInstallPromptSubscribers();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    notifyInstallPromptSubscribers();
+  });
+}
+
+function subscribeToInstallPrompt(subscriber) {
+  captureInstallPromptEarly();
+  installPromptSubscribers.add(subscriber);
+  subscriber(deferredInstallPrompt);
+  return () => installPromptSubscribers.delete(subscriber);
+}
+
+function clearDeferredInstallPrompt(prompt) {
+  if (deferredInstallPrompt !== prompt) return;
+  deferredInstallPrompt = null;
+  notifyInstallPromptSubscribers();
+}
+
+captureInstallPromptEarly();
 
 function hasRecentInstallPromptDismissal() {
   if (typeof window === 'undefined') return false;
@@ -53,12 +97,25 @@ function getMobilePlatform() {
   return 'other';
 }
 
+function isAndroidChrome() {
+  if (typeof window === 'undefined') return false;
+  const userAgent = window.navigator.userAgent || '';
+  return (
+    /Android/i.test(userAgent) &&
+    /Chrome\//i.test(userAgent) &&
+    !/(EdgA|OPR|SamsungBrowser|Firefox)/i.test(userAgent)
+  );
+}
+
 function getInstallInstructions(platform) {
   if (platform === 'ios') {
     return 'Open this page in Safari, tap the Share button, choose “Add to Home Screen,” then tap “Add.”';
   }
+  if (platform === 'android' && isAndroidChrome()) {
+    return 'Chrome has not made its direct install prompt available yet. Once Chrome considers StudyPrep ready to install, an Install app button will appear here.';
+  }
   if (platform === 'android') {
-    return 'Open your browser menu, choose “Install app” or “Add to Home screen,” then confirm.';
+    return 'Open your browser menu and choose its Install app option if available.';
   }
   return 'Use your browser’s Install option, or open its menu and choose “Add to Home Screen.”';
 }
@@ -68,11 +125,18 @@ export default function PwaInstallControl({
   showButton = true,
   promptOnMobileOpen = false,
 }) {
-  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(() => deferredInstallPrompt);
   const [installed, setInstalled] = useState(false);
   const [canShowButton, setCanShowButton] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
   const [mobilePlatform, setMobilePlatform] = useState('other');
+  const hasNavigatorInstall =
+    Platform.OS === 'web' &&
+    typeof window !== 'undefined' &&
+    typeof window.navigator?.install === 'function';
+  const canInstallDirectly = Boolean(installPrompt || hasNavigatorInstall);
+  const isWaitingForChromeInstall =
+    mobilePlatform === 'android' && isAndroidChrome() && !canInstallDirectly;
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
@@ -104,11 +168,20 @@ export default function PwaInstallControl({
       }, MOBILE_INSTALL_PROMPT_DELAY_MS);
     }
 
-    const handleBeforeInstallPrompt = (event) => {
-      event.preventDefault();
-      setInstallPrompt(event);
-      setCanShowButton(true);
-    };
+    const unsubscribeInstallPrompt = subscribeToInstallPrompt((prompt) => {
+      setInstallPrompt(prompt);
+      if (prompt) {
+        setCanShowButton(true);
+        if (
+          promptOnMobileOpen &&
+          platform === 'android' &&
+          !isRunningStandalone() &&
+          !hasRecentInstallPromptDismissal()
+        ) {
+          setHelpVisible(true);
+        }
+      }
+    });
     const handleAppInstalled = () => {
       setInstallPrompt(null);
       setInstalled(true);
@@ -123,7 +196,6 @@ export default function PwaInstallControl({
       if (isStandalone) setHelpVisible(false);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     if (displayMode?.addEventListener) {
       displayMode.addEventListener('change', handleDisplayModeChange);
@@ -133,7 +205,7 @@ export default function PwaInstallControl({
 
     return () => {
       if (promptTimer) window.clearTimeout(promptTimer);
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      unsubscribeInstallPrompt();
       window.removeEventListener('appinstalled', handleAppInstalled);
       if (displayMode?.removeEventListener) {
         displayMode.removeEventListener('change', handleDisplayModeChange);
@@ -145,26 +217,51 @@ export default function PwaInstallControl({
 
   function dismissHelp() {
     setHelpVisible(false);
-    rememberInstallPromptDismissal();
+    if (!(isAndroidChrome() && mobilePlatform === 'android' && !canInstallDirectly)) {
+      rememberInstallPromptDismissal();
+    }
   }
 
   async function installOrShowHelp() {
+    const navigatorInstall =
+      typeof window !== 'undefined' && typeof window.navigator?.install === 'function'
+        ? window.navigator.install.bind(window.navigator)
+        : null;
+
+    if (navigatorInstall) {
+      try {
+        await navigatorInstall();
+        setInstalled(true);
+        setCanShowButton(false);
+        setHelpVisible(false);
+        rememberInstallPromptDismissal();
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          setHelpVisible(false);
+          rememberInstallPromptDismissal();
+        } else {
+          setHelpVisible(true);
+        }
+      }
+      return;
+    }
+
     if (!installPrompt) {
       setHelpVisible(true);
       return;
     }
 
     const prompt = installPrompt;
+    clearDeferredInstallPrompt(prompt);
     setInstallPrompt(null);
     try {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
+      const result = await prompt.prompt();
+      const choice = result?.outcome ? result : await prompt.userChoice;
       if (choice?.outcome === 'accepted') {
         setInstalled(true);
         setCanShowButton(false);
-      } else {
-        rememberInstallPromptDismissal();
       }
+      rememberInstallPromptDismissal();
       setHelpVisible(false);
     } catch {
       setHelpVisible(true);
@@ -206,17 +303,23 @@ export default function PwaInstallControl({
           <View accessibilityViewIsModal style={styles.modalCard}>
             <Text style={styles.modalEyebrow}>STUDYPREP · MOBILE APP</Text>
             <Text accessibilityRole="header" style={styles.modalTitle}>
-              {installPrompt ? 'Install StudyPrep?' : 'Add StudyPrep to your Home Screen'}
+              {canInstallDirectly
+                ? 'Install StudyPrep?'
+                : isWaitingForChromeInstall
+                  ? 'Waiting for Chrome’s install option'
+                  : 'Add StudyPrep to your Home Screen'}
             </Text>
             <Text style={styles.modalBody}>
-              {installPrompt
+              {canInstallDirectly
                 ? 'Get quick access to StudyPrep with an app-like experience on your device.'
                 : getInstallInstructions(mobilePlatform)}
             </Text>
             <Text style={styles.modalNote}>
-              Once added, StudyPrep opens from its own icon. Its app shell can open offline after setup; cloud sync and dictionary lookups still need an internet connection.
+              {isWaitingForChromeInstall
+                ? 'Chrome controls when its install confirmation is available. Keep using StudyPrep; the Install app button will appear here when Chrome offers it.'
+                : 'Once added, StudyPrep opens from its own icon. Its app shell can open offline after setup; cloud sync and dictionary lookups still need an internet connection.'}
             </Text>
-            {installPrompt ? (
+            {canInstallDirectly ? (
               <>
                 <Pressable
                   accessibilityRole="button"
