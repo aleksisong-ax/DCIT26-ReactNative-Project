@@ -1,6 +1,6 @@
 # Week 3 — Visual redesign and more screens
 
-**The app’s visual redesign happened in Week 3.** The interface was refreshed across the app while keeping the real study workflows. This phase also added math lessons, document import, local study drafts, and screens for AI text choice and consent. Work began on setting up the Android app as well.
+**The app’s visual redesign happened in Week 3.** The interface was refreshed across the app while keeping the real study workflows. This phase also added math lessons, document import, on-device suggestions for study materials, and screens where users choose text and agree before requesting an AI quiz. Work began on setting up the Android app as well.
 
 ## Pictures
 

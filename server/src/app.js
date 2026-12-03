@@ -10,14 +10,19 @@ import {
   isPasswordResetEmailConfigured,
   sendPasswordResetCode,
 } from "./email.js";
-import { Material, User } from "./models.js";
+import { Friendship, Material, User } from "./models.js";
+import { BUILTIN_LECTURE_BY_ID } from "./lectures.js";
 import {
+  accountIdSchema,
   aiRequestSchema,
   formatZodIssues,
+  friendInviteCodeSchema,
+  friendRequestActionSchema,
   loginSchema,
   materialSchema,
   passwordResetRequestSchema,
   passwordResetSchema,
+  profileSchema,
   registerSchema,
   renameSchema,
 } from "./validation.js";
@@ -56,6 +61,171 @@ function isDuplicateKey(error) {
 
 const PASSWORD_RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const PASSWORD_RESET_RESEND_COOLDOWN_MS = 60 * 1000;
+const PROFILE_AVATAR_MAX_BYTES = 512 * 1024;
+const PROFILE_AVATAR_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+function hasSupportedImageSignature(buffer, contentType) {
+  if (!Buffer.isBuffer(buffer)) return false;
+  if (contentType === "image/jpeg") {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (contentType === "image/png") {
+    return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  if (contentType === "image/webp") {
+    return buffer.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
+  }
+  return false;
+}
+
+function normalizeCompletedLectures(completions) {
+  if (!Array.isArray(completions)) return [];
+  return completions
+    .map((completion) => {
+      const lecture = BUILTIN_LECTURE_BY_ID.get(completion?.lessonId);
+      const completedAt = completion?.completedAt
+        ? new Date(completion.completedAt)
+        : null;
+      if (!lecture || !completedAt || !Number.isFinite(completedAt.getTime())) {
+        return null;
+      }
+      return {
+        lessonId: lecture.id,
+        title: lecture.title,
+        completedAt: completedAt.toISOString(),
+      };
+    })
+    .filter(Boolean);
+}
+
+function toProfileJson(user) {
+  const avatarData = user.avatarData ? Buffer.from(user.avatarData) : null;
+  const avatarContentType = PROFILE_AVATAR_CONTENT_TYPES.has(user.avatarContentType)
+    ? user.avatarContentType
+    : null;
+  return {
+    id: String(user._id || user.id),
+    displayName:
+      typeof user.displayName === "string" && user.displayName.trim()
+        ? user.displayName.trim()
+        : null,
+    avatarDataUrl:
+      avatarData?.length && avatarContentType
+        ? `data:${avatarContentType};base64,${avatarData.toString("base64")}`
+        : null,
+    avatarUpdatedAt: user.avatarUpdatedAt
+      ? new Date(user.avatarUpdatedAt).toISOString()
+      : null,
+    completedLectures: normalizeCompletedLectures(user.completedLectures),
+  };
+}
+
+function generateFriendCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join("");
+}
+
+function isFriendCodeCollision(error) {
+  return Boolean(
+    error?.keyPattern?.friendCode ||
+      error?.keyValue?.friendCode ||
+      /friendCode_1/.test(error?.message || ""),
+  );
+}
+
+function normalizeAccountId(value) {
+  const id = String(value);
+  return /^[0-9a-f]{24}$/i.test(id) ? id.toLowerCase() : id;
+}
+
+function canonicalFriendPair(firstUserId, secondUserId) {
+  const first = normalizeAccountId(firstUserId);
+  const second = normalizeAccountId(secondUserId);
+  return first.localeCompare(second) < 0
+    ? { lowUserId: firstUserId, highUserId: secondUserId }
+    : { lowUserId: secondUserId, highUserId: firstUserId };
+}
+
+function otherFriendId(relationship, currentUserId) {
+  return normalizeAccountId(relationship.lowUserId) === normalizeAccountId(currentUserId)
+    ? relationship.highUserId
+    : relationship.lowUserId;
+}
+
+function toFriendSummary(user, includeCompletionCount = true) {
+  const summary = {
+    id: String(user._id || user.id),
+    displayName:
+      typeof user.displayName === "string" && user.displayName.trim()
+        ? user.displayName.trim()
+        : "Learner",
+  };
+  if (includeCompletionCount) {
+    summary.completedLectureCount = normalizeCompletedLectures(user.completedLectures).length;
+  }
+  return summary;
+}
+
+async function findProfileUser(UserModel, userId) {
+  const query = UserModel.findOne({ _id: userId });
+  return await (typeof query?.select === "function"
+    ? query.select("displayName avatarUpdatedAt completedLectures +avatarData +avatarContentType")
+    : query);
+}
+
+async function findFriendSummary(UserModel, userId, includeCompletionCount = true) {
+  const query = UserModel.findOne({ _id: userId });
+  const fields = includeCompletionCount ? "displayName completedLectures" : "displayName";
+  return await (typeof query?.select === "function" ? query.select(fields) : query);
+}
+
+async function findFriendProfile(UserModel, userId) {
+  const query = UserModel.findOne({ _id: userId });
+  return await (typeof query?.select === "function"
+    ? query.select("displayName avatarUpdatedAt +avatarData +avatarContentType completedLectures")
+    : query);
+}
+
+async function findUserWithFriendCode(UserModel, queryFilter) {
+  const query = UserModel.findOne(queryFilter);
+  return await (typeof query?.select === "function"
+    ? query.select("+friendCode")
+    : query);
+}
+
+async function getOrCreateFriendCode(UserModel, userId) {
+  let user = await findUserWithFriendCode(UserModel, { _id: userId });
+  if (!user) return null;
+  if (typeof user.friendCode === "string" && user.friendCode) return user.friendCode;
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const friendCode = generateFriendCode();
+    const updateQuery = UserModel.findOneAndUpdate(
+      {
+        _id: userId,
+        $or: [{ friendCode: { $exists: false } }, { friendCode: null }],
+      },
+      { $set: { friendCode } },
+      { new: true, runValidators: true },
+    );
+    try {
+      const updatedUser = await (typeof updateQuery?.select === "function"
+        ? updateQuery.select("+friendCode")
+        : updateQuery);
+      if (updatedUser?.friendCode) return updatedUser.friendCode;
+      user = await findUserWithFriendCode(UserModel, { _id: userId });
+      if (!user) return null;
+      if (user.friendCode) return user.friendCode;
+    } catch (error) {
+      if (!isFriendCodeCollision(error) || attempt === 4) throw error;
+    }
+  }
+  throw new Error("Could not assign a friend invite code.");
+}
 
 export function parseTrustProxyHops(value) {
   if (
@@ -110,6 +280,7 @@ export function createApp({
   jwtTtl = process.env.JWT_TTL || "7d",
   UserModel = User,
   MaterialModel = Material,
+  FriendshipModel = Friendship,
   aiGenerator = generateQuizFromSelectedText,
   passwordResetEmailConfigured = isPasswordResetEmailConfigured,
   passwordResetEmailSender = sendPasswordResetCode,
@@ -173,6 +344,28 @@ export function createApp({
         handler: rateLimitHandler("AI", 60 * 60 * 1000),
       })
     : (_request, _response, next) => next();
+  const profileAvatarLimiter = enableRateLimits
+    ? rateLimit({
+        windowMs: 60 * 60 * 1000,
+        limit: 12,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        handler: rateLimitHandler("profile picture", 60 * 60 * 1000),
+      })
+    : (_request, _response, next) => next();
+  const profileAvatarParser = express.raw({
+    type: "image/*",
+    limit: PROFILE_AVATAR_MAX_BYTES,
+  });
+  const friendRequestLimiter = enableRateLimits
+    ? rateLimit({
+        windowMs: 60 * 60 * 1000,
+        limit: 12,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        handler: rateLimitHandler("friend invitation", 60 * 60 * 1000),
+      })
+    : (_request, _response, next) => next();
 
   app.get("/api/health", (_request, response) => {
     response.json({ status: "ok", service: "studyprep-api" });
@@ -205,23 +398,29 @@ export function createApp({
         }
         const passwordHash = await bcrypt.hash(parsed.data.password, 12);
         let user;
-        try {
-          user = await UserModel.create({
-            email,
-            passwordHash,
-            adultProfessionalAttested: true,
-          });
-        } catch (error) {
-          if (isDuplicateKey(error)) {
-            return responseError(
-              response,
-              409,
-              "ACCOUNT_EXISTS",
-              "An account with this email already exists. Sign in instead.",
-            );
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          try {
+            user = await UserModel.create({
+              email,
+              passwordHash,
+              adultProfessionalAttested: true,
+              friendCode: generateFriendCode(),
+            });
+            break;
+          } catch (error) {
+            if (isFriendCodeCollision(error) && attempt < 4) continue;
+            if (isDuplicateKey(error)) {
+              return responseError(
+                response,
+                409,
+                "ACCOUNT_EXISTS",
+                "An account with this email already exists. Sign in instead.",
+              );
+            }
+            throw error;
           }
-          throw error;
         }
+        if (!user) throw new Error("Could not create an account with an invite code.");
         const userId = String(user._id || user.id);
         const token = createAccessToken(
           userId,
@@ -448,6 +647,500 @@ export function createApp({
       },
     });
   });
+
+  app.get("/api/profile", authenticate, async (request, response, next) => {
+    try {
+      const user = await findProfileUser(UserModel, request.auth.userId);
+      if (!user) {
+        return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+      }
+      return response.json({ profile: toProfileJson(user) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.put("/api/profile", authenticate, async (request, response, next) => {
+    const parsed = profileSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return responseError(
+        response,
+        400,
+        "VALIDATION_ERROR",
+        "Enter a display name of 1–32 characters.",
+        formatZodIssues(parsed.error),
+      );
+    }
+    try {
+      const updateQuery = UserModel.findOneAndUpdate(
+        { _id: request.auth.userId },
+        { $set: { displayName: parsed.data.displayName } },
+        { new: true, runValidators: true },
+      );
+      const user = await (typeof updateQuery?.select === "function"
+        ? updateQuery.select("displayName avatarUpdatedAt completedLectures +avatarData +avatarContentType")
+        : updateQuery);
+      if (!user) {
+        return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+      }
+      return response.json({ profile: toProfileJson(user) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.put(
+    "/api/profile/avatar",
+    authenticate,
+    profileAvatarLimiter,
+    profileAvatarParser,
+    async (request, response, next) => {
+      const contentType = (request.get("content-type") || "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (!PROFILE_AVATAR_CONTENT_TYPES.has(contentType)) {
+        return responseError(
+          response,
+          415,
+          "UNSUPPORTED_MEDIA_TYPE",
+          "Profile pictures must be JPEG, PNG, or WebP images.",
+        );
+      }
+      if (
+        !Buffer.isBuffer(request.body) ||
+        !hasSupportedImageSignature(request.body, contentType)
+      ) {
+        return responseError(
+          response,
+          400,
+          "INVALID_PROFILE_IMAGE",
+          "The selected file is not a valid JPEG, PNG, or WebP image.",
+        );
+      }
+      try {
+        const updateQuery = UserModel.findOneAndUpdate(
+          { _id: request.auth.userId },
+          {
+            $set: {
+              avatarData: request.body,
+              avatarContentType: contentType,
+              avatarUpdatedAt: new Date(),
+            },
+          },
+          { new: true, runValidators: true },
+        );
+        const user = await (typeof updateQuery?.select === "function"
+          ? updateQuery.select("displayName avatarUpdatedAt completedLectures +avatarData +avatarContentType")
+          : updateQuery);
+        if (!user) {
+          return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+        }
+        return response.json({ profile: toProfileJson(user) });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.delete(
+    "/api/profile/avatar",
+    authenticate,
+    profileAvatarLimiter,
+    async (request, response, next) => {
+      try {
+        const user = await UserModel.findOneAndUpdate(
+          { _id: request.auth.userId },
+          {
+            $unset: { avatarData: 1, avatarContentType: 1, avatarUpdatedAt: 1 },
+          },
+          { new: true, runValidators: true },
+        );
+        if (!user) {
+          return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+        }
+        return response.json({ profile: toProfileJson(user) });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.put(
+    "/api/profile/completed-lectures/:lessonId",
+    authenticate,
+    async (request, response, next) => {
+      const lecture = BUILTIN_LECTURE_BY_ID.get(request.params.lessonId);
+      if (!lecture) {
+        return responseError(
+          response,
+          404,
+          "LECTURE_NOT_FOUND",
+          "That built-in lecture is not available for completion tracking.",
+        );
+      }
+      try {
+        const updateQuery = UserModel.findOneAndUpdate(
+          {
+            _id: request.auth.userId,
+            "completedLectures.lessonId": { $ne: lecture.id },
+          },
+          {
+            $push: {
+              completedLectures: { lessonId: lecture.id, completedAt: new Date() },
+            },
+          },
+          { new: true, runValidators: true },
+        );
+        let user = await (typeof updateQuery?.select === "function"
+          ? updateQuery.select("displayName avatarUpdatedAt completedLectures +avatarData +avatarContentType")
+          : updateQuery);
+        if (!user) user = await findProfileUser(UserModel, request.auth.userId);
+        if (!user) {
+          return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+        }
+        return response.json({ profile: toProfileJson(user) });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.delete(
+    "/api/profile/completed-lectures/:lessonId",
+    authenticate,
+    async (request, response, next) => {
+      const lecture = BUILTIN_LECTURE_BY_ID.get(request.params.lessonId);
+      if (!lecture) {
+        return responseError(
+          response,
+          404,
+          "LECTURE_NOT_FOUND",
+          "That built-in lecture is not available for completion tracking.",
+        );
+      }
+      try {
+        const updateQuery = UserModel.findOneAndUpdate(
+          { _id: request.auth.userId },
+          { $pull: { completedLectures: { lessonId: lecture.id } } },
+          { new: true, runValidators: true },
+        );
+        const user = await (typeof updateQuery?.select === "function"
+          ? updateQuery.select("displayName avatarUpdatedAt completedLectures +avatarData +avatarContentType")
+          : updateQuery);
+        if (!user) {
+          return responseError(response, 404, "NOT_FOUND", "Profile not found.");
+        }
+        return response.json({ profile: toProfileJson(user) });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.get("/api/friends/invite-code", authenticate, async (request, response, next) => {
+    try {
+      const friendCode = await getOrCreateFriendCode(
+        UserModel,
+        request.auth.userId,
+      );
+      if (!friendCode) {
+        return responseError(response, 404, "NOT_FOUND", "Account not found.");
+      }
+      return response.json({ inviteCode: friendCode });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get("/api/friends", authenticate, async (request, response, next) => {
+    try {
+      const currentUserId = request.auth.userId;
+      const relationships = await FriendshipModel.find({
+        $or: [{ lowUserId: currentUserId }, { highUserId: currentUserId }],
+      });
+      const friends = [];
+      const incomingRequests = [];
+      const outgoingRequests = [];
+      for (const relationship of relationships) {
+        const otherId = otherFriendId(relationship, currentUserId);
+        const isAccepted = relationship.status === "accepted";
+        const user = await findFriendSummary(UserModel, otherId, isAccepted);
+        if (!user) continue;
+        const summary = toFriendSummary(user, isAccepted);
+        if (isAccepted) {
+          friends.push(summary);
+          continue;
+        }
+        const requestSummary = {
+          id: String(relationship._id || relationship.id),
+          displayName: summary.displayName,
+          createdAt: relationship.createdAt
+            ? new Date(relationship.createdAt).toISOString()
+            : null,
+        };
+        if (String(relationship.requesterId) === String(currentUserId)) {
+          outgoingRequests.push(requestSummary);
+        } else {
+          incomingRequests.push(requestSummary);
+        }
+      }
+      friends.sort((left, right) => left.displayName.localeCompare(right.displayName));
+      return response.json({ friends, incomingRequests, outgoingRequests });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post(
+    "/api/friends/requests",
+    authenticate,
+    friendRequestLimiter,
+    async (request, response, next) => {
+      const parsed = friendInviteCodeSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return responseError(
+          response,
+          400,
+          "INVALID_INVITE_CODE",
+          "Enter a valid 10-character friend invite code.",
+          formatZodIssues(parsed.error),
+        );
+      }
+      try {
+        const targetQuery = UserModel.findOne({ friendCode: parsed.data.inviteCode });
+        const target = await (typeof targetQuery?.select === "function"
+          ? targetQuery.select("+friendCode")
+          : targetQuery);
+        if (!target) {
+          return responseError(
+            response,
+            404,
+            "INVITE_CODE_NOT_FOUND",
+            "That invite code was not found. Check the code and try again.",
+          );
+        }
+        const currentUserId = request.auth.userId;
+        const targetUserId = target._id || target.id;
+        if (String(targetUserId) === String(currentUserId)) {
+          return responseError(
+            response,
+            400,
+            "CANNOT_FRIEND_SELF",
+            "You cannot send a friend request to your own account.",
+          );
+        }
+        const pair = canonicalFriendPair(currentUserId, targetUserId);
+        let existing = await FriendshipModel.findOne(pair);
+        if (existing) {
+          if (existing.status === "accepted") {
+            return responseError(
+              response,
+              409,
+              "ALREADY_FRIENDS",
+              "You are already friends with this account.",
+            );
+          }
+          if (String(existing.requesterId) === String(currentUserId)) {
+            return response.json({
+              request: {
+                id: String(existing._id || existing.id),
+                status: existing.status,
+              },
+            });
+          }
+          return responseError(
+            response,
+            409,
+            "INCOMING_REQUEST_EXISTS",
+            "This account has already sent you a request. Review it in your incoming requests.",
+          );
+        }
+        try {
+          const created = await FriendshipModel.create({
+            ...pair,
+            requesterId: currentUserId,
+            status: "pending",
+          });
+          return response.status(201).json({
+            request: {
+              id: String(created._id || created.id),
+              status: created.status,
+            },
+          });
+        } catch (error) {
+          if (!isDuplicateKey(error)) throw error;
+          existing = await FriendshipModel.findOne(pair);
+          if (existing?.status === "pending" &&
+            String(existing.requesterId) === String(currentUserId)) {
+            return response.json({
+              request: {
+                id: String(existing._id || existing.id),
+                status: existing.status,
+              },
+            });
+          }
+          if (existing?.status === "accepted") {
+            return responseError(response, 409, "ALREADY_FRIENDS", "You are already friends with this account.");
+          }
+          return responseError(
+            response,
+            409,
+            "FRIEND_REQUEST_CONFLICT",
+            "A friend request for this account is already pending.",
+          );
+        }
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.put(
+    "/api/friends/requests/:requestId",
+    authenticate,
+    async (request, response, next) => {
+      const parsedId = accountIdSchema.safeParse(request.params.requestId);
+      const parsedBody = friendRequestActionSchema.safeParse(request.body);
+      if (!parsedId.success || !parsedBody.success) {
+        return responseError(
+          response,
+          400,
+          "INVALID_FRIEND_REQUEST",
+          "Choose a valid pending friend request and action.",
+        );
+      }
+      try {
+        const requestId = normalizeAccountId(parsedId.data);
+        const relationship = await FriendshipModel.findOne({ _id: requestId });
+        if (!relationship || relationship.status !== "pending") {
+          return responseError(
+            response,
+            404,
+            "FRIEND_REQUEST_NOT_FOUND",
+            "That pending friend request was not found.",
+          );
+        }
+        const currentUserId = normalizeAccountId(request.auth.userId);
+        const requesterId = normalizeAccountId(relationship.requesterId);
+        const recipientId =
+          requesterId === normalizeAccountId(relationship.lowUserId)
+            ? normalizeAccountId(relationship.highUserId)
+            : normalizeAccountId(relationship.lowUserId);
+        const action = parsedBody.data.action;
+        if (action === "accept" || action === "decline") {
+          if (currentUserId !== recipientId) {
+            return responseError(
+              response,
+              403,
+              "NOT_REQUEST_RECIPIENT",
+              "Only the recipient can accept or decline this friend request.",
+            );
+          }
+        } else if (currentUserId !== requesterId) {
+          return responseError(
+            response,
+            403,
+            "NOT_REQUEST_SENDER",
+            "Only the sender can cancel this friend request.",
+          );
+        }
+
+        if (action === "accept") {
+          const updateQuery = FriendshipModel.findOneAndUpdate(
+            { _id: requestId, status: "pending" },
+            { $set: { status: "accepted", respondedAt: new Date() } },
+            { new: true, runValidators: true },
+          );
+          const accepted = await updateQuery;
+          if (!accepted) {
+            return responseError(
+              response,
+              409,
+              "FRIEND_REQUEST_ALREADY_HANDLED",
+              "That friend request has already been handled.",
+            );
+          }
+          return response.json({ status: "accepted" });
+        }
+        const removed = await FriendshipModel.findOneAndDelete({
+          _id: requestId,
+          status: "pending",
+        });
+        if (!removed) {
+          return responseError(
+            response,
+            409,
+            "FRIEND_REQUEST_ALREADY_HANDLED",
+            "That friend request has already been handled.",
+          );
+        }
+        return response.json({ status: action === "decline" ? "declined" : "cancelled" });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.get(
+    "/api/friends/:friendId/profile",
+    authenticate,
+    async (request, response, next) => {
+      const parsedId = accountIdSchema.safeParse(request.params.friendId);
+      if (!parsedId.success) {
+        return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend profile not found.");
+      }
+      const friendId = normalizeAccountId(parsedId.data);
+      if (friendId === normalizeAccountId(request.auth.userId)) {
+        return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend profile not found.");
+      }
+      try {
+        const pair = canonicalFriendPair(request.auth.userId, friendId);
+        const relationship = await FriendshipModel.findOne({
+          ...pair,
+          status: "accepted",
+        });
+        if (!relationship) {
+          return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend profile not found.");
+        }
+        const friend = await findFriendProfile(UserModel, friendId);
+        if (!friend) {
+          return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend profile not found.");
+        }
+        return response.json({ profile: toProfileJson(friend) });
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
+
+  app.delete(
+    "/api/friends/:friendId",
+    authenticate,
+    async (request, response, next) => {
+      const parsedId = accountIdSchema.safeParse(request.params.friendId);
+      if (!parsedId.success) {
+        return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend not found.");
+      }
+      const friendId = normalizeAccountId(parsedId.data);
+      if (friendId === normalizeAccountId(request.auth.userId)) {
+        return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend not found.");
+      }
+      try {
+        const pair = canonicalFriendPair(request.auth.userId, friendId);
+        const removed = await FriendshipModel.findOneAndDelete({
+          ...pair,
+          status: "accepted",
+        });
+        if (!removed) {
+          return responseError(response, 404, "FRIEND_NOT_FOUND", "Friend not found.");
+        }
+        return response.status(204).end();
+      } catch (error) {
+        return next(error);
+      }
+    },
+  );
 
   app.get("/api/materials", authenticate, async (request, response, next) => {
     try {
@@ -692,7 +1385,9 @@ export function createApp({
         response,
         413,
         "REQUEST_TOO_LARGE",
-        "Request is too large. Submit only a short selected text passage.",
+        _request.path === "/api/profile/avatar"
+          ? "Profile pictures must be 512 KB or smaller after optimization."
+          : "Request is too large. Submit only a short selected text passage.",
       );
     }
     // Deliberately log no request body, note text, credentials, or provider response.

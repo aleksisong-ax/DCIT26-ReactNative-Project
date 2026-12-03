@@ -1,7 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
-import { Material, User } from "./models.js";
+import { Friendship, Material, User } from "./models.js";
 
 const port = Number(process.env.PORT || 4000);
 const jwtSecret = process.env.JWT_SECRET || "";
@@ -30,7 +30,11 @@ try {
 }
 
 try {
-  await Promise.all([User.createIndexes(), Material.createIndexes()]);
+  await Promise.all([
+    User.createIndexes(),
+    Material.createIndexes(),
+    Friendship.createIndexes(),
+  ]);
 } catch (error) {
   console.error(
     `StudyPrep API could not ensure MongoDB indexes (${error?.name || "index error"}). Check the database user and schema permissions.`,

@@ -17,6 +17,7 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import FileText from 'lucide-react-native/icons/file-text';
 import Hash from 'lucide-react-native/icons/hash';
 import House from 'lucide-react-native/icons/house';
+import ImageIcon from 'lucide-react-native/icons/image';
 import Info from 'lucide-react-native/icons/info';
 import Layers from 'lucide-react-native/icons/layers';
 import Lightbulb from 'lucide-react-native/icons/lightbulb';
@@ -30,6 +31,8 @@ import Settings from 'lucide-react-native/icons/settings';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Upload from 'lucide-react-native/icons/upload';
 import UserRound from 'lucide-react-native/icons/user-round';
+import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
+import UsersRound from 'lucide-react-native/icons/users-round';
 import X from 'lucide-react-native/icons/x';
 
 const iconByName = {
@@ -51,6 +54,7 @@ const iconByName = {
   'file-text': FileText,
   hash: Hash,
   house: House,
+  image: ImageIcon,
   info: Info,
   layers: Layers,
   lightbulb: Lightbulb,
@@ -64,6 +68,8 @@ const iconByName = {
   'trash-2': Trash2,
   upload: Upload,
   'user-round': UserRound,
+  'user-round-plus': UserRoundPlus,
+  'users-round': UsersRound,
   x: X,
 };
 

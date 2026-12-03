@@ -182,6 +182,30 @@ export const loginSchema = z
   })
   .strict();
 
+export const profileSchema = z
+  .object({
+    displayName: nonBlank(32),
+  })
+  .strict();
+
+export const friendInviteCodeSchema = z
+  .object({
+    inviteCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-HJ-NP-Z2-9]{10}$/),
+  })
+  .strict();
+
+export const friendRequestActionSchema = z
+  .object({
+    action: z.enum(["accept", "decline", "cancel"]),
+  })
+  .strict();
+
+export const accountIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/);
+
 export const passwordResetRequestSchema = z
   .object({ email: accountEmailSchema })
   .strict();

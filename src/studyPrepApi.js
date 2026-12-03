@@ -1,4 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system";
+import { Platform } from "react-native";
 
 export const SESSION_STORAGE_KEY = "@studyprep/session-v1";
 const CLOUD_QUEUE_PREFIX = "@studyprep/cloud-ops-v1:";
@@ -82,6 +84,159 @@ export async function apiRequest(path, { method = "GET", token, body } = {}) {
     );
   }
   return payload;
+}
+
+function getUploadError(status, headers, payload) {
+  const retryAfterHeader =
+    typeof headers?.get === "function"
+      ? headers.get("Retry-After")
+      : headers?.["Retry-After"] || headers?.["retry-after"];
+  const retryAfterSeconds = Number.parseInt(retryAfterHeader || "", 10);
+  const detail = payload?.error;
+  return new StudyPrepApiError(
+    typeof detail?.code === "string"
+      ? detail.code
+      : status === 429
+        ? "RATE_LIMITED"
+        : "API_ERROR",
+    typeof detail?.message === "string"
+      ? detail.message
+      : status === 413
+        ? "The profile picture is too large. Try another image."
+        : status === 429
+          ? Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+            ? `Too many requests. Please wait about ${retryAfterSeconds} seconds, then try again.`
+            : "Too many requests. Please wait before trying again."
+          : `StudyPrep API returned ${status}. Try again later.`,
+    status,
+    Array.isArray(detail?.details) ? detail.details : null,
+  );
+}
+
+export async function getProfile(token) {
+  return apiRequest("/api/profile", { token });
+}
+
+export async function updateProfile(token, displayName) {
+  return apiRequest("/api/profile", {
+    method: "PUT",
+    token,
+    body: { displayName },
+  });
+}
+
+export async function uploadProfileAvatar(token, imageUri) {
+  if (!configuredBaseUrl) {
+    throw new StudyPrepApiError(
+      "API_NOT_CONFIGURED",
+      "Cloud features are not configured. The profile picture was not uploaded.",
+    );
+  }
+
+  const url = `${configuredBaseUrl}/api/profile/avatar`;
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "image/jpeg",
+    Authorization: `Bearer ${token}`,
+  };
+
+  try {
+    if (Platform.OS === "web") {
+      const localImageResponse = await fetch(imageUri);
+      if (!localImageResponse.ok) {
+        throw new StudyPrepApiError(
+          "IMAGE_READ_FAILED",
+          "Could not read the selected picture. Choose it again and retry.",
+        );
+      }
+      const imageBlob = await localImageResponse.blob();
+      const response = await fetch(url, {
+        method: "PUT",
+        headers,
+        body: imageBlob,
+      });
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        // The status still provides a useful fallback if the API returned no JSON.
+      }
+      if (!response.ok) {
+        throw getUploadError(response.status, response.headers, payload);
+      }
+      return payload;
+    }
+
+    const result = await FileSystem.uploadAsync(url, imageUri, {
+      httpMethod: "PUT",
+      uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+      headers,
+    });
+    let payload = null;
+    try {
+      payload = JSON.parse(result.body || "null");
+    } catch {
+      // Report the HTTP status below if the API did not return JSON.
+    }
+    if (result.status < 200 || result.status >= 300) {
+      throw getUploadError(result.status, result.headers, payload);
+    }
+    return payload;
+  } catch (error) {
+    if (error instanceof StudyPrepApiError) throw error;
+    throw new StudyPrepApiError(
+      "AVATAR_UPLOAD_FAILED",
+      "Could not upload the profile picture. Check your connection and try again.",
+    );
+  }
+}
+
+export async function deleteProfileAvatar(token) {
+  return apiRequest("/api/profile/avatar", { method: "DELETE", token });
+}
+
+export async function getFriendInviteCode(token) {
+  return apiRequest("/api/friends/invite-code", { token });
+}
+
+export async function getFriends(token) {
+  return apiRequest("/api/friends", { token });
+}
+
+export async function sendFriendRequest(token, inviteCode) {
+  return apiRequest("/api/friends/requests", {
+    method: "POST",
+    token,
+    body: { inviteCode },
+  });
+}
+
+export async function respondToFriendRequest(token, requestId, action) {
+  return apiRequest(`/api/friends/requests/${encodeURIComponent(requestId)}`, {
+    method: "PUT",
+    token,
+    body: { action },
+  });
+}
+
+export async function removeFriend(token, friendId) {
+  return apiRequest(`/api/friends/${encodeURIComponent(friendId)}`, {
+    method: "DELETE",
+    token,
+  });
+}
+
+export async function getFriendProfile(token, friendId) {
+  return apiRequest(`/api/friends/${encodeURIComponent(friendId)}/profile`, {
+    token,
+  });
+}
+
+export async function setLectureCompletion(token, lessonId, isCompleted) {
+  return apiRequest(
+    `/api/profile/completed-lectures/${encodeURIComponent(lessonId)}`,
+    { method: isCompleted ? "PUT" : "DELETE", token },
+  );
 }
 
 export async function loadStoredSession() {

@@ -1,7 +1,9 @@
-# Local OCR smoke test
+# Picture text-reading test (OCR)
 
 **Run date:** 2026-11-26  
-**Purpose:** measure the browser-local OCR path on real handwritten note photos and choose a safe default for image imports.
+**In plain language:** StudyPrep can try to read words from a picture on your device. A small test found it often misread handwriting: it got about 22% of the words right. Treat the result as a rough starting point, check it against the picture, and correct mistakes. Typing the words yourself is recommended for handwriting. The original picture is not sent to Gemini.
+
+**Purpose:** measure the browser's picture-reading feature on real handwritten note photos and choose a safe default for image imports. OCR is the technical name for reading text from an image.
 
 ## Setup and privacy
 
@@ -31,13 +33,13 @@ An independent benchmark on 172 GNHK handwritten pages reports 13.1% word F1 for
 
 ## Current behavior and verification
 
-- Web image imports show the selected image and start with a blank, editable transcription field. This manual-first flow avoids presenting the weak handwriting output as if it were a trustworthy transcript. The user may explicitly choose **Try local OCR · best effort**; its output remains editable and is clearly marked as a rough suggestion. If manual text is present, the OCR action is disabled until that text is cleared, so it cannot silently overwrite a transcription.
-- The web import regression verifies that the image appears without running OCR automatically, optional OCR assets are requested from the app's own origin, and edited text carries through to the existing local draft and Notes flows. It also checks that actions/text editing lock during OCR and saving, stale OCR results are ignored after leaving the preview, and a study pack saves on the first press. No third-party OCR/model request is expected.
-- After changing text, sample drafts are refreshed explicitly; create/save actions always recompute from the current text. This avoids refreshing the preview during input blur, which can interrupt the button press that caused the blur.
+- Web picture imports show the image and an empty text box so the user can type first. This avoids showing weak handwriting reading as if it were correct. The optional button is **Try automatic text reading**; the result stays editable and is marked as a first try. If the user has typed text, they must clear it before trying again, so it is not silently replaced.
+- The web import check verifies that pictures are not read automatically, optional reading files load from the app itself, and corrected text carries through to previews and saved notes. It also checks that the app prevents edits while reading/saving, ignores old results after leaving the screen, and saves a study pack on the first press. No third-party picture-reading request is expected.
+- After the user changes the text, they can update the preview. Saving always uses the latest text.
 - A synthetic printed-text PNG was recognized exactly in a prior smoke test (95% Tesseract confidence). This verifies only a basic printed-text OCR path, not handwriting quality.
 - Browser PDF import extracted text from a generated one-page fixture after PDF.js's web bundle was made parseable by Expo's classic script bundle.
 - Android and Apple Expo autolinking and Expo prebuild succeeded with the native OCR module. Native compilation, device runtime, and native handwriting accuracy were **not** tested in this environment.
 
 ## Conclusion
 
-Image OCR remains local and editable, but browser handwriting recognition is unresolved. Manual transcription is the default on web; optional Tesseract is a best-effort aid, not a dependable transcript. Native OCR remains enabled on iOS and Android, but its handwriting quality is unverified. The exported web build must be tested with representative user-provided samples before describing handwriting OCR as production-ready.
+Automatic picture reading happens on the device and can be edited, but handwriting is still difficult to read correctly. On the web, users type first and can optionally choose **Try automatic text reading**. On iOS and Android, picture reading is enabled, but handwriting accuracy has not been checked. Test with representative pictures before describing handwriting reading as reliable.

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   aiRequestSchema,
+  friendInviteCodeSchema,
+  friendRequestActionSchema,
   materialSchema,
   registerSchema,
 } from "../src/validation.js";
@@ -119,6 +121,16 @@ test("registration requires an adult professional-use attestation and long passw
     }).success,
     false,
   );
+});
+
+test("friend invite codes normalize case and request actions stay strict", () => {
+  const parsed = friendInviteCodeSchema.safeParse({ inviteCode: "ab3cdefghj" });
+  assert.equal(parsed.success, true);
+  assert.equal(parsed.data.inviteCode, "AB3CDEFGHJ");
+  assert.equal(friendInviteCodeSchema.safeParse({ inviteCode: "AB3CDEFGI0" }).success, false);
+  assert.equal(friendInviteCodeSchema.safeParse({ inviteCode: "AB3CDEFGHJ", email: "private@example.test" }).success, false);
+  assert.equal(friendRequestActionSchema.safeParse({ action: "accept" }).success, true);
+  assert.equal(friendRequestActionSchema.safeParse({ action: "share" }).success, false);
 });
 
 test("AI endpoint accepts only selected text and explicit consent fields", () => {

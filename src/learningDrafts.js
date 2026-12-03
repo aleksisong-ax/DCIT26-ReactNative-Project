@@ -2,12 +2,12 @@ const MAX_DRAFT_ITEMS = 20;
 const MAX_QUIZ_DRAFTS_PER_TYPE = 8;
 export const DEFAULT_IMPORT_SELECTION = ["summary", "reviewer"];
 export const IMPORT_MATERIAL_OPTIONS = [
-  { value: "summary", label: "Summary", detail: "Condensed key sentences" },
-  { value: "reviewer", label: "Reviewer", detail: "Key points and recall cues" },
-  { value: "flashcards", label: "Flashcards", detail: "Term and cloze cards" },
-  { value: "multiple", label: "Multiple choice", detail: "Four options per question" },
-  { value: "identification", label: "Identification", detail: "Fill in the blank" },
-  { value: "true_false", label: "True or false", detail: "Source-grounded statements" },
+  { value: "summary", label: "Summary", detail: "A short version using key sentences" },
+  { value: "reviewer", label: "Reviewer", detail: "Key ideas to help you review" },
+  { value: "flashcards", label: "Flashcards", detail: "Question-and-answer cards" },
+  { value: "multiple", label: "Multiple choice", detail: "Questions with four choices" },
+  { value: "identification", label: "Identification", detail: "Fill in the missing word" },
+  { value: "true_false", label: "True or false", detail: "Statements based on your text" },
 ];
 const STOP_WORDS = new Set(
   `about above after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself no nor not of off on once only or other our ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours`.split(

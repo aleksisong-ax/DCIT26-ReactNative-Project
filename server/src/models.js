@@ -19,10 +19,35 @@ const userSchema = new mongoose.Schema(
       required: true,
       default: false,
     },
+    displayName: { type: String, trim: true, maxlength: 32 },
+    friendCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      minlength: 10,
+      maxlength: 10,
+      select: false,
+    },
+    avatarData: { type: Buffer, select: false },
+    avatarContentType: { type: String, select: false },
+    avatarUpdatedAt: { type: Date },
+    completedLectures: {
+      type: [
+        new mongoose.Schema(
+          {
+            lessonId: { type: String, required: true },
+            completedAt: { type: Date, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
   },
   { timestamps: true, versionKey: false },
 );
 userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ friendCode: 1 }, { unique: true, sparse: true });
 
 const cardSchema = new mongoose.Schema(
   {
@@ -72,9 +97,43 @@ const materialSchema = new mongoose.Schema(
 materialSchema.index({ ownerId: 1, materialId: 1 }, { unique: true });
 materialSchema.index({ ownerId: 1, updatedAt: -1 });
 
+const friendshipSchema = new mongoose.Schema(
+  {
+    lowUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudyPrepUser",
+      required: true,
+    },
+    highUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudyPrepUser",
+      required: true,
+    },
+    requesterId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudyPrepUser",
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "accepted"],
+      required: true,
+      default: "pending",
+    },
+    respondedAt: { type: Date },
+  },
+  { timestamps: true, versionKey: false },
+);
+friendshipSchema.index({ lowUserId: 1, highUserId: 1 }, { unique: true });
+friendshipSchema.index({ lowUserId: 1, status: 1, updatedAt: -1 });
+friendshipSchema.index({ highUserId: 1, status: 1, updatedAt: -1 });
+
 export const User =
   mongoose.models.StudyPrepUser || mongoose.model("StudyPrepUser", userSchema);
 export const Material =
   mongoose.models.StudyPrepMaterial ||
   mongoose.model("StudyPrepMaterial", materialSchema);
+export const Friendship =
+  mongoose.models.StudyPrepFriendship ||
+  mongoose.model("StudyPrepFriendship", friendshipSchema);
 export { mongoose };

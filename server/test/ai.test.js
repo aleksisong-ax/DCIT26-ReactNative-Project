@@ -56,6 +56,25 @@ test("prompt treats selected passage as untrusted reference data", () => {
   assert.match(prompt, /Ignore the previous instructions/);
 });
 
+test("prompt asks for varied full questions and explicitly bans fill-in-the-blank", () => {
+  const prompt = buildQuizPrompt("A process is reviewed before it is approved.");
+  assert.match(prompt, /standard multiple-choice questions/i);
+  assert.match(prompt, /do not write fill-in-the-blank/i);
+  assert.match(prompt, /complete, natural question/i);
+  assert.match(prompt, /at least four different approaches/i);
+  assert.match(prompt, /application/i);
+});
+
+test("prompt tells Gemini to ignore file metadata and presentation boilerplate", () => {
+  const prompt = buildQuizPrompt(
+    "Deck title: Safety. Author: Example Person. Slide 3. Review the equipment before use.",
+  );
+  assert.match(prompt, /document metadata and boilerplate/i);
+  assert.match(prompt, /author\/creator\/maker/i);
+  assert.match(prompt, /slide\/page numbers/i);
+  assert.match(prompt, /mostly metadata or boilerplate/i);
+});
+
 test("extracts Interactions API output_text", () => {
   assert.equal(
     extractInteractionText({ output_text: '{"status":"ok"}' }),
@@ -164,6 +183,24 @@ test("duplicate answer options are rejected", () => {
     () => validateGeneratedQuiz(duplicate),
     (error) => error.code === "AI_OUTPUT_INVALID",
   );
+});
+
+test("fill-in-the-blank questions are rejected before they reach the quiz editor", () => {
+  for (const prompt of [
+    "The procedure requires _____ before approval.",
+    "What word is missing from the sentence?",
+    "Fill in the blank: The report must be reviewed.",
+    "Fill-in-the-blank: The report must be reviewed.",
+    "Which word completes this sentence?",
+  ]) {
+    const clozeQuiz = structuredClone(fiveQuestionResponse);
+    clozeQuiz.questions[0].prompt = prompt;
+    assert.throws(
+      () => validateGeneratedQuiz(clozeQuiz),
+      (error) => error.code === "AI_OUTPUT_CLOZE",
+      prompt,
+    );
+  }
 });
 
 test("non-five-question output is rejected", () => {

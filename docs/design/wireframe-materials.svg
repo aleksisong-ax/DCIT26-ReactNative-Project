@@ -8,14 +8,14 @@
   <path class="bar" d="M36 100 Q36 72 64 72 H358 Q386 72 386 100 V138 H36 Z"/>
   <text class="white" x="70" y="115" style="font-size:18px">My materials</text>
   <text class="head" x="60" y="176">Create study material</text>
-  <text class="sub" x="60" y="198">Local-first collection; optional cloud sync</text>
+  <text class="sub" x="60" y="198">Saved on this device first</text>
   <rect class="button" x="60" y="217" width="302" height="55"/>
-  <text class="label" x="76" y="240">Cloud account &amp; AI settings</text>
-  <text class="sub" x="76" y="258">Consent and status shown here</text>
+  <text class="label" x="76" y="240">Account and AI options</text>
+  <text class="sub" x="76" y="258">See what's shared and what stays private</text>
   <rect class="primary" x="60" y="288" width="92" height="42" rx="10"/><text class="white" x="90" y="314">+ Quiz</text>
   <rect class="primary" x="165" y="288" width="92" height="42" rx="10"/><text class="white" x="192" y="314">+ Cards</text>
   <rect class="primary" x="270" y="288" width="92" height="42" rx="10"/><text class="white" x="299" y="314">+ Notes</text>
-  <rect class="button" x="60" y="342" width="302" height="42"/><text class="label" x="118" y="368">Import PDF / Office / image</text>
+  <rect class="button" x="60" y="342" width="302" height="42"/><text class="label" x="105" y="368">Import PDF / Word / PowerPoint / picture</text>
   <line class="divider" x1="60" y1="401" x2="362" y2="401"/>
   <text class="head" x="60" y="430">Your collection</text>
   <rect class="button" x="60" y="445" width="302" height="56"/>
@@ -29,5 +29,5 @@
   <text class="label" x="530" y="294">Notes / reviewer</text>
   <rect class="input" x="530" y="304" width="302" height="130"/><text class="sub" x="545" y="332">Write your study notes here…</text>
   <rect class="primary" x="530" y="455" width="302" height="48" rx="12"/><text class="white" x="643" y="484">Save material</text>
-  <text class="sub" x="530" y="530">Saved locally; synced only after account consent.</text>
+  <text class="sub" x="530" y="530">Saved here; online copy if you connect an account.</text>
 </svg>

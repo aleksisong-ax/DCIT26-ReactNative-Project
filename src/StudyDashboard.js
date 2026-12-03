@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  Image,
   ImageBackground,
   Animated,
   Easing,
@@ -198,10 +199,18 @@ function PressableStyle({ pressed, hovered, focused }, base, extra = []) {
   return [base, ...extra, hovered && styles.hovered, focused && styles.focused, pressed && styles.pressed];
 }
 
-function ProfileGlyph() {
+function ProfileGlyph({ picture }) {
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <AppIcon name="user-round" size={20} color="#fff" />
+    <View
+      style={picture && styles.accountAvatar}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {picture ? (
+        <Image source={{ uri: picture }} style={styles.accountAvatarImage} />
+      ) : (
+        <AppIcon name="user-round" size={20} color="#fff" />
+      )}
     </View>
   );
 }
@@ -315,6 +324,7 @@ function AnimatedTabIcon({ selected, style, children }) {
 
 export function HomeDashboard({
   onContinue,
+  profilePicture,
   continueEyebrow = 'START LEARNING',
   continueTitle = 'General Knowledge',
   continueSubtitle = 'Unit 05 · Starter lecture',
@@ -487,7 +497,7 @@ export function HomeDashboard({
                 PressableStyle({ pressed, hovered, focused }, styles.accountButton)
               }
             >
-              <ProfileGlyph />
+              <ProfileGlyph picture={profilePicture} />
             </Pressable>
           </View>
         </View>
@@ -839,7 +849,7 @@ export function DailyChallenge({ onBack }) {
   );
 }
 
-export function ProgressDashboard({ savedCount, onLearn, onMaterials }) {
+export function ProgressDashboard({ savedCount, completedLectureCount = 0, onLearn, onMaterials }) {
   const layout = useResponsiveLayout();
   return (
     <ScrollView
@@ -860,7 +870,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials }) {
         <Text style={styles.progressHeroEyebrow}>A GOOD PLACE TO BEGIN</Text>
         <Text style={styles.progressHeroTitle}>Build a learning rhythm that works for you.</Text>
         <Text style={styles.progressHeroBody}>
-          Your study sessions and streaks aren’t tracked yet. Explore a lesson or try the fixed sample quiz whenever you’re ready.
+          Mark a built-in lesson as finished to keep a simple progress record. Study-session time and streaks are not tracked.
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -893,10 +903,10 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials }) {
           </Text>
         </Pressable>
         <View style={styles.progressStatCard}>
-          <View style={[styles.progressStatIcon, styles.progressStatIconTeal]}><AppIcon name="clock-3" size={18} color="#216e7a" /></View>
-          <Text style={styles.progressStatValue}>—</Text>
-          <Text style={styles.progressStatLabel}>Study sessions</Text>
-          <Text style={styles.progressStatHint}>Not tracked yet</Text>
+          <View style={[styles.progressStatIcon, styles.progressStatIconTeal]}><AppIcon name="book-open" size={18} color="#216e7a" /></View>
+          <Text style={styles.progressStatValue}>{completedLectureCount}</Text>
+          <Text style={styles.progressStatLabel}>Finished lectures</Text>
+          <Text style={styles.progressStatHint}>Built-in lessons you marked finished</Text>
         </View>
       </View>
       <View style={styles.progressNotice}>
@@ -904,7 +914,7 @@ export function ProgressDashboard({ savedCount, onLearn, onMaterials }) {
           <AppIcon name="info" size={12} color="#6f54a2" />
         </View>
         <Text style={styles.progressNoticeText}>
-          Only your saved-material count is shown here. No study streak or activity totals are being estimated.
+          Only built-in lecture completions are tracked. Accepted friends can view your display name, picture, and finished lessons; saved materials, email, quiz answers, study time, and streaks stay private or untracked.
         </Text>
       </View>
     </ScrollView>
@@ -983,6 +993,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: '#5d38c7',
   },
+  accountAvatar: { width: 42, height: 42, borderRadius: 14, overflow: 'hidden' },
+  accountAvatarImage: { width: 42, height: 42, borderRadius: 14 },
   homeColumns: { width: '100%', gap: 22 },
   homeColumnsWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
   homeColumn: { minWidth: 0 },

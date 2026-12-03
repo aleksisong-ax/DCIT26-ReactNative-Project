@@ -117,11 +117,11 @@ export default function DocumentImportPreview({
         {documentFile.text.length.toLocaleString()} characters{" "}
         {documentFile.needsManualTranscription
           ? hasText
-            ? "manual transcription"
-            : "ready for manual transcription"
+            ? "text you added"
+            : "ready for you to add text"
           : documentFile.wasOcr
-            ? "recognized with local OCR"
-            : "extracted locally"}
+            ? "text read from image"
+            : "text read from file"}
       </Text>
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -129,19 +129,37 @@ export default function DocumentImportPreview({
         </Text>
       ) : null}
       <View style={styles.notice}>
+        <View style={styles.noticeHeading}>
+          <AppIcon name="eye-off" size={17} color="#493765" />
+          <Text style={styles.noticeTitle}>Your file stays on this device</Text>
+        </View>
         <Text style={styles.noticeText}>
-          OCR and material drafts run locally. The original file and extracted
-          text stay on this device and are not sent to Gemini. These outputs use
-          transparent text-selection heuristics; review each one against the
-          source before studying.
+          We read the text on this device, and the original file is never
+          uploaded. If you connect a StudyPrep account, the notes, flashcards,
+          and quizzes you save can also be stored online in your account.
+          Gemini AI is separate: it only gets text you choose and agree to send
+          when you make an AI quiz.
+        </Text>
+      </View>
+      <View style={styles.suggestionNotice}>
+        <View style={styles.noticeHeading}>
+          <AppIcon name="lightbulb" size={17} color="#76510d" />
+          <Text style={styles.suggestionTitle}>Check before you study</Text>
+        </View>
+        <Text style={styles.suggestionText}>
+          StudyPrep makes simple suggestions from your text, like summaries,
+          flashcards, and quiz questions. They can be wrong or miss important
+          details, so check them against your file before studying.
         </Text>
       </View>
       {documentFile.needsManualTranscription ? (
         <View style={styles.caution}>
           <Text style={styles.cautionText}>
             {hasText
-              ? "This text is a manual transcription. Check it against the image. On the web, manual entry is the default because handwriting OCR can be very inaccurate; optional local OCR is only a rough starting point and must be checked."
-              : "No text is ready for this image yet. Type or paste a transcription below. On the web, manual entry is the default because handwriting OCR can be very inaccurate; optional local OCR is only a rough starting point and must be checked."}
+              ? "Check the text you typed against the picture. Automatic reading can miss or misread words, especially handwriting."
+              : onRunOcr
+                ? "We haven't added text from this picture yet. Type or paste the words you can read below, or use the button to try automatic reading. It can miss or misread words, especially handwriting."
+                : "We couldn't read text from this picture. Type or paste the words you can read below. Automatic reading can miss or misread words, especially handwriting."}
           </Text>
           {onRunOcr && documentFile.imageAsset ? (
             <View style={styles.ocrAction}>
@@ -149,10 +167,10 @@ export default function DocumentImportPreview({
                 iconLeft="scan-line"
                 label={
                   ocrRunning
-                    ? ocrProgress || "Running local OCR…"
+                    ? ocrProgress || "Reading text from picture…"
                     : hasText
-                      ? "Clear the text above to try local OCR"
-                      : "Try local OCR · best effort"
+                      ? "Clear the text above to try again"
+                      : "Try automatic text reading"
                 }
                 onPress={onRunOcr}
                 disabled={ocrRunning || hasText}
@@ -164,7 +182,7 @@ export default function DocumentImportPreview({
       {documentFile.imageUri ? (
         <View style={styles.imagePanel}>
           <Image
-            accessibilityLabel="Imported image for transcription and review"
+            accessibilityLabel="Imported picture for reading and checking its text"
             accessible
             resizeMode="contain"
             source={{ uri: documentFile.imageUri }}
@@ -174,31 +192,31 @@ export default function DocumentImportPreview({
             ]}
           />
           <Text style={styles.small}>
-            Keep this image visible while you review or transcribe the text.
+            Keep the picture visible while you type or check the words.
           </Text>
         </View>
       ) : null}
       {documentFile.wasOcr ? (
         <View style={styles.caution}>
           <Text style={styles.cautionText}>
-            This OCR result is only a rough suggestion, not a verified
-            transcription. Accuracy can vary, especially for handwriting. Verify
-            every word and replace anything that is wrong.
+            This is only a first try at reading the picture, not a checked copy.
+            Words may be wrong, especially in handwriting. Compare it with the
+            picture and fix any mistakes.
           </Text>
         </View>
       ) : null}
 
       <Text style={styles.sectionLabel}>
         {documentFile.needsManualTranscription
-          ? "TRANSCRIBE OR EDIT TEXT"
-          : "REVIEW AND EDIT EXTRACTED TEXT"}
+          ? "TYPE OR EDIT THE TEXT"
+          : "CHECK AND EDIT THE TEXT"}
       </Text>
       <View style={[styles.textPreview, textFocused && styles.textPreviewFocused]}>
         <TextInput
           accessibilityLabel={
             documentFile.needsManualTranscription
-              ? "Transcribed text, editable"
-              : "Extracted text, editable"
+              ? "Text from your picture, editable"
+              : "Text from your file, editable"
           }
           editable={!actionsDisabled}
           onFocus={() => setTextFocused(true)}
@@ -208,8 +226,8 @@ export default function DocumentImportPreview({
           onChangeText={onTextChange}
           placeholder={
             documentFile.needsManualTranscription
-              ? "Type or paste the text you can read in the image"
-              : "Review and edit the extracted text here"
+              ? "Type or paste the words you can read in the picture"
+              : "Review and edit the text from your file here"
           }
           scrollEnabled
           style={[styles.previewInput, { height: layout.phone ? 220 : 300 }]}
@@ -220,42 +238,50 @@ export default function DocumentImportPreview({
       <Text style={styles.small}>
         {documentFile.text.length.toLocaleString()} / 100,000 characters ·{" "}
           {documentFile.text
-          ? "Changes are used for local previews and generated drafts."
-          : "Type or paste text above to generate local previews and drafts."}
+          ? "Changes update the previews and suggestions below."
+          : "Add text above to see study-material suggestions."}
       </Text>
 
       {hasCurrentDrafts && hasDrafts && (
         <View style={styles.draftPreview}>
-          <Text style={styles.sectionLabel}>SAMPLE AUTO-DRAFT</Text>
+          <Text style={styles.sectionLabel}>SAMPLE SUGGESTION</Text>
           {cards.length > 0 && (
             <>
-              <Text style={styles.draftLabel}>Flashcard</Text>
-              <Text style={styles.draftText}>{cards[0].front}</Text>
+              <Text style={styles.draftLabel}>Sample flashcard</Text>
+              <Text style={styles.draftText}>Front: {cards[0].front}</Text>
+              <Text style={styles.draftText}>Back: {cards[0].back}</Text>
             </>
           )}
           {questions.length > 0 && (
             <>
-              <Text style={styles.draftLabel}>Quiz answer</Text>
+              <Text style={styles.draftLabel}>Sample quiz question</Text>
+              <Text style={styles.draftText}>{questions[0].prompt}</Text>
+              <Text style={styles.draftLabel}>Suggested answer</Text>
               <Text style={styles.draftText}>{questions[0].answer}</Text>
             </>
           )}
           <Text style={styles.small}>
-            {cards.length} flashcards and {questions.length} quiz questions
-            detected.
+            Preview includes {[
+              cards.length > 0
+                ? `${cards.length} flashcard${cards.length === 1 ? "" : "s"}`
+                : null,
+              questions.length > 0
+                ? `${questions.length} quiz question${questions.length === 1 ? "" : "s"}`
+                : null,
+            ].filter(Boolean).join(" and ")}.
           </Text>
         </View>
       )}
       {documentFile.draftsText !== documentFile.text ? (
         <>
           <Text style={styles.small}>
-            The sample drafts are out of date. Refresh them to preview drafts
-            from the current text; creating or saving also uses the current
-            text.
+            This preview doesn't include your latest text yet. Refresh it to see
+            updated suggestions. Creating materials will use your latest text.
           </Text>
           <View style={styles.ocrAction}>
             <ImportAction
               iconLeft="rotate-ccw"
-              label="Refresh sample drafts"
+              label="Update this preview"
               onPress={onRefreshDrafts}
               disabled={actionsDisabled}
             />
@@ -264,17 +290,17 @@ export default function DocumentImportPreview({
       ) : null}
       {hasCurrentDrafts && !hasDrafts && hasText ? (
         <Text style={styles.small}>
-          The text did not contain enough suitable English sentences for
-          automatic drafts. Select Summary or Reviewer if useful, or use the
-          manual notes, quiz, and flashcard editors.
+          There may not be enough clear text to make study suggestions. Try a
+          longer passage, choose Summary or Reviewer if useful, or create your
+          own notes, quiz, or flashcards.
         </Text>
       ) : null}
 
       <View style={styles.materialPicker}>
         <Text style={styles.sectionLabel}>CHOOSE WHAT TO CREATE</Text>
         <Text style={styles.small}>
-          Select one or more outputs. StudyPrep creates these drafts locally
-          from the edited text; the file and text are not sent to Gemini.
+          Choose one or more study materials to make. You can review and edit
+          each one before saving.
         </Text>
         <View style={styles.choiceList}>
           {IMPORT_MATERIAL_OPTIONS.map((option) => {
@@ -310,8 +336,8 @@ export default function DocumentImportPreview({
         {selectedPreview.materials.length > 0 ? (
           <View style={styles.generatedPreview}>
             <Text style={styles.draftLabel}>
-              {selectedPreview.materials.length} local draft
-              {selectedPreview.materials.length === 1 ? "" : "s"} ready
+              {selectedPreview.materials.length} study suggestion
+              {selectedPreview.materials.length === 1 ? "" : "s"} ready to review
             </Text>
             {selectedPreview.materials.map((material) => (
               <View key={material.title} style={styles.generatedItem}>
@@ -325,20 +351,20 @@ export default function DocumentImportPreview({
         ) : (
           <Text style={styles.small}>
             {hasText
-              ? "Select an output type with enough source text to create a draft."
-              : "Add or transcribe text above to choose output types."}
+              ? "Add more text or choose a different study-material type."
+              : "Add or type text above to choose study materials."}
           </Text>
         )}
         {selectedPreview.skippedTypes.length > 0 ? (
           <Text style={styles.small}>
-            Not generated from this text: {selectedPreview.skippedTypes
+            Couldn't make from this text: {selectedPreview.skippedTypes
               .map(
                 (type) =>
                   IMPORT_MATERIAL_OPTIONS.find((option) => option.value === type)
                     ?.label || type,
               )
               .join(", ")}
-            . Try a longer passage or create that material manually.
+            . Try adding more text, or make it yourself.
           </Text>
         ) : null}
         <ImportAction
@@ -353,8 +379,7 @@ export default function DocumentImportPreview({
           disabled={actionsDisabled || !canCreateSelectedMaterials}
         />
         <Text style={styles.small}>
-          These are local heuristic drafts, not AI output. Check every summary,
-          card and answer against the source before studying or syncing.
+          Review and edit these suggestions before saving.
         </Text>
       </View>
 
@@ -368,21 +393,21 @@ export default function DocumentImportPreview({
         />
         <ImportAction
           iconLeft="layers"
-          label="Create flashcards · review/edit drafts or start blank"
+          label="Create flashcards"
           onPress={onCreateFlashcards}
           disabled={actionsDisabled}
         />
         <ImportAction
           iconLeft="list-checks"
-          label="Create quiz · review/edit drafts or start blank"
+          label="Create quiz"
           onPress={onCreateQuiz}
           disabled={actionsDisabled}
         />
       </View>
       <Text style={styles.small}>
-        PDF, DOCX, PPTX, PNG, and JPG files up to 10 MB are supported.
-        Image-only/scanned PDFs and Office pages can be imported as PNG/JPG
-        images for OCR.
+        Supported files: PDF, Word, PowerPoint, PNG, or JPG (up to 10 MB).
+        Scanned pages may not include readable text. If that happens, save or
+        take a picture of the page and import it as an image.
       </Text>
     </>
   );
@@ -401,10 +426,25 @@ const styles = {
   notice: {
     backgroundColor: "#f3edfd",
     borderRadius: 14,
-    padding: 14,
+    padding: 15,
     marginBottom: 12,
   },
-  noticeText: { fontSize: 13, lineHeight: 19, color: "#493765" },
+  noticeHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 6,
+  },
+  noticeTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#493765" },
+  noticeText: { fontSize: 14, lineHeight: 21, color: "#493765" },
+  suggestionNotice: {
+    backgroundColor: "#fff7e8",
+    borderRadius: 14,
+    padding: 15,
+    marginBottom: 12,
+  },
+  suggestionTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700", color: "#65450f" },
+  suggestionText: { fontSize: 14, lineHeight: 21, color: "#65450f" },
   caution: {
     backgroundColor: "#fff7e8",
     borderRadius: 14,

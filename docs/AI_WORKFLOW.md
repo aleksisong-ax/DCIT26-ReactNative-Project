@@ -2,7 +2,7 @@
 
 ## User task and output
 
-Create a five-question multiple-choice quiz from a passage the user explicitly selects in a saved note. This reduces manual quiz-writing effort for professional learning. Gemini output is a draft, never an unquestioned answer key: the user reviews/corrects every prompt, option, answer, and explanation before saving or studying.
+The AI quiz feature uses only words the user chooses in a saved note and agrees to send. Gemini suggests five multiple-choice questions to save the user from writing every question by hand. The suggestions may be wrong: check and edit each question, choice, answer, and explanation before saving or studying.
 
 ## Eligibility and consent gates
 
@@ -15,7 +15,7 @@ For every AI request, the user must:
 3. Press **Confirm only this selection** and inspect the exact text under **Text to be sent**.
 4. Check the explicit free-tier consent box for that request.
 5. Press **Generate 5-question AI quiz**.
-6. Review and edit the returned draft. Save only after review.
+6. Check and edit Gemini's suggested questions. Save only when you are happy with them.
 
 The UI says Google may use free-tier inputs/outputs to improve products and human reviewers may process them. It warns against personal, confidential, or sensitive text and links the provider terms. The client sends no account email, note ID/title, file bytes, image, or PDF to Gemini. It posts only the confirmed string and consent assertions to the StudyPrep API. The API schema is `.strict()` and rejects any extra file/attachment fields.
 
@@ -43,7 +43,7 @@ Server validates five questions/four distinct choices/answer index
 Editable Expo quiz form → user reviews → Save → local + optional MongoDB
 ```
 
-The prompt treats the selected passage as untrusted reference data, tells the model not to follow embedded instructions, forbids external facts, and asks for an `insufficient` status if the passage lacks enough factual content. The model has no tools/search grounding enabled.
+The prompt treats the selected passage as untrusted reference data, tells the model not to follow embedded instructions, and forbids outside facts. It bans fill-in-the-blank/cloze prompts and asks for five distinct, complete multiple-choice questions using at least four supported approaches (such as explaining an idea, cause and effect, comparing or ordering steps, applying a rule, or connecting details). It also tells Gemini to ignore file/deck titles, creator credits, dates, slide/page numbers, repeated headers/footers, and other document boilerplate; headings may give context but should not become quiz facts by themselves. If the selection is mostly metadata or lacks enough content, Gemini should return `insufficient`. The model has no tools/search grounding enabled. The server rejects obvious blank-style stems before they reach the quiz editor.
 
 The server asks for this output shape:
 
@@ -67,7 +67,7 @@ The server asks for this output shape:
 }
 ```
 
-Exactly five questions are required for `status: "ok"`; each needs four distinct options, a valid correct index, and a bounded explanation. Server-side validation rejects malformed/duplicate/incomplete output. An insufficient-content response becomes a `422` with a local/manual fallback message.
+Exactly five questions are required for `status: "ok"`; each needs four distinct options, a valid correct index, and a bounded explanation. Server-side validation rejects malformed, duplicate, incomplete, and explicitly fill-in-the-blank output; the user can retry or edit a quiz on the device. An insufficient-content response becomes a `422` with a local/manual fallback message.
 
 ## Provider and data-handling facts
 
@@ -82,7 +82,7 @@ Exactly five questions are required for `status: "ok"`; each needs four distinct
 
 | Failure                                          | User-facing behavior / fallback                                                                                  |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| API URL/key not configured                       | AI is unavailable; create a quiz manually or use local OCR and cloze drafts.                                     |
+| API URL/key not configured                       | Gemini isn't available; make a quiz yourself or use StudyPrep's simple on-device flashcard and quiz suggestions.  |
 | User under 18 or no professional-use attestation | AI route/account blocked; local functions remain available.                                                      |
 | No text/too short/too long                       | Validation rejects the request; select 80–8,000 characters.                                                      |
 | No explicit selection/consent                    | Generate button stays disabled; backend also rejects missing flags.                                              |
@@ -90,8 +90,8 @@ Exactly five questions are required for `status: "ok"`; each needs four distinct
 | Provider 429/quota                               | Friendly retry message; manual/local fallback.                                                                   |
 | Network timeout/unavailable                      | Friendly retry message; note remains local. A timeout cannot guarantee the provider did not receive the request. |
 | Malformed JSON, duplicate options, wrong count   | Server rejects the output; user can retry or make/edit a manual quiz.                                            |
-| AI output inaccurate                             | Output is labelled AI-generated, editable, and not saved until review. User checks against source.               |
+| AI quiz suggestion is wrong                      | Gemini's questions can be edited and are not saved until review. The user checks them against the note.         |
 
 ## Evaluation status
 
-Ten contract/edge cases run with deterministic fixtures in `server/test/live-cases.test.js`; they evaluate input gating and output validation, **not real-model factual accuracy**. A separate opt-in script sends five synthetic passages to Gemini after `ALLOW_GEMINI_TEST_DATA=true` and a server key are set. No key was supplied for this project work, so live model outputs and accuracy have **not** yet been evaluated. See [`TESTING.md`](TESTING.md).
+Ten contract/edge cases run with deterministic fixtures in `server/test/live-cases.test.js`; they evaluate input gating and output validation, **not real-model factual accuracy**. Service tests also check that the prompt requests varied full questions and that obvious cloze stems are rejected. A separate opt-in script sends five synthetic passages to Gemini after `ALLOW_GEMINI_TEST_DATA=true` and a server key are set. No key was supplied for this project work, so live model outputs and accuracy have **not** yet been evaluated. See [`TESTING.md`](TESTING.md).

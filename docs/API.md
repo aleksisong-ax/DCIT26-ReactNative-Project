@@ -1,6 +1,6 @@
 # StudyPrep API contract
 
-Base URL for a local Compose run: `http://localhost:4000`. Current hosted demo API base URL: `https://dcit26-reactnative-project.onrender.com` (Render); `GET /api/health` returned `{ "status": "ok", "service": "studyprep-api" }`. The hosted API's health check does not replace an end-to-end account/sync test. The live GitHub Pages UI deployment currently lacks this base URL in its JavaScript bundle; set the repository Actions variable `EXPO_PUBLIC_API_URL` to the hosted base URL and redeploy to enable cloud requests. Configure EAS Preview separately for APK builds. JSON errors have the shape `{ "error": { "code", "message", "details?" } }`. The API never returns stack traces or raw Gemini error bodies.
+Base URL for a local Compose run: `http://localhost:4000`. Hosted demo API base URL: `https://dcit26-reactnative-project.onrender.com` (Render); `GET /api/health` returns `{ "status": "ok", "service": "studyprep-api" }`. Cloud features require the client build-time `EXPO_PUBLIC_API_URL` value to be configured. Configure EAS Preview separately for APK builds. JSON errors have the shape `{ "error": { "code", "message", "details?" } }`. The API never returns stack traces or raw Gemini error bodies.
 
 ## Health
 
@@ -42,6 +42,36 @@ Requires `Authorization: Bearer <JWT>`. Returns the authenticated account ID and
 
 Tokens are signed with server-only `JWT_SECRET` and expire according to `JWT_TTL` (default `7d`). The client stores the token in AsyncStorage; this is a prototype tradeoff, not encrypted token storage.
 
+## Profile
+
+All profile routes require `Authorization: Bearer <JWT>` and are scoped to the signed-in account. Profile pictures are stored with the user's MongoDB account, not as study materials. A friend's profile is readable only after both accounts have accepted a friend request; there is no public profile directory or email search.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| `GET` | `/api/profile` | Read the signed-in account's display name, optional avatar data URL, and built-in completed-lecture list. |
+| `PUT` | `/api/profile` | Set `{ "displayName": "Learner" }` (1–32 trimmed characters). |
+| `PUT` | `/api/profile/avatar` | Upload a raw JPEG, PNG, or WebP body (`Content-Type: image/jpeg`, etc.); maximum 512 KB. Images are checked against their file signature. |
+| `DELETE` | `/api/profile/avatar` | Remove the signed-in account's picture. |
+| `PUT` | `/api/profile/completed-lectures/:lessonId` | Mark one allow-listed built-in lecture as finished; idempotent. |
+| `DELETE` | `/api/profile/completed-lectures/:lessonId` | Remove a built-in lecture from the signed-in user's finished list. |
+
+The app reduces selected pictures to a small JPEG before sending them. Avatar uploads are authenticated and rate-limited. Owner-profile and friend-list responses omit email addresses; the friend-profile route returns only the allow-listed fields after confirming an accepted relationship.
+
+## Friends and finished lessons
+
+All routes below require a bearer token. Friend discovery uses a private 10-character invite code (letters and digits with visually ambiguous characters omitted); the code is only returned to its owner. Sending a request does not expose the receiver's email and never creates a friendship until the receiver accepts. The app has no public profile directory or email search.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| `GET` | `/api/friends/invite-code` | Return or create the signed-in user's own invite code. |
+| `GET` | `/api/friends` | List accepted friends and incoming/outgoing pending requests; no emails or avatars are included. Pending-request summaries reveal only the sender's display name and request date so the recipient can review it; they never expose the picture, progress, email, invite code, or full profile. |
+| `POST` | `/api/friends/requests` | Send `{ "inviteCode": "AB3CDEFGHJ" }`; returns `201` for a new request. |
+| `PUT` | `/api/friends/requests/:requestId` | Apply `{ "action": "accept" | "decline" | "cancel" }`; only the appropriate recipient/sender can act. |
+| `GET` | `/api/friends/:friendId/profile` | Read a friend's display name, avatar, and completed built-in lectures, only while an accepted friendship exists. |
+| `DELETE` | `/api/friends/:friendId` | End an accepted friendship; both accounts lose friend-profile access. |
+
+Completed lesson data is limited to the six built-in lecture IDs in `server/src/lectures.js` (including `basic-economy`). The user must manually mark a lesson finished. An accepted friend can see its title and completion date, but not email, custom notes/materials, quiz answers, or study-time estimates. Friend invite requests are limited to twelve per IP per hour.
+
 ## Materials (CRUD)
 
 All material routes require a bearer token and operate only on records where `ownerId` equals the authenticated account.
@@ -75,7 +105,7 @@ Endpoints:
 | `PATCH`  | `/api/materials/:id` | Update only `{ "title": "New title" }`.                           |
 | `DELETE` | `/api/materials/:id` | Delete an owned material; success is `204`.                       |
 
-The Expo client uses `PUT` for offline-queue replay and whole-material updates; title edits and deletes are persisted through the same API resource. Import source images/PDFs are not material records and are never uploaded.
+The Expo client uses `PUT` for offline-queue replay and whole-material updates; title edits and deletes are persisted through the same API resource. Imported study source images/PDFs are not material records and are never uploaded. Profile avatars are uploaded separately only after account sign-in.
 
 ## AI route
 
@@ -100,8 +130,8 @@ Provider key/quota errors return a generic, actionable message. No provider requ
 
 ## Security and errors
 
-- JSON body limit: 512 KB (notes and materials have narrower schema limits).
-- Login/register routes: eight requests per IP per 15 minutes. Password reset routes: six requests per IP per 15 minutes plus a one-minute resend cooldown per account. AI route: five per IP per hour. On Render, configure `TRUST_PROXY=1`; local direct access defaults to trusting no forwarded headers. Never use the unrestricted `true` setting.
+- JSON body limit: 512 KB (notes and materials have narrower schema limits). Raw profile-picture uploads are capped at 512 KB and allow only JPEG, PNG, or WebP signatures.
+- Login/register routes: eight requests per IP per 15 minutes. Password reset routes: six requests per IP per 15 minutes plus a one-minute resend cooldown per account. AI route: five per IP per hour. Profile picture upload/delete and friend-request creation: twelve requests per IP per hour. On Render, configure `TRUST_PROXY=1`; local direct access defaults to trusting no forwarded headers. Never use the unrestricted `true` setting.
 - Password reset uses SMTP configured only on the API host (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`). No reset email is sent until all required SMTP settings are valid.
 - CORS uses the `CLIENT_ORIGINS` allowlist. Native clients generally omit `Origin`; they still require bearer auth.
 - Common status codes: `400` invalid input or reset code, `401` no/invalid session, `403` account not eligible, `404` not found, `409` duplicate account/material, `413` oversized body, `422` insufficient AI source content, `429` rate/quota limit, `500` generic server error, `503` key/network or SMTP reset configuration unavailable.

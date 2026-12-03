@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="620" viewBox="0 0 1040 620" role="img" aria-labelledby="title desc">
   <title id="title">StudyPrep system architecture</title>
-  <desc id="desc">Expo React Native client with local storage and OCR, Express API with validation and authentication, MongoDB persistence, and a consent-gated selected-text-only Gemini route.</desc>
+  <desc id="desc">The app reads files and pictures on the device, stores study materials locally, and can sync them to an account. An Express API checks account requests and can send only user-selected, approved text to Gemini.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#5a37c8"/></marker>
     <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#208264"/></marker>
@@ -14,7 +14,7 @@
   <rect class="box client" x="40" y="105" width="300" height="360"/>
   <text class="head" x="64" y="140">Expo / React Native client</text>
   <text class="text" x="64" y="180">• Notes, quizzes, flashcards</text>
-  <text class="text" x="64" y="210">• Import preview + local OCR</text>
+  <text class="text" x="64" y="210">• Read document/picture text here</text>
   <text class="text" x="64" y="240">• Highlighted passage selector</text>
   <text class="text" x="64" y="270">• Explicit per-request consent</text>
   <text class="text" x="64" y="300">• Review/edit AI quiz before save</text>
@@ -59,6 +59,6 @@
   <text class="small" x="685" y="468">validated JSON</text>
 
   <rect x="40" y="520" width="955" height="62" rx="14" fill="#fff" stroke="#e5ddec"/>
-  <text class="text" x="65" y="548">Offline fallback: local notes, manual quiz editor, device OCR, and transparent cloze drafts.</text>
-  <text class="small" x="65" y="570">No source media is uploaded. A generated quiz is persisted only after the user reviews and saves it.</text>
+  <text class="text" x="65" y="548">Offline: add text by hand, make your own quiz, and use simple study suggestions.</text>
+  <text class="small" x="65" y="570">Source files are not uploaded. AI quiz questions are saved only after the user checks and saves them.</text>
 </svg>

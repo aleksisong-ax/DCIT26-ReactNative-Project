@@ -88,9 +88,9 @@ function getOcrProgressLabel(progress) {
     progress?.status === "recognizing text" &&
     Number.isFinite(progress.progress)
   ) {
-    return `Recognizing text locally · ${Math.round(progress.progress * 100)}%`;
+    return `Reading text from picture · ${Math.round(progress.progress * 100)}%`;
   }
-  return "Preparing local OCR…";
+  return "Getting the picture ready…";
 }
 
 function isRecord(value) {
@@ -965,7 +965,7 @@ export default function MyMaterials({
     } catch (aiError) {
       setError(
         aiError?.message ||
-          "AI quiz generation failed. You can create or import a quiz locally instead.",
+          "Couldn't make an AI quiz. You can still create a quiz on this device.",
       );
     } finally {
       setAiGenerating(false);
@@ -1056,7 +1056,7 @@ export default function MyMaterials({
     if (requestId === null) return;
 
     setError("");
-    setImportProgress("Preparing local OCR…");
+    setImportProgress("Getting the picture ready…");
     try {
       const result = await extractDocumentText(asset, {
         useImageOcr: true,
@@ -1069,7 +1069,7 @@ export default function MyMaterials({
       if (!isCurrentImportRequest(requestId)) return;
       if (!result.text) {
         setError(
-          "No text could be recognized. Type or paste a transcription below.",
+          "We couldn't read text from this picture. Type or paste the words below.",
         );
         return;
       }
@@ -1092,7 +1092,7 @@ export default function MyMaterials({
         setError(
           ocrError instanceof DocumentImportError
             ? ocrError.message
-            : "Could not run local OCR. You can still type or paste a transcription below.",
+            : "Automatic reading didn't work. You can type or paste the words below.",
         );
       }
     } finally {
@@ -1159,8 +1159,8 @@ export default function MyMaterials({
     if (!drafts.length) {
       setError(
         skippedTypes.length
-          ? "No selected material type could be drafted from this text. Add more readable text or choose a manual editor."
-          : "Choose at least one material type to create.",
+          ? "We couldn't make study suggestions from this text. Add more text or choose a different material."
+          : "Choose at least one study material to make.",
       );
       return;
     }
@@ -1424,10 +1424,10 @@ export default function MyMaterials({
         subtitle={
           page === "create"
             ? aiGenerated
-              ? "AI draft · check every question and answer before saving."
-              : "Saved locally; synced to your account when connected."
+              ? "AI quiz suggestions · check every question and answer before saving."
+              : "Saved on this device; syncs to your account when connected."
             : page === "import"
-              ? "Source file and OCR stay local."
+              ? "Your original file stays on this device."
               : page === "ai"
                 ? "Only the text you select and confirm can be sent."
                 : page === "account"
@@ -1569,16 +1569,16 @@ export default function MyMaterials({
                   iconLeft="upload"
                   label={
                     importing
-                      ? importProgress || "Reading locally…"
-                      : "Import PDF, Office, PNG, or JPG"
+                      ? importProgress || "Reading your file…"
+                      : "Import PDF, Word, PowerPoint, or image"
                   }
                   onPress={pickDocument}
                   disabled={loading || !!storageError || importing || saving}
                 />
               </View>
               <Text style={styles.small}>
-                PDF, DOCX, PPTX, PNG, and JPG · up to 10 MB · local text
-                extraction; browser image OCR is optional
+                PDF, Word, PowerPoint, PNG, or JPG · up to 10 MB · text is read
+                on this device
               </Text>
               <Text style={[styles.heading, { marginTop: 32 }]}>
                 Your collection
@@ -1661,9 +1661,9 @@ export default function MyMaterials({
                       : "Sign in to StudyPrep"}
                   </Text>
                   <Text style={styles.intro}>
-                    Local notes, imports, OCR, quizzes, and flashcards remain
-                    usable without an account. An account enables MongoDB sync
-                    and the optional Gemini quiz workflow.
+                    You can create notes, import files, make quizzes, and study
+                    without an account. Connect an account to sync saved
+                    materials or use the optional Gemini quiz feature.
                   </Text>
                   <View style={styles.accountModeRow}>
                     {[
@@ -2192,8 +2192,8 @@ export default function MyMaterials({
               <Text style={styles.small}>
                 Generated questions are suggestions. They appear in the editor
                 for review and correction; nothing is saved until you press Save
-                material. If Gemini is unavailable, use local OCR, transparent
-                cloze drafts, or the manual editor.
+                material. If Gemini isn't available, make your own quiz or use
+                StudyPrep's simple flashcard and quiz suggestions.
               </Text>
             </>
           )}
@@ -2227,8 +2227,9 @@ export default function MyMaterials({
               {aiGenerated ? (
                 <View style={styles.noticeCard}>
                   <Text style={styles.noticeCardText}>
-                    AI-generated draft. Check each question, correct answer, and
-                    explanation against your source before saving or studying.
+                    Gemini made these questions as a starting point. Check
+                    every question, answer, and explanation against your notes
+                    before saving or studying.
                   </Text>
                 </View>
               ) : null}
@@ -2473,8 +2474,8 @@ export default function MyMaterials({
               </View>
               <Text style={styles.small}>
                 {session
-                  ? "Saved on this device and synced to your account when the API is online. If offline, local changes queue for the next sync."
-                  : "Saved locally on this device. Connect an account only if you want cloud sync."}
+                  ? "Saved on this device and in your account when you're online. If you're offline, it will sync when you reconnect."
+                  : "Saved on this device. Connect a StudyPrep account if you want to use these materials on other devices."}
               </Text>
             </>
           )}

@@ -4,7 +4,7 @@ Node.js/Express API for StudyPrep with MongoDB persistence and an optional serve
 
 ## Hosted demo
 
-The current API is deployed at `https://dcit26-reactnative-project.onrender.com` with MongoDB Atlas. Its `/api/health` endpoint has returned `{"status":"ok","service":"studyprep-api"}`. This confirms startup and database connectivity, but registration, cloud sync, and Gemini still require separate end-to-end verification. Password recovery will return a clear 503 until SMTP is configured. Keep `MONGODB_URI`, `JWT_SECRET`, SMTP credentials, and any `GEMINI_API_KEY` in the Render service's environment only.
+The previous API deployment at `https://dcit26-reactnative-project.onrender.com` uses MongoDB Atlas. Its `/api/health` endpoint has returned `{"status":"ok","service":"studyprep-api"}`. This confirms startup and database connectivity only. The profile-avatar, invite-code friendship, and completed-lecture API changes in this workspace are not deployed yet; deploy the API before testing these cloud features, then rebuild the client. Registration, cloud sync, and Gemini still need separate end-to-end verification. Password recovery will return a clear 503 until SMTP is configured. Keep `MONGODB_URI`, `JWT_SECRET`, SMTP credentials, and any `GEMINI_API_KEY` in the Render service's environment only.
 
 ## Run locally with Docker Compose
 
@@ -35,6 +35,8 @@ The seed uses `DEMO_EMAIL` and `DEMO_PASSWORD` from `server/.env`. It creates on
 - `GET /api/health`
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `POST /api/auth/password/forgot`, `POST /api/auth/password/reset`
+- `GET/PUT /api/profile`, avatar upload/delete, and allow-listed completed-lecture updates
+- `GET /api/friends/invite-code`, `GET /api/friends`, friend-request send/respond, accepted-friend profile view, and unfriend
 - `GET/POST /api/materials`, `GET/PUT/PATCH/DELETE /api/materials/:id`
 - `POST /api/ai/quiz` — adult-professional account, explicit per-call free-tier consent, and one selected plain-text passage only
 

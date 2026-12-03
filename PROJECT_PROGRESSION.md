@@ -19,5 +19,5 @@ The pictures in Week 1 are made from the design files in `docs/design/`. They sh
 
 - **Week 1:** First app idea, screens, and website.
 - **Week 2:** Notes, quizzes, flashcards, and practice.
-- **Week 3:** Full app visual redesign, math lessons, document import, local study drafts, AI consent screens, and Android app setup.
+- **Week 3:** Full app visual redesign, math lessons, document import, on-device study suggestions, AI consent screens, and Android app setup.
 - **Week 4:** Left empty for the final app.

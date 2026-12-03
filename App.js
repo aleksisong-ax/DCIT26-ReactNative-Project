@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { builtInPracticeAdditions } from './src/builtInPracticeAdditions';
 import MyMaterials from './src/MyMaterials';
 import ProfileSettings from './src/ProfileSettings';
+import FriendsScreen from './src/FriendsScreen';
 import AppIcon from './src/AppIcon';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
 import {
@@ -18,10 +20,22 @@ import useReducedMotion from './src/useReducedMotion';
 import ElementaryMath from './src/ElementaryMath';
 import WebHoverMotion from './src/WebHoverMotion';
 import {
+  getProfile,
+  isApiConfigured,
+  loadStoredSession,
+  setLectureCompletion,
+} from './src/studyPrepApi';
+import {
+  completedLecturesCacheKey,
+  completedLecturesQueueKey,
+  profileAvatarCacheKey,
+} from './src/profileStorage';
+import {
   SafeAreaView,
   ScrollView,
   View,
   Text,
+  Linking,
   TextInput,
   Image,
   Pressable,
@@ -43,6 +57,23 @@ const sampleUnits = [
     question: 'Which method asks you to retrieve information from memory?',
     options: ['Active recall', 'Passive rereading', 'Highlighting'],
     answer: 0,
+    flashcards: [
+      { front: 'What is active recall?', back: 'Try to retrieve an idea from memory before checking your notes.' },
+      { front: 'What is spaced practice?', back: 'Review material in shorter sessions spread over time instead of cramming.' },
+      { front: 'What is interleaving?', back: 'Mix related topics or problem types during practice instead of doing one type in a long block.' },
+      { front: 'What does elaboration mean in studying?', back: 'Explain why an idea works or connect it to a familiar example.' },
+      { front: 'How does useful feedback help?', back: 'It shows what you understood, reveals gaps, and guides what to practise next.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'Which activity gives you practice retrieving information?', options: ['Close your notes and write what you remember', 'Reread a page without pausing', 'Copy a definition word for word', 'Highlight every sentence'], answer: 0, explanation: 'Trying to produce an answer from memory is active recall.' },
+      { type: 'multiple', question: 'Which plan uses spaced practice?', options: ['Study one topic for four hours the night before', 'Review briefly on several days this week', 'Read the same page once', 'Skip review after the first lesson'], answer: 1, explanation: 'Spacing separates review sessions so you practise recalling material over time.' },
+      { type: 'multiple', question: 'What is an example of interleaving?', options: ['Solve only one kind of equation for an hour', 'Mix several related problem types in one practice set', 'Read the answer key before attempting questions', 'Study without taking breaks'], answer: 1, explanation: 'Interleaving mixes topics or problem types so you practise choosing the right approach.' },
+      { type: 'multiple', question: 'What is a useful way to use feedback after a practice question?', options: ['Ignore it if the answer was difficult', 'Compare your answer with the explanation and correct any gap', 'Memorize only the letter of the answer', 'Avoid trying the question again'], answer: 1, explanation: 'Feedback is most useful when you use it to correct misunderstandings and guide another attempt.' },
+      { type: 'multiple', question: 'Which study action uses elaboration?', options: ['Explain why a new idea works using an example', 'Copy a paragraph without thinking about it', 'Look only at the page title', 'Stop when you reach a hard word'], answer: 0, explanation: 'Elaboration connects new information to reasons, examples, or knowledge you already have.' },
+      { type: 'identification', question: 'What is the practice of trying to retrieve information from memory called?', answer: 'active recall', acceptedAnswers: ['retrieval practice', 'active retrieval'], explanation: 'Active recall, also called retrieval practice, asks you to bring information to mind.' },
+      { type: 'identification', question: 'What is reviewing material in sessions spread across time called?', answer: 'spaced practice', acceptedAnswers: ['spaced repetition', 'spacing'], explanation: 'Spaced practice distributes learning and review across multiple sessions.' },
+      { type: 'identification', question: 'What is mixing related topics or problem types during practice called?', answer: 'interleaving', acceptedAnswers: ['interleaved practice', 'mixed practice'], explanation: 'Interleaving alternates between related kinds of material or problems.' },
+    ],
     summary:
       'Active recall and spaced repetition help make study sessions more effective. Test yourself, then revisit ideas over time.',
   },
@@ -57,6 +88,23 @@ const sampleUnits = [
     question: 'What can help you study more consistently?',
     options: ['A regular routine', 'Skipping practice', 'Studying only once'],
     answer: 0,
+    flashcards: [
+      { front: 'What are the three parts of a simple habit loop?', back: 'A cue or trigger, a routine or action, and a reward or result.' },
+      { front: 'What is an implementation intention?', back: 'A specific if-then plan that links a cue to an action, such as “After lunch, I will review for ten minutes.”' },
+      { front: 'How can you make a new habit easier to start?', back: 'Reduce friction: prepare what you need and make the first step small and clear.' },
+      { front: 'What is a helpful way to track a routine?', back: 'Record whether you did the planned action so you can notice patterns and adjust.' },
+      { front: 'What should you do after missing one planned study session?', back: 'Resume at the next planned opportunity; one missed day does not erase earlier practice.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'Which is the clearest study cue?', options: ['Study more sometime', 'After breakfast, sit at my desk and review for ten minutes', 'Be more organized', 'Try harder next week'], answer: 1, explanation: 'A useful cue is specific and tied to a recognizable moment or event.' },
+      { type: 'multiple', question: 'Which sentence is an if-then plan?', options: ['I hope to read more', 'When I finish dinner, I will read one page', 'Reading is important', 'I should study eventually'], answer: 1, explanation: 'An implementation intention connects a cue (“when…”) with a planned action (“I will…”).' },
+      { type: 'multiple', question: 'What can reduce friction for a planned study routine?', options: ['Put the materials you need in one easy-to-reach place', 'Add more steps before you can begin', 'Wait until you feel perfectly motivated', 'Keep changing the time and place'], answer: 0, explanation: 'Preparing materials ahead of time makes the first action easier to begin.' },
+      { type: 'multiple', question: 'You missed one study session. What is a helpful next step?', options: ['Give up on the whole routine', 'Resume at the next planned time', 'Double every future session', 'Wait until the next month to restart'], answer: 1, explanation: 'A flexible routine makes it easier to return after an interruption without treating one miss as failure.' },
+      { type: 'multiple', question: 'Why might you track a new routine?', options: ['To notice patterns and see whether the plan is working', 'To punish yourself for every missed day', 'To avoid making any changes', 'To replace the action with a checklist'], answer: 0, explanation: 'Simple tracking can make progress visible and help you adjust an unrealistic plan.' },
+      { type: 'identification', question: 'What is the trigger or prompt that starts a habit called?', answer: 'cue', acceptedAnswers: ['trigger', 'prompt'], explanation: 'A cue is a signal or situation that reminds you to begin an action.' },
+      { type: 'identification', question: 'What is a specific if-then plan for carrying out an action called?', answer: 'implementation intention', acceptedAnswers: ['if-then plan', 'if then plan'], explanation: 'An implementation intention specifies when or where you will do a behaviour.' },
+      { type: 'identification', question: 'In a cue-routine-reward loop, what is the action itself called?', answer: 'routine', acceptedAnswers: ['action', 'behaviour', 'behavior'], explanation: 'The routine is the behaviour you carry out after the cue.' },
+    ],
     summary:
       'Small, consistent study sessions can be easier to maintain than occasional long sessions.',
   },
@@ -71,6 +119,23 @@ const sampleUnits = [
     question: 'Which can support focused study?',
     options: ['More notifications', 'Fewer distractions', 'Multitasking constantly'],
     answer: 1,
+    flashcards: [
+      { front: 'What is single-tasking?', back: 'Give your attention to one clearly defined task instead of switching between several at once.' },
+      { front: 'What is timeboxing?', back: 'Reserve a planned block of time for one task, with a clear start and finish.' },
+      { front: 'What makes a task easier to start?', back: 'Define one small, concrete next action rather than a vague goal.' },
+      { front: 'How can your environment support focus?', back: 'Reduce likely interruptions and place the materials you need within reach.' },
+      { front: 'Why plan breaks during long work?', back: 'A brief pause can give your attention a chance to recover before the next work block.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'Which is the clearest task to begin?', options: ['Be productive', 'Work on school', 'Write three bullet points for the report outline', 'Finish everything'], answer: 2, explanation: 'A specific next action is easier to start and check than a broad intention.' },
+      { type: 'multiple', question: 'Which is an example of timeboxing?', options: ['Keep working until you feel tired', 'Reserve 25 minutes to draft one section', 'Switch tasks every minute', 'Wait for a free afternoon'], answer: 1, explanation: 'Timeboxing assigns a planned time period to a task.' },
+      { type: 'multiple', question: 'A phone notification interrupts a reading task. What could help next time?', options: ['Turn off non-essential alerts for the planned focus period', 'Open more apps at once', 'Keep checking the phone every few seconds', 'Choose a harder place to work'], answer: 0, explanation: 'Reducing avoidable interruptions can make it easier to keep attention on one task.' },
+      { type: 'multiple', question: 'A large assignment feels difficult to begin. What is a useful first move?', options: ['Wait until you feel fully motivated', 'Choose a small first action, such as opening the brief and listing requirements', 'Try to finish every part immediately', 'Avoid looking at the assignment'], answer: 1, explanation: 'Breaking a large task into a small next step lowers the barrier to getting started.' },
+      { type: 'multiple', question: 'What is a sensible way to handle a long study block?', options: ['Plan a short break between focused work periods', 'Skip breaks even when exhausted', 'Add unrelated tasks to every work period', 'Work with every notification turned on'], answer: 0, explanation: 'Planned breaks can help you reset attention before returning to the task.' },
+      { type: 'identification', question: 'What is reserving a planned time block for a task called?', answer: 'timeboxing', acceptedAnswers: ['time boxing'], explanation: 'Timeboxing gives a task a defined period on your schedule.' },
+      { type: 'identification', question: 'What is focusing on one task at a time called?', answer: 'single-tasking', acceptedAnswers: ['single tasking', 'focused work'], explanation: 'Single-tasking means keeping attention on one task rather than rapidly switching.' },
+      { type: 'identification', question: 'What do we call an interruption that pulls attention away from a task?', answer: 'distraction', acceptedAnswers: ['interruption'], explanation: 'A distraction is something that diverts attention from the task in front of you.' },
+    ],
     summary: 'Choose a clear task, reduce distractions, and take breaks when needed.',
   },
   {
@@ -84,6 +149,23 @@ const sampleUnits = [
     question: 'What is spaced repetition?',
     options: ['Reviewing at intervals', 'Reading once', 'Avoiding practice'],
     answer: 0,
+    flashcards: [
+      { front: 'What is retrieval practice?', back: 'Practise bringing information to mind without looking at the answer first.' },
+      { front: 'What is spaced review?', back: 'Return to material in separate sessions over time instead of reviewing it all at once.' },
+      { front: 'What is chunking?', back: 'Group related details into meaningful units that are easier to hold and recall.' },
+      { front: 'How can an example help memory?', back: 'It connects an abstract idea to a concrete situation you can picture or explain.' },
+      { front: 'How does sleep support remembering?', back: 'Adequate sleep supports learning and memory processes; it cannot replace practice, but it helps the brain work well.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'Which activity is retrieval practice?', options: ['Try to answer a question before checking your notes', 'Read the answer several times without pausing', 'Copy the page into a notebook', 'Look only at the headings'], answer: 0, explanation: 'Retrieval practice asks you to recall information rather than only re-read it.' },
+      { type: 'multiple', question: 'Which review plan uses spacing?', options: ['Review the whole unit once, months later', 'Study a short set today and revisit it on later days', 'Repeat one sentence for an hour', 'Avoid reviewing after class'], answer: 1, explanation: 'Spacing spreads practice across time and creates repeated recall opportunities.' },
+      { type: 'multiple', question: 'A learner remembers “HOMES” to recall the Great Lakes. What memory tool is this most like?', options: ['Chunking or a mnemonic', 'Multitasking', 'Cramming', 'Passive listening'], answer: 0, explanation: 'A mnemonic groups information into a compact, meaningful cue.' },
+      { type: 'multiple', question: 'How could you make a new concept easier to remember?', options: ['Connect it to a familiar example and explain the connection', 'Avoid thinking about what it means', 'Read it once while distracted', 'Remove all examples'], answer: 0, explanation: 'Meaningful connections and examples give you more cues for remembering an idea.' },
+      { type: 'multiple', question: 'Which choice best supports learning before a test?', options: ['Use practice questions and get adequate sleep', 'Stay up all night and skip recall practice', 'Read notes only while multitasking', 'Wait until the test begins to review'], answer: 0, explanation: 'Practice and adequate rest both support preparation; sleep does not replace studying.' },
+      { type: 'identification', question: 'What is grouping information into meaningful units called?', answer: 'chunking', acceptedAnswers: ['grouping into chunks'], explanation: 'Chunking turns separate details into larger meaningful units.' },
+      { type: 'identification', question: 'What is spreading review sessions over time called?', answer: 'spaced practice', acceptedAnswers: ['spacing', 'spaced repetition', 'spaced review'], explanation: 'Spaced practice revisits material across separate sessions.' },
+      { type: 'identification', question: 'What kind of practice asks you to bring an answer to mind without looking?', answer: 'retrieval practice', acceptedAnswers: ['active recall', 'recall practice'], explanation: 'Retrieval practice strengthens the act of recalling information.' },
+    ],
     summary: 'Reviewing ideas over time gives you repeated opportunities to recall them.',
   },
   {
@@ -97,16 +179,151 @@ const sampleUnits = [
     question: 'Which celestial body is Earth’s natural satellite?',
     options: ['The Moon', 'Mars', 'Venus'],
     answer: 0,
+    flashcards: [
+      { front: 'What causes day and night on Earth?', back: 'Earth’s rotation on its axis brings different places into and out of sunlight.' },
+      { front: 'How long does Earth take to orbit the Sun?', back: 'About one year—roughly 365 and one-quarter days.' },
+      { front: 'What kind of object is the Sun?', back: 'The Sun is a star. Earth and other planets orbit it.' },
+      { front: 'Why does the Moon look bright in the night sky?', back: 'It reflects sunlight; it does not make visible light like a star.' },
+      { front: 'Name three main stages of the water cycle.', back: 'Evaporation, condensation, and precipitation; water also collects and flows back into bodies of water.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'What causes day and night?', options: ['Earth rotating on its axis', 'The Moon orbiting Earth', 'The Sun orbiting Earth each day', 'Clouds moving across the sky'], answer: 0, explanation: 'As Earth rotates, each location turns toward and away from sunlight.' },
+      { type: 'multiple', question: 'About how long does Earth take to complete one orbit around the Sun?', options: ['One day', 'One month', 'One year', 'One decade'], answer: 2, explanation: 'Earth completes one revolution around the Sun in about a year.' },
+      { type: 'multiple', question: 'Where does the Moon’s visible light mainly come from?', options: ['Sunlight reflected from its surface', 'A light bulb inside the Moon', 'Earth’s oceans', 'Lightning on the Moon'], answer: 0, explanation: 'The Moon reflects sunlight toward Earth.' },
+      { type: 'multiple', question: 'What is a major cause of Earth’s seasons?', options: ['Earth’s tilted axis as it orbits the Sun', 'Earth moving much closer to the Sun each summer', 'The Moon changing its shape', 'The Sun switching off in winter'], answer: 0, explanation: 'Earth’s axial tilt changes the angle and length of sunlight through the year.' },
+      { type: 'multiple', question: 'What happens during condensation in the water cycle?', options: ['Water vapour cools and forms liquid droplets', 'Liquid water becomes water vapour', 'Water falls from clouds as rain', 'Ice disappears into the soil'], answer: 0, explanation: 'Condensation occurs when water vapour cools and forms liquid droplets, such as in clouds.' },
+      { type: 'identification', question: 'What is Earth’s natural satellite called?', answer: 'the moon', acceptedAnswers: ['moon'], explanation: 'The Moon is Earth’s natural satellite.' },
+      { type: 'identification', question: 'What process changes liquid water into water vapour?', answer: 'evaporation', acceptedAnswers: ['vaporization', 'vaporisation'], explanation: 'Evaporation changes liquid water at a surface into water vapour.' },
+      { type: 'identification', question: 'What is the path a planet follows around a star called?', answer: 'orbit', acceptedAnswers: ['orbital path'], explanation: 'An orbit is the path an object follows around another object in space.' },
+    ],
     summary:
       'General knowledge connects useful facts from science, geography, history, and everyday life. Learn facts in context, check them against reliable sources, and connect new ideas to what you already know. For example, Earth rotates about every 24 hours, orbits the Sun each year, and has one natural satellite: the Moon.',
   },
+  {
+    id: 'basic-economy',
+    title: 'Basic Economy',
+    tag: 'ECONOMICS BASICS',
+    group: 'Economics',
+    color: '#286b55',
+    accent: '#a7d8bb',
+    fact: 'Economics studies how people make choices with limited resources. Demand describes buyers; supply describes sellers.',
+    question: 'On a hot day, more customers want cold drinks, but a shop’s stock has not changed yet. What may happen first?',
+    options: [
+      'Demand rises; a shortage or upward price pressure may follow.',
+      'Supply automatically rises to match every buyer.',
+      'The drinks stop being scarce.',
+      'Demand falls because the day is hot.',
+    ],
+    answer: 0,
+    flashcards: [
+      { front: 'What does scarcity mean in economics?', back: 'People have many wants, but the time and resources available to meet them are limited, so choices are necessary.' },
+      { front: 'What is opportunity cost?', back: 'The value of the next-best alternative you give up when you make a choice.' },
+      { front: 'What are four common productive resources?', back: 'Natural resources, labour, capital goods, and entrepreneurship.' },
+      { front: 'What does demand describe?', back: 'How much buyers are willing and able to purchase at different prices during a period of time.' },
+      { front: 'What does supply describe?', back: 'How much sellers are willing and able to offer at different prices during a period of time.' },
+      { front: 'What is market equilibrium?', back: 'The price and quantity where the amount buyers want equals the amount sellers offer.' },
+    ],
+    quizQuestions: [
+      { type: 'multiple', question: 'Why do people and societies have to make economic choices?', options: ['Resources and time are limited compared with wants', 'Every good is unlimited', 'Prices never change', 'People all want exactly the same things'], answer: 0, explanation: 'Scarcity means limited resources cannot satisfy every want, so choices and trade-offs are needed.' },
+      { type: 'multiple', question: 'You spend your Saturday studying instead of taking a paid shift. What is the opportunity cost?', options: ['The value of the next-best alternative you gave up, such as the shift earnings', 'Every activity you might ever do', 'The money you already saved last month', 'The cost of your textbooks only'], answer: 0, explanation: 'Opportunity cost is the next-best alternative forgone when you choose.' },
+      { type: 'multiple', question: 'Which is an example of capital as a productive resource?', options: ['A delivery van used by a business', 'Cash kept in a wallet', 'A customer’s preference', 'A rainy afternoon'], answer: 0, explanation: 'In this context, capital means produced tools or equipment used to make other goods and services.' },
+      { type: 'multiple', question: 'If the price of a product falls and other conditions stay the same, what usually happens to its quantity demanded?', options: ['It rises', 'It always falls to zero', 'It stays fixed by definition', 'It becomes the supply'], answer: 0, explanation: 'The law of demand predicts that buyers usually choose a greater quantity at a lower price, all else equal.' },
+      { type: 'multiple', question: 'At a price below market equilibrium, which situation may occur?', options: ['A shortage: buyers want more than sellers offer', 'A surplus: sellers offer more than buyers want', 'Demand and supply disappear', 'Every seller stops producing'], answer: 0, explanation: 'At a below-equilibrium price, quantity demanded can exceed quantity supplied.' },
+      { type: 'identification', question: 'What is the next-best alternative given up when you make a choice called?', answer: 'opportunity cost', acceptedAnswers: ['opportunity-cost'], explanation: 'Opportunity cost is the value of the next-best option you give up.' },
+      { type: 'identification', question: 'What term describes how much buyers are willing and able to purchase at different prices?', answer: 'demand', acceptedAnswers: ['market demand'], explanation: 'Demand describes buyers’ willingness and ability to purchase at different prices.' },
+      { type: 'identification', question: 'What is the price and quantity where quantity demanded equals quantity supplied called?', answer: 'equilibrium', acceptedAnswers: ['market equilibrium'], explanation: 'At equilibrium, the quantity buyers plan to buy matches the quantity sellers plan to sell.' },
+    ],
+    summary: 'An economy organizes resources to make and exchange goods and services.',
+    sections: [
+      {
+        heading: 'How an economy works',
+        body: 'An economy is the way people, businesses, and governments organize the making, exchange, and use of goods and services. Goods are physical products; services are useful activities people provide. In a market, buyers and sellers make choices that help shape what is produced and at what price. Every society faces three big questions: what to produce, how to produce it, and who receives it.',
+      },
+      {
+        heading: 'Scarcity, choices & trade-offs',
+        body: 'Time, skills, land, materials, and tools are limited, while people have many wants. Scarcity means we cannot choose everything, so we make trade-offs. The next-best option we give up is called the opportunity cost.',
+      },
+      {
+        heading: 'Resources used to produce',
+        body: 'Natural resources include land, water, energy, and raw materials. Labour is people’s time, effort, and skills. Capital means tools, machines, buildings, and software used to make other goods and services—not cash on its own. Entrepreneurship means organizing resources and taking on business risk. Knowledge and technology help put these resources to work.',
+      },
+      {
+        heading: 'Demand: buyers',
+        body: 'Demand is how much buyers are willing and able to buy at different prices over a period of time. If other conditions stay the same, a higher price usually means buyers choose a smaller quantity; a lower price usually means they choose more. Income, preferences, population, and related products can also affect demand; a change in one of these can shift how much buyers want at every price. For example, a product becoming more popular can raise demand.',
+      },
+      {
+        heading: 'Supply: sellers',
+        body: 'Supply is how much sellers are willing and able to offer at different prices over a period of time. If other conditions stay the same, a higher price often encourages sellers to offer more. Production costs, technology, weather, and other conditions can shift how much sellers offer at every price; for example, more expensive ingredients may reduce supply.',
+      },
+      {
+        heading: 'Prices, shortages & surpluses',
+        body: 'When the amount buyers want equals the amount sellers offer, the market is at equilibrium. At a price below equilibrium, buyers may want more than sellers offer—a shortage. At a price above equilibrium, sellers may offer more than buyers want—a surplus. In the simple model, shortages can put upward pressure on prices and surpluses downward pressure; real markets also depend on time, rules, and other forces.',
+      },
+      {
+        heading: 'How money and goods move',
+        body: 'Households provide labour and other resources to businesses and receive income. Businesses use those resources to make goods and services, then sell them to households. Household spending becomes income for businesses and other people: goods and services move one way, while money and income flow back. Governments also collect taxes, buy goods and services, and provide public services. This simple “circular flow” shows how choices are connected.',
+      },
+      {
+        heading: 'A simple example',
+        body: 'On a hot day, more people may want cold drinks. If a shop’s stock has not changed, it may run short. Sellers might restock or change prices. This is a simplified example: what happens depends on costs, competition, and other conditions.',
+      },
+    ],
+    sourceNote: 'Original StudyPrep lesson text informed by Steven A. Greenlaw and David Shapiro, Principles of Economics 2e (OpenStax, 2017). Concepts are summarized in new wording; no OpenStax passages or figures are reproduced. Source book license: CC BY 4.0.',
+    sourceLinks: [
+      {
+        label: 'Economics and scarcity',
+        url: 'https://openstax.org/books/principles-economics-2e/pages/1-1-what-is-economics-and-why-is-it-important',
+      },
+      {
+        label: 'Choices in a world of scarcity',
+        url: 'https://openstax.org/books/principles-economics-2e/pages/2-introduction-to-choice-in-a-world-of-scarcity',
+      },
+      {
+        label: 'Demand, supply & equilibrium',
+        url: 'https://openstax.org/books/principles-economics-2e/pages/3-1-demand-supply-and-equilibrium-in-markets-for-goods-and-services',
+      },
+    ],
+    sourceLicenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
+
+function getUnitFlashcards(unit) {
+  const base = Array.isArray(unit?.flashcards) && unit.flashcards.length > 0
+    ? unit.flashcards
+    : [{ front: `What’s one key idea from ${unit?.title || 'this unit'}?`, back: unit?.fact || '' }];
+  const additional = builtInPracticeAdditions[unit?.id]?.flashcards || [];
+  return [...base, ...additional];
+}
+
+function getUnitQuizQuestions(unit) {
+  let base = Array.isArray(unit?.quizQuestions) ? unit.quizQuestions : [];
+  if (base.length === 0 && unit?.question && Array.isArray(unit.options)) {
+    base = [{
+      type: 'multiple',
+      question: unit.question,
+      options: unit.options,
+      answer: unit.answer ?? 0,
+      explanation: 'Review the key idea in this unit and try again.',
+    }];
+  }
+  const additional = builtInPracticeAdditions[unit?.id]?.quizQuestions || [];
+  return [...base, ...additional];
+}
+
+function normalizeQuizAnswer(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[.,!?;:]/g, '')
+    .replace(/\s+/g, ' ');
+}
 
 const unitFilters = [
   'All',
   'Study skills',
   'Wellbeing',
   'General knowledge',
+  'Economics',
   'Mathematics',
 ];
 const MATERIALS_STORAGE_KEY = '@prepcrux/materials-v1';
@@ -158,6 +375,93 @@ function parseRecentLearning(raw) {
   return null;
 }
 
+function normalizeCompletedLectures(value) {
+  let entries = value;
+  if (typeof entries === 'string') {
+    try {
+      entries = JSON.parse(entries);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(entries)) return [];
+  const knownLectures = new Map(sampleUnits.map((unit) => [unit.id, unit]));
+  const normalized = new Map();
+  for (const entry of entries) {
+    const lessonId = typeof entry === 'string' ? entry : entry?.lessonId;
+    const unit = knownLectures.get(lessonId);
+    if (!unit || normalized.has(lessonId)) continue;
+    const completedAt = entry && typeof entry === 'object' && entry.completedAt
+      ? new Date(entry.completedAt)
+      : null;
+    if (!completedAt || !Number.isFinite(completedAt.getTime())) continue;
+    normalized.set(lessonId, {
+      lessonId,
+      title: unit.title,
+      completedAt: completedAt.toISOString(),
+    });
+  }
+  return Array.from(normalized.values()).sort((left, right) =>
+    right.completedAt.localeCompare(left.completedAt),
+  );
+}
+
+function normalizeLectureCompletionQueue(value) {
+  let entries = value;
+  if (typeof entries === 'string') {
+    try {
+      entries = JSON.parse(entries);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(entries)) return [];
+  const knownLectures = new Map(sampleUnits.map((unit) => [unit.id, unit]));
+  const operations = new Map();
+  for (const operation of entries) {
+    if (
+      !knownLectures.has(operation?.lessonId) ||
+      typeof operation?.isCompleted !== 'boolean'
+    ) continue;
+    const completedAt = operation.completedAt ? new Date(operation.completedAt) : null;
+    operations.set(operation.lessonId, {
+      lessonId: operation.lessonId,
+      isCompleted: operation.isCompleted,
+      completedAt: completedAt && Number.isFinite(completedAt.getTime())
+        ? completedAt.toISOString()
+        : null,
+    });
+  }
+  return Array.from(operations.values());
+}
+
+function applyPendingCompletionChanges(serverRecords, pendingOperations, cachedRecords) {
+  const knownLectures = new Map(sampleUnits.map((unit) => [unit.id, unit]));
+  const cachedById = new Map(cachedRecords.map((record) => [record.lessonId, record]));
+  const mergedById = new Map(serverRecords.map((record) => [record.lessonId, record]));
+  for (const operation of pendingOperations) {
+    const unit = knownLectures.get(operation.lessonId);
+    if (!unit) continue;
+    if (!operation.isCompleted) {
+      mergedById.delete(operation.lessonId);
+      continue;
+    }
+    const existing = mergedById.get(operation.lessonId);
+    const cached = cachedById.get(operation.lessonId);
+    const completedAt = operation.completedAt || cached?.completedAt || existing?.completedAt;
+    if (completedAt) {
+      mergedById.set(operation.lessonId, {
+        lessonId: operation.lessonId,
+        title: unit.title,
+        completedAt,
+      });
+    }
+  }
+  return Array.from(mergedById.values()).sort((left, right) =>
+    right.completedAt.localeCompare(left.completedAt),
+  );
+}
+
 function getRecentLearningCard(recentLearning) {
   const unitId =
     recentLearning?.type === 'unit' ||
@@ -171,7 +475,7 @@ function getRecentLearningCard(recentLearning) {
     const unitLabel = `Unit ${String(unitIndex + 1).padStart(2, '0')}`;
     if (recentLearning.type === 'activity') {
       const activityLabels = {
-        flashcard: 'Flashcard',
+        flashcard: 'Flashcards',
         quiz: 'Quick quiz',
         reviewer: 'Reviewer',
         summary: 'Summary',
@@ -252,8 +556,8 @@ function getHomeMaterialIcon(material) {
 const unitActivities = [
   {
     icon: 'layers',
-    title: 'Flashcard',
-    description: 'Flip to reveal a key idea',
+    title: 'Flashcards',
+    description: 'Review key ideas one card at a time',
     screen: 'flashcard',
     backgroundColor: '#ece5fb',
     iconColor: '#5e38c7',
@@ -261,7 +565,7 @@ const unitActivities = [
   {
     icon: 'list-checks',
     title: 'Quick quiz',
-    description: 'Put your knowledge to the test',
+    description: 'Multiple-choice and identification practice',
     screen: 'quiz',
     backgroundColor: '#f8e7ef',
     iconColor: '#97476c',
@@ -284,10 +588,12 @@ const unitActivities = [
   },
 ];
 
-function Button({ label, onPress, secondary = false, style, iconRight }) {
+function Button({ label, onPress, secondary = false, style, iconRight, disabled = false }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed, hovered, focused }) => [
         styles.button,
@@ -296,6 +602,7 @@ function Button({ label, onPress, secondary = false, style, iconRight }) {
         hovered && styles.buttonHovered,
         focused && styles.buttonFocused,
         pressed && styles.pressed,
+        disabled && styles.buttonDisabled,
       ]}
     >
       <View style={styles.buttonContent}>
@@ -478,11 +785,32 @@ export default function App() {
   const [homeMaterials, setHomeMaterials] = useState([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
   const [recentLearning, setRecentLearning] = useState(null);
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [completedLectures, setCompletedLectures] = useState([]);
+  const [savingLectureId, setSavingLectureId] = useState('');
+  const [lectureCompletionMessage, setLectureCompletionMessage] = useState('');
+  const completionLoadSequence = useRef(0);
+  const completionMutationSequence = useRef(0);
   const recentLearningLoaded = useRef(false);
   const [unitIndex, setUnitIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [flashcardIndex, setFlashcardIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [identificationAnswer, setIdentificationAnswer] = useState('');
+  const [quizQuestionIndex, setQuizQuestionIndex] = useState(0);
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizResults, setQuizResults] = useState({});
   const selectedUnit = sampleUnits[unitIndex];
+  const selectedUnitFlashcards = getUnitFlashcards(selectedUnit);
+  const activeFlashcard = selectedUnitFlashcards[flashcardIndex] || selectedUnitFlashcards[0];
+  const selectedUnitQuizQuestions = getUnitQuizQuestions(selectedUnit);
+  const activeQuizQuestion = selectedUnitQuizQuestions[quizQuestionIndex];
+  const quizScore = Object.values(quizResults).filter(Boolean).length;
+  const canSubmitQuizAnswer = activeQuizQuestion
+    ? activeQuizQuestion.type === 'identification'
+      ? identificationAnswer.trim().length > 0
+      : selectedAnswer !== null
+    : false;
   const allLibraryUnits = [
     ...sampleUnits.map((sampleUnit, position) => ({
       ...sampleUnit,
@@ -504,6 +832,64 @@ export default function App() {
     return matchesGroup && matchesQuery;
   });
   const recentLearningCard = getRecentLearningCard(recentLearning);
+  const selectedLectureCompleted = completedLectures.some(
+    (entry) => entry.lessonId === selectedUnit.id,
+  );
+
+  function resetPracticeProgress() {
+    setFlipped(false);
+    setFlashcardIndex(0);
+    setSelectedAnswer(null);
+    setIdentificationAnswer('');
+    setQuizQuestionIndex(0);
+    setQuizSubmitted(false);
+    setQuizResults({});
+  }
+
+  function checkCurrentQuizAnswer() {
+    if (!activeQuizQuestion || quizSubmitted) return;
+    let isCorrect = false;
+    if (activeQuizQuestion.type === 'identification') {
+      const response = normalizeQuizAnswer(identificationAnswer);
+      if (!response) return;
+      const acceptedAnswers = [
+        activeQuizQuestion.answer,
+        ...(activeQuizQuestion.acceptedAnswers || []),
+      ].map(normalizeQuizAnswer);
+      isCorrect = acceptedAnswers.includes(response);
+    } else {
+      if (selectedAnswer === null) return;
+      isCorrect = selectedAnswer === activeQuizQuestion.answer;
+    }
+    setQuizResults((current) => ({ ...current, [quizQuestionIndex]: isCorrect }));
+    setQuizSubmitted(true);
+  }
+
+  function advanceQuickQuiz() {
+    if (!quizSubmitted) return;
+    setQuizQuestionIndex((current) => Math.min(selectedUnitQuizQuestions.length, current + 1));
+    setSelectedAnswer(null);
+    setIdentificationAnswer('');
+    setQuizSubmitted(false);
+  }
+
+  function restartQuickQuiz() {
+    setQuizQuestionIndex(0);
+    setSelectedAnswer(null);
+    setIdentificationAnswer('');
+    setQuizSubmitted(false);
+    setQuizResults({});
+  }
+
+  function moveFlashcard(direction) {
+    const nextIndex = Math.max(
+      0,
+      Math.min(selectedUnitFlashcards.length - 1, flashcardIndex + direction),
+    );
+    if (nextIndex === flashcardIndex) return;
+    setFlashcardIndex(nextIndex);
+    setFlipped(false);
+  }
 
   useEffect(() => {
     if (!['home', 'library', 'progress'].includes(screen)) return undefined;
@@ -544,6 +930,115 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!['welcome', 'home', 'library', 'progress'].includes(screen)) return undefined;
+    const requestSequence = ++completionLoadSequence.current;
+    const mutationSequence = completionMutationSequence.current;
+    async function loadCompletedLectures() {
+      const session = await loadStoredSession();
+      const userId = session?.user?.id || '';
+      const storageKey = completedLecturesCacheKey(userId || 'device');
+      const queueKey = userId ? completedLecturesQueueKey(userId) : '';
+      const [cachedRaw, queueRaw] = await Promise.all([
+        AsyncStorage.getItem(storageKey).catch(() => null),
+        queueKey ? AsyncStorage.getItem(queueKey).catch(() => null) : Promise.resolve(null),
+      ]);
+      const cachedRecords = normalizeCompletedLectures(cachedRaw);
+      let pending = normalizeLectureCompletionQueue(queueRaw);
+      if (
+        requestSequence !== completionLoadSequence.current ||
+        mutationSequence !== completionMutationSequence.current
+      ) return;
+      setCompletedLectures(applyPendingCompletionChanges(cachedRecords, pending, cachedRecords));
+      if (!session?.token || !isApiConfigured()) return;
+      try {
+        const response = await getProfile(session.token);
+        if (
+          requestSequence !== completionLoadSequence.current ||
+          mutationSequence !== completionMutationSequence.current
+        ) return;
+        let serverRecords = normalizeCompletedLectures(response?.profile?.completedLectures);
+        const replayedOperations = [];
+        for (const operation of pending) {
+          if (
+            requestSequence !== completionLoadSequence.current ||
+            mutationSequence !== completionMutationSequence.current
+          ) return;
+          try {
+            const updateResponse = await setLectureCompletion(
+              session.token,
+              operation.lessonId,
+              operation.isCompleted,
+            );
+            serverRecords = normalizeCompletedLectures(updateResponse?.profile?.completedLectures);
+            replayedOperations.push(operation);
+          } catch {
+            break;
+          }
+        }
+        if (
+          requestSequence !== completionLoadSequence.current ||
+          mutationSequence !== completionMutationSequence.current
+        ) return;
+        if (replayedOperations.length) {
+          const latestQueueRaw = await AsyncStorage.getItem(queueKey).catch(() => null);
+          const latestQueue = normalizeLectureCompletionQueue(latestQueueRaw);
+          pending = latestQueue.filter((operation) =>
+            !replayedOperations.some((replayed) =>
+              replayed.lessonId === operation.lessonId &&
+              replayed.isCompleted === operation.isCompleted &&
+              replayed.completedAt === operation.completedAt,
+            ),
+          );
+          await AsyncStorage.setItem(queueKey, JSON.stringify(pending)).catch(() => {});
+        }
+        const records = applyPendingCompletionChanges(serverRecords, pending, cachedRecords);
+        setCompletedLectures(records);
+        await AsyncStorage.setItem(storageKey, JSON.stringify(records)).catch(() => {});
+      } catch {
+        // Keep the account-scoped cache and pending changes if cloud sync is temporarily unavailable.
+      }
+    }
+    loadCompletedLectures().catch(() => {});
+    return () => {
+      if (completionLoadSequence.current === requestSequence) {
+        completionLoadSequence.current += 1;
+      }
+    };
+  }, [screen]);
+
+  useEffect(() => {
+    if (screen !== 'home') return undefined;
+    let active = true;
+    async function refreshProfilePicture() {
+      try {
+        const session = await loadStoredSession();
+        if (!active) return;
+        if (!session?.token || !session?.user?.id) {
+          setProfilePicture(null);
+          return;
+        }
+        const cacheKey = profileAvatarCacheKey(session.user.id);
+        const cachedPicture = await AsyncStorage.getItem(cacheKey);
+        if (active && cachedPicture) setProfilePicture(cachedPicture);
+        if (!isApiConfigured()) return;
+
+        const response = await getProfile(session.token);
+        if (!active) return;
+        const picture = response?.profile?.avatarDataUrl || null;
+        setProfilePicture(picture);
+        if (picture) await AsyncStorage.setItem(cacheKey, picture);
+        else await AsyncStorage.removeItem(cacheKey);
+      } catch {
+        // Use the account-scoped cached picture when the API is offline.
+      }
+    }
+    refreshProfilePicture();
+    return () => {
+      active = false;
+    };
+  }, [screen]);
+
   function rememberRecentLearning(record) {
     if (!record) return;
     recentLearningLoaded.current = true;
@@ -552,6 +1047,84 @@ export default function App() {
       RECENT_LEARNING_STORAGE_KEY,
       JSON.stringify(record),
     ).catch(() => {});
+  }
+
+  async function toggleLectureCompletion(lessonId) {
+    const unit = sampleUnits.find((item) => item.id === lessonId);
+    if (!unit || savingLectureId) return;
+    completionMutationSequence.current += 1;
+    const wasCompleted = completedLectures.some((item) => item.lessonId === lessonId);
+    const completedAt = wasCompleted ? null : new Date().toISOString();
+    const optimisticRecords = wasCompleted
+      ? completedLectures.filter((item) => item.lessonId !== lessonId)
+      : normalizeCompletedLectures([
+          ...completedLectures,
+          { lessonId, completedAt },
+        ]);
+    setCompletedLectures(optimisticRecords);
+    setSavingLectureId(lessonId);
+    setLectureCompletionMessage('');
+
+    const session = await loadStoredSession();
+    const userId = session?.user?.id || '';
+    const storageKey = completedLecturesCacheKey(userId || 'device');
+    await AsyncStorage.setItem(storageKey, JSON.stringify(optimisticRecords)).catch(() => {});
+
+    if (!session?.token || !userId) {
+      setLectureCompletionMessage(
+        wasCompleted
+          ? 'Removed from this device. Connect an account to sync changes across devices.'
+          : 'Saved on this device only. Connect an account so accepted friends can see it.',
+      );
+      setSavingLectureId('');
+      return;
+    }
+
+    const queueKey = completedLecturesQueueKey(userId);
+    const queuedOperation = { lessonId, isCompleted: !wasCompleted, completedAt };
+    const existingQueue = normalizeLectureCompletionQueue(
+      await AsyncStorage.getItem(queueKey).catch(() => null),
+    );
+    const nextQueue = [
+      ...existingQueue.filter((operation) => operation.lessonId !== lessonId),
+      queuedOperation,
+    ];
+    await AsyncStorage.setItem(queueKey, JSON.stringify(nextQueue)).catch(() => {});
+
+    if (!isApiConfigured()) {
+      setLectureCompletionMessage(
+        wasCompleted
+          ? 'Removed on this device. The account change will sync when the cloud API is configured.'
+          : 'Saved on this device. It will sync when the cloud API is available; friends cannot see it until then.',
+      );
+      setSavingLectureId('');
+      return;
+    }
+
+    try {
+      const response = await setLectureCompletion(session.token, lessonId, !wasCompleted);
+      const serverRecords = normalizeCompletedLectures(response?.profile?.completedLectures);
+      setCompletedLectures(serverRecords);
+      await AsyncStorage.setItem(storageKey, JSON.stringify(serverRecords)).catch(() => {});
+      const latestQueue = normalizeLectureCompletionQueue(
+        await AsyncStorage.getItem(queueKey).catch(() => null),
+      );
+      const remainingQueue = latestQueue.filter((operation) => operation.lessonId !== lessonId);
+      await AsyncStorage.setItem(queueKey, JSON.stringify(remainingQueue)).catch(() => {});
+      setLectureCompletionMessage(
+        wasCompleted
+          ? 'Removed from your finished lessons and account.'
+          : 'Finished lesson synced. Accepted friends can see it.',
+      );
+    } catch (error) {
+      setLectureCompletionMessage(
+        wasCompleted
+          ? `Removed on this device; the change is queued for sync: ${error.message}`
+          : `Saved on this device; the change is queued for sync: ${error.message}`,
+      );
+    } finally {
+      setSavingLectureId('');
+    }
   }
 
   function openMaterials(returnScreen = screen, initialPage = 'list') {
@@ -613,14 +1186,14 @@ export default function App() {
     setLearningReturnTo(screen === 'library' ? 'library' : 'home');
     setActiveTab(screen === 'library' ? 'learn' : 'home');
     setUnitIndex(unitPosition);
-    setFlipped(false);
-    setSelectedAnswer(null);
+    resetPracticeProgress();
+    setLectureCompletionMessage('');
     if (unit) rememberRecentLearning({ type: 'unit', unitId: unit.id });
     setScreen('unit');
   }
   function openActivity(screenName) {
-    setFlipped(false);
-    setSelectedAnswer(null);
+    resetPracticeProgress();
+    setLectureCompletionMessage('');
     if (RECENT_ACTIVITY_SCREENS.includes(screenName)) {
       rememberRecentLearning({
         type: 'activity',
@@ -637,8 +1210,8 @@ export default function App() {
     setLearningReturnTo(returnScreen);
     setActiveTab(returnScreen === 'library' ? 'learn' : 'home');
     setUnitIndex(position);
-    setFlipped(false);
-    setSelectedAnswer(null);
+    resetPracticeProgress();
+    setLectureCompletionMessage('');
     rememberRecentLearning({ type: 'lecture', unitId });
     setScreen('summary');
   }
@@ -667,8 +1240,7 @@ export default function App() {
         setLearningReturnTo('home');
         setActiveTab('home');
         setUnitIndex(position);
-        setFlipped(false);
-        setSelectedAnswer(null);
+        resetPracticeProgress();
         setScreen(recentLearning.screen);
         return;
       }
@@ -711,13 +1283,22 @@ export default function App() {
             />
           ) : screen === 'profile' ? (
             <ProfileSettings
+              profilePicture={profilePicture}
+              onProfilePictureChange={setProfilePicture}
               onBack={() => setScreen('home')}
               onOpenMaterials={() => openMaterials('home')}
+              onOpenCloudSettings={() => openMaterials('home', 'account')}
+              onOpenFriends={() => setScreen('friends')}
+            />
+          ) : screen === 'friends' ? (
+            <FriendsScreen
+              onBack={() => setScreen('profile')}
               onOpenCloudSettings={() => openMaterials('home', 'account')}
             />
           ) : screen === 'home' ? (
             <HomeDashboard
               onContinue={resumeRecentLearning}
+              profilePicture={profilePicture}
               continueEyebrow={recentLearningCard.eyebrow}
               continueTitle={recentLearningCard.title}
               continueSubtitle={recentLearningCard.subtitle}
@@ -738,6 +1319,7 @@ export default function App() {
           ) : screen === 'progress' ? (
             <ProgressDashboard
               savedCount={materialsLoading ? null : homeMaterials.length}
+              completedLectureCount={completedLectures.length}
               onLearn={() => navigateTab('learn')}
               onMaterials={() => openMaterials('progress')}
             />
@@ -1136,7 +1718,13 @@ export default function App() {
                           </View>
                           <View style={styles.activityText}>
                             <Text style={styles.activityTitle}>{activity.title}</Text>
-                            <Text style={styles.activityDescription}>{activity.description}</Text>
+                            <Text style={styles.activityDescription}>
+                              {activity.screen === 'flashcard'
+                                ? `${selectedUnitFlashcards.length} cards · flip to review`
+                                : activity.screen === 'quiz'
+                                  ? `${selectedUnitQuizQuestions.length} questions · mixed practice`
+                                  : activity.description}
+                            </Text>
                           </View>
                           <AppIcon name="arrow-right" size={16} color="#846ba8" />
                         </Pressable>
@@ -1145,59 +1733,174 @@ export default function App() {
                   </>
                 ) : screen === 'flashcard' ? (
                   <>
-                    <Text style={styles.eyebrow}>FLASHCARD / 01 OF 01</Text>
-                    <Text style={styles.sectionTitle}>Let's remember this.</Text>
+                    <Text style={styles.eyebrow}>
+                      FLASHCARDS / {String(flashcardIndex + 1).padStart(2, '0')} OF {String(selectedUnitFlashcards.length).padStart(2, '0')}
+                    </Text>
+                    <Text style={styles.sectionTitle}>Recall the idea.</Text>
                     <View style={{ height: 20 }} />
                     <FlipCard
                       flipped={flipped}
                       onFlip={() => setFlipped((value) => !value)}
-                      front={`What's one key idea from ${selectedUnit.title.toLowerCase()}?`}
-                      back={selectedUnit.fact}
-                      frontLabel="QUICK QUESTION"
-                      backLabel="THE IDEA"
+                      front={activeFlashcard.front}
+                      back={activeFlashcard.back}
+                      frontLabel="PROMPT"
+                      backLabel="ANSWER"
                       cardStyle={styles.flashcard}
                       labelStyle={styles.flashLabel}
                       textStyle={styles.flashText}
                       hintStyle={styles.flashHint}
                     />
-                  </>
-                ) : screen === 'quiz' ? (
-                  <>
-                    <Text style={styles.eyebrow}>QUICK QUIZ / 01 OF 01</Text>
-                    <Text style={styles.sectionTitle}>Give it a try.</Text>
-                    <Text style={styles.question}>{selectedUnit.question}</Text>
-                    {selectedUnit.options.map((option, optionIndex) => (
+                    <View style={styles.flashcardNavigation}>
                       <Pressable
-                        key={option}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: selectedAnswer === optionIndex }}
-                        onPress={() => setSelectedAnswer(optionIndex)}
+                        accessibilityLabel="Previous flashcard"
+                        accessibilityState={{ disabled: flashcardIndex === 0 }}
+                        disabled={flashcardIndex === 0}
+                        onPress={() => moveFlashcard(-1)}
                         style={({ pressed, hovered, focused }) => [
-                          styles.option,
-                          selectedAnswer === optionIndex && styles.optionSelected,
-                          hovered && styles.controlHovered,
+                          styles.flashcardNavButton,
+                          flashcardIndex === 0 && styles.flashcardNavButtonDisabled,
+                          hovered && interaction.hovered,
                           focused && interaction.focus,
                           pressed && interaction.pressed,
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.optionText,
-                            selectedAnswer === optionIndex && styles.optionSelectedText,
-                          ]}
-                        >
-                          {String.fromCharCode(65 + optionIndex)}. {option}
-                        </Text>
+                        <AppIcon name="chevron-left" size={16} color="#5d38bd" />
+                        <Text style={styles.flashcardNavLabel}>Previous</Text>
                       </Pressable>
-                    ))}
-                    {selectedAnswer !== null && (
-                      <Entrance>
-                        <Text accessibilityLiveRegion="polite" style={styles.feedback}>
-                          {selectedAnswer === selectedUnit.answer
-                            ? 'That’s right! Nice work.'
-                            : 'Not quite. Try another answer.'}
+                      <Text style={styles.flashcardNavCount}>
+                        {flashcardIndex + 1} / {selectedUnitFlashcards.length}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Next flashcard"
+                        accessibilityState={{ disabled: flashcardIndex === selectedUnitFlashcards.length - 1 }}
+                        disabled={flashcardIndex === selectedUnitFlashcards.length - 1}
+                        onPress={() => moveFlashcard(1)}
+                        style={({ pressed, hovered, focused }) => [
+                          styles.flashcardNavButton,
+                          flashcardIndex === selectedUnitFlashcards.length - 1 && styles.flashcardNavButtonDisabled,
+                          hovered && interaction.hovered,
+                          focused && interaction.focus,
+                          pressed && interaction.pressed,
+                        ]}
+                      >
+                        <Text style={styles.flashcardNavLabel}>Next</Text>
+                        <AppIcon name="arrow-right" size={15} color="#5d38bd" />
+                      </Pressable>
+                    </View>
+                  </>
+                ) : screen === 'quiz' ? (
+                  <>
+                    {activeQuizQuestion ? (
+                      <>
+                        <Text style={styles.eyebrow}>
+                          QUICK QUIZ / {String(quizQuestionIndex + 1).padStart(2, '0')} OF {String(selectedUnitQuizQuestions.length).padStart(2, '0')}
                         </Text>
-                      </Entrance>
+                        <Text style={styles.sectionTitle}>Give it a try.</Text>
+                        <View style={styles.quizTypeBadge}>
+                          <Text style={styles.quizTypeBadgeText}>
+                            {activeQuizQuestion.type === 'identification' ? 'IDENTIFICATION' : 'MULTIPLE CHOICE'}
+                          </Text>
+                        </View>
+                        <Text style={styles.question}>{activeQuizQuestion.question}</Text>
+                        {activeQuizQuestion.type === 'identification' ? (
+                          <TextInput
+                            accessibilityLabel="Type your answer"
+                            value={identificationAnswer}
+                            onChangeText={setIdentificationAnswer}
+                            editable={!quizSubmitted}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            returnKeyType="done"
+                            onSubmitEditing={checkCurrentQuizAnswer}
+                            placeholder="Type your answer"
+                            placeholderTextColor="#958a9e"
+                            style={styles.identificationInput}
+                          />
+                        ) : (
+                          activeQuizQuestion.options.map((option, optionIndex) => (
+                            <Pressable
+                              key={`${quizQuestionIndex}-${optionIndex}`}
+                              accessibilityRole="button"
+                              accessibilityState={{
+                                selected: selectedAnswer === optionIndex,
+                                disabled: quizSubmitted,
+                              }}
+                              disabled={quizSubmitted}
+                              onPress={() => setSelectedAnswer(optionIndex)}
+                              style={({ pressed, hovered, focused }) => [
+                                styles.option,
+                                selectedAnswer === optionIndex && styles.optionSelected,
+                                quizSubmitted && optionIndex === activeQuizQuestion.answer && styles.optionCorrect,
+                                quizSubmitted && selectedAnswer === optionIndex && selectedAnswer !== activeQuizQuestion.answer && styles.optionIncorrect,
+                                hovered && styles.controlHovered,
+                                focused && interaction.focus,
+                                pressed && interaction.pressed,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.optionText,
+                                  selectedAnswer === optionIndex && styles.optionSelectedText,
+                                  quizSubmitted && optionIndex === activeQuizQuestion.answer && styles.optionCorrectText,
+                                  quizSubmitted && selectedAnswer === optionIndex && selectedAnswer !== activeQuizQuestion.answer && styles.optionIncorrectText,
+                                ]}
+                              >
+                                {String.fromCharCode(65 + optionIndex)}. {option}
+                              </Text>
+                            </Pressable>
+                          ))
+                        )}
+                        {quizSubmitted ? (
+                          <Entrance>
+                            <Text
+                              accessibilityLiveRegion="polite"
+                              style={[
+                                styles.feedback,
+                                !quizResults[quizQuestionIndex] && styles.feedbackIncorrect,
+                              ]}
+                            >
+                              {quizResults[quizQuestionIndex]
+                                ? 'That’s right! Nice work.'
+                                : `Answer: ${activeQuizQuestion.type === 'identification' ? activeQuizQuestion.answer : activeQuizQuestion.options[activeQuizQuestion.answer]}`}
+                            </Text>
+                            {activeQuizQuestion.explanation ? (
+                              <Text style={styles.quizExplanation}>{activeQuizQuestion.explanation}</Text>
+                            ) : null}
+                          </Entrance>
+                        ) : null}
+                        <View style={styles.quizControls}>
+                          {!quizSubmitted ? (
+                            <Button
+                              label="Check answer"
+                              onPress={checkCurrentQuizAnswer}
+                              disabled={!canSubmitQuizAnswer}
+                              style={styles.quizActionButton}
+                            />
+                          ) : (
+                            <Button
+                              label={quizQuestionIndex + 1 === selectedUnitQuizQuestions.length ? 'See your score' : 'Next question'}
+                              onPress={advanceQuickQuiz}
+                              style={styles.quizActionButton}
+                            />
+                          )}
+                        </View>
+                      </>
+                    ) : (
+                      <View style={styles.quizCompleteCard}>
+                        <Text style={styles.eyebrow}>QUICK QUIZ COMPLETE</Text>
+                        <Text style={styles.sectionTitle}>Nice work!</Text>
+                        <Text style={styles.quizScore}>
+                          {quizScore} / {selectedUnitQuizQuestions.length} correct
+                        </Text>
+                        <Text style={styles.quizExplanation}>
+                          {quizScore === selectedUnitQuizQuestions.length
+                            ? 'You got every question right. Try the flashcards again later to keep practising recall.'
+                            : 'Review any missed ideas with the flashcards or reviewer, then try the quiz again.'}
+                        </Text>
+                        <Button label="Try again" onPress={restartQuickQuiz} style={styles.quizActionButton} />
+                      </View>
                     )}
                   </>
                 ) : (
@@ -1214,6 +1917,87 @@ export default function App() {
                         {screen === 'reviewer' ? selectedUnit.fact : selectedUnit.summary}
                       </Text>
                     </View>
+                    {selectedUnit.sections?.map((section) => (
+                      <View key={section.heading} style={styles.lessonSection}>
+                        <Text style={styles.lessonSectionHeading}>{section.heading}</Text>
+                        <Text style={styles.lessonSectionBody}>{section.body}</Text>
+                      </View>
+                    ))}
+                    {selectedUnit.sourceNote ? (
+                      <View style={styles.sourceAttribution}>
+                        <Text style={styles.sourceLabel}>OPEN LEARNING SOURCE</Text>
+                        <Text style={styles.sourceText}>{selectedUnit.sourceNote}</Text>
+                        {selectedUnit.sourceLinks?.map((source) => (
+                          <Pressable
+                            key={source.url}
+                            accessibilityRole="link"
+                            onPress={() => Linking.openURL(source.url).catch(() => {})}
+                            style={({ pressed, hovered, focused }) => [
+                              styles.sourceLinkButton,
+                              hovered && interaction.hovered,
+                              focused && interaction.focus,
+                              pressed && interaction.pressed,
+                            ]}
+                          >
+                            <Text style={styles.sourceLinkText}>{source.label}</Text>
+                            <AppIcon name="arrow-up-right" size={14} color="#286b55" />
+                          </Pressable>
+                        ))}
+                        <Pressable
+                          accessibilityRole="link"
+                          onPress={() => Linking.openURL(selectedUnit.sourceLicenseUrl).catch(() => {})}
+                        >
+                          <Text style={styles.licenseLinkText}>Creative Commons Attribution 4.0 license</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                    {screen === 'summary' ? (
+                      <View style={styles.lectureCompletionCard}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={selectedLectureCompleted ? 'Mark lecture as unfinished' : 'Mark lecture as finished'}
+                          accessibilityState={{ selected: selectedLectureCompleted, disabled: savingLectureId === selectedUnit.id }}
+                          disabled={savingLectureId === selectedUnit.id}
+                          onPress={() => toggleLectureCompletion(selectedUnit.id)}
+                          style={({ pressed, hovered, focused }) => [
+                            styles.lectureCompletionButton,
+                            selectedLectureCompleted && styles.lectureCompletionButtonDone,
+                            hovered && interaction.hovered,
+                            focused && interaction.focus,
+                            pressed && interaction.pressed,
+                            savingLectureId === selectedUnit.id && styles.lectureCompletionButtonDisabled,
+                          ]}
+                        >
+                          <AppIcon
+                            name={selectedLectureCompleted ? 'circle-check' : 'check'}
+                            size={17}
+                            color={selectedLectureCompleted ? '#22765d' : '#fff'}
+                          />
+                          <Text
+                            style={[
+                              styles.lectureCompletionButtonText,
+                              selectedLectureCompleted && styles.lectureCompletionButtonDoneText,
+                            ]}
+                          >
+                            {savingLectureId === selectedUnit.id
+                              ? 'Saving…'
+                              : selectedLectureCompleted
+                                ? 'Finished · mark unfinished'
+                                : 'Mark as finished'}
+                          </Text>
+                        </Pressable>
+                        <Text style={styles.lectureCompletionHint}>
+                          {selectedLectureCompleted
+                            ? 'Only accepted friends can see this built-in lesson in your profile.'
+                            : 'Mark it when you’re done reading. Accepted friends can then see it; your notes and quiz answers stay private.'}
+                        </Text>
+                        {lectureCompletionMessage ? (
+                          <Text accessibilityLiveRegion="polite" style={styles.lectureCompletionMessage}>
+                            {lectureCompletionMessage}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
                   </>
                 )}
               </ScrollView>
@@ -1372,6 +2156,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: '#5420d0' },
   buttonFocused: { borderColor: palette.focus, shadowColor: palette.focus, shadowOpacity: 0.22, shadowRadius: 4, elevation: 2 },
   buttonHovered: { transform: [{ translateY: -1 }], shadowColor: palette.brand, shadowOpacity: 0.18, shadowRadius: 4, elevation: 2 },
+  buttonDisabled: { opacity: 0.55 },
   controlHovered: interaction.hovered,
   pressed: interaction.pressed,
   page: { paddingHorizontal: 26, paddingTop: 26, paddingBottom: 30, width: '100%', alignSelf: 'center' },
@@ -1694,6 +2479,19 @@ const styles = StyleSheet.create({
   flashLabel: { fontSize: 10, letterSpacing: 1.2, fontWeight: '800', color: '#d9c7fa' },
   flashText: { fontSize: 23, lineHeight: 31, fontWeight: '800', color: '#fff' },
   flashHint: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: '#decdfd' },
+  flashcardNavigation: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 16 },
+  flashcardNavButton: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 11, borderWidth: 1, borderColor: '#ece5f2', borderRadius: 12, backgroundColor: '#fff' },
+  flashcardNavButtonDisabled: { opacity: 0.42 },
+  flashcardNavLabel: { color: '#4e405d', fontSize: 11, fontWeight: '700' },
+  flashcardNavCount: { color: '#81758d', fontSize: 11, fontWeight: '800' },
+  quizTypeBadge: { alignSelf: 'flex-start', marginTop: 11, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9, backgroundColor: '#f1eafb' },
+  quizTypeBadgeText: { color: '#653eb6', fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  identificationInput: { minHeight: 52, marginBottom: 12, paddingHorizontal: 15, borderWidth: 1, borderColor: '#e6deee', borderRadius: 13, backgroundColor: '#fff', color: '#342346', fontSize: 15 },
+  quizControls: { marginTop: 8 },
+  quizActionButton: { marginTop: 4 },
+  quizCompleteCard: { marginTop: 8, padding: 22, gap: 12, borderWidth: 1, borderColor: '#e9e1f1', borderRadius: 18, backgroundColor: '#fbfafc' },
+  quizScore: { fontSize: 24, fontWeight: '800', color: '#5c38c5' },
+  quizExplanation: { marginTop: 6, color: '#6f627b', fontSize: 13, lineHeight: 20 },
   question: {
     fontSize: 18,
     lineHeight: 25,
@@ -1709,10 +2507,32 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   optionSelected: { borderColor: '#6329df', backgroundColor: '#f2ebff' },
+  optionCorrect: { borderColor: '#65a783', backgroundColor: '#eff8f2' },
+  optionIncorrect: { borderColor: '#d88888', backgroundColor: '#fff3f3' },
   optionText: { color: '#4e405d', fontSize: 14 },
   optionSelectedText: { color: '#5921db', fontWeight: '700' },
-  feedback: { marginTop: 14, color: '#6329df', fontWeight: '700', fontSize: 14 },
+  optionCorrectText: { color: '#216b49', fontWeight: '800' },
+  optionIncorrectText: { color: '#9b4444', fontWeight: '700' },
+  feedback: { marginTop: 14, color: '#22765d', fontWeight: '800', fontSize: 14 },
+  feedbackIncorrect: { color: '#9b4444' },
   readingCard: { marginTop: 23, padding: 24, borderRadius: 20, backgroundColor: '#f3edfd' },
+  lessonSection: { marginTop: 24, paddingHorizontal: 2 },
+  lessonSectionHeading: { fontSize: 17, lineHeight: 23, fontWeight: '800', color: '#302442' },
+  lessonSectionBody: { marginTop: 8, fontSize: 14, lineHeight: 22, color: '#5c5168' },
+  sourceAttribution: { marginTop: 26, padding: 18, gap: 10, borderWidth: 1, borderColor: '#d9e9de', borderRadius: 16, backgroundColor: '#f5faf6' },
+  sourceLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: '#286b55' },
+  sourceText: { fontSize: 11, lineHeight: 17, color: '#596b60' },
+  sourceLinkButton: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingVertical: 4 },
+  sourceLinkText: { fontSize: 11, fontWeight: '800', color: '#286b55' },
+  licenseLinkText: { fontSize: 10, lineHeight: 15, color: '#436b53', textDecorationLine: 'underline' },
+  lectureCompletionCard: { marginTop: 14, padding: 15, gap: 9, borderWidth: 1, borderColor: '#ece5f2', borderRadius: 16, backgroundColor: '#fbfafc' },
+  lectureCompletionButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 15, alignSelf: 'flex-start', borderRadius: 12, backgroundColor: '#5c38c5' },
+  lectureCompletionButtonDone: { backgroundColor: '#e9f4ef' },
+  lectureCompletionButtonDisabled: { opacity: 0.58 },
+  lectureCompletionButtonText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  lectureCompletionButtonDoneText: { color: '#22765d' },
+  lectureCompletionHint: { color: '#81758d', fontSize: 9, lineHeight: 14 },
+  lectureCompletionMessage: { color: '#5c4b73', fontSize: 9, lineHeight: 14, fontWeight: '700' },
   readingLabel: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: '#8655cf' },
   readingText: { fontSize: 18, lineHeight: 28, fontWeight: '700', color: '#3b2855', marginTop: 18 },
 });
