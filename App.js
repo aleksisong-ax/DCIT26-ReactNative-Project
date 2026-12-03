@@ -59,6 +59,23 @@ import {
 } from 'react-native';
 
 const ACCOUNT_PROMPT_DISMISSED_KEY = '@studyprep/account-prompt-dismissed-v1';
+const INSTALLED_ACCOUNT_PROMPT_DISMISSED_KEY = '@studyprep/account-prompt-installed-dismissed-v1';
+
+function isInstalledPwa() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  if (window.navigator?.standalone === true) return true;
+  try {
+    return window.matchMedia?.('(display-mode: standalone)').matches === true;
+  } catch {
+    return false;
+  }
+}
+
+function getAccountPromptDismissedKey() {
+  return isInstalledPwa()
+    ? INSTALLED_ACCOUNT_PROMPT_DISMISSED_KEY
+    : ACCOUNT_PROMPT_DISMISSED_KEY;
+}
 
 const sampleUnits = [
   {
@@ -739,6 +756,26 @@ export default function App() {
   const [quizResults, setQuizResults] = useState({});
 
   useEffect(() => {
+    if (!isInstalledPwa()) return undefined;
+    let active = true;
+
+    async function maybePromptOnInstalledLaunch() {
+      const [storedSession, promptChoice] = await Promise.all([
+        loadStoredSession().catch(() => null),
+        AsyncStorage.getItem(INSTALLED_ACCOUNT_PROMPT_DISMISSED_KEY).catch(() => null),
+      ]);
+      if (active && !storedSession?.token && promptChoice !== 'dismissed') {
+        setAccountPromptVisible(true);
+      }
+    }
+
+    maybePromptOnInstalledLaunch().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (Platform.OS === 'web') return undefined;
     let active = true;
     AsyncStorage.getItem(THEME_STORAGE_KEY)
@@ -1098,7 +1135,7 @@ export default function App() {
   async function handleStartLearning() {
     const [storedSession, promptChoice] = await Promise.all([
       loadStoredSession().catch(() => null),
-      AsyncStorage.getItem(ACCOUNT_PROMPT_DISMISSED_KEY).catch(() => null),
+      AsyncStorage.getItem(getAccountPromptDismissedKey()).catch(() => null),
     ]);
     setActiveTab('home');
     if (storedSession?.token || promptChoice === 'dismissed') {
@@ -1108,7 +1145,7 @@ export default function App() {
     setAccountPromptVisible(true);
   }
   function continueWithoutAccount() {
-    AsyncStorage.setItem(ACCOUNT_PROMPT_DISMISSED_KEY, 'dismissed').catch(() => {});
+    AsyncStorage.setItem(getAccountPromptDismissedKey(), 'dismissed').catch(() => {});
     setAccountPromptVisible(false);
     setActiveTab('home');
     setScreen('home');
