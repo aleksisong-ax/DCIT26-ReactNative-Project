@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Analytics } from '@vercel/analytics/react';
 import { AudioProvider } from './src/AudioRuntime';
 import { builtInPracticeAdditions } from './src/builtInPracticeAdditions';
 import MyMaterials from './src/MyMaterials';
@@ -2060,6 +2061,7 @@ export default function App() {
       <ThemeTransition themeName={themeName} reduceMotion={reduceMotion}>
         <ThemeProvider theme={theme}>{appContent}</ThemeProvider>
       </ThemeTransition>
+      {Platform.OS === 'web' && <Analytics />}
     </AudioProvider>
   );
 }
