@@ -1,15 +1,22 @@
 import React, { useEffect, useRef } from 'react';
-import { Easing } from 'react-native';
+import { Easing, Platform } from 'react-native';
 import { ThemedAnimated as Animated } from './ThemeRuntime';
 import useReducedMotion from './useReducedMotion';
 
 // A short entrance only; navigation and actions never wait for animation.
+const animateOnThisPlatform = Platform.OS !== 'web';
+
 export default function Entrance({ children, fill = false }) {
   const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const animationsEnabled = animateOnThisPlatform && !reduced;
+  const progress = useRef(new Animated.Value(animationsEnabled ? 0 : 1)).current;
   useEffect(() => {
     progress.stopAnimation();
-    if (reduced) {
+    if (!animationsEnabled) {
+      // Web animations run on the JS driver and can stall (throttled timers,
+      // resumed tabs, interrupted gestures). A stalled fade leaves the new
+      // screen at opacity 0 - an invisible screen that looks black - so web
+      // content is shown immediately instead.
       progress.setValue(1);
       return undefined;
     }
@@ -22,7 +29,7 @@ export default function Entrance({ children, fill = false }) {
     });
     animation.start();
     return () => animation.stop();
-  }, [progress, reduced]);
+  }, [animationsEnabled, progress]);
   return (
     <Animated.View
       style={[

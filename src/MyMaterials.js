@@ -1572,7 +1572,7 @@ export default function MyMaterials({
           )}
           {page === "account" && (
             <>
-              {session ? (
+              {session?.user?.email ? (
                 <>
                   <Text style={styles.heading}>Account connected</Text>
                   <Text style={styles.intro}>{session.user.email}</Text>

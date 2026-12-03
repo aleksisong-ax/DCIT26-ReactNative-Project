@@ -222,7 +222,10 @@ export function AudioProvider({ children }) {
         if (tapPlayer.isLoaded && tapPlayer.currentTime > 0.02) {
           tapPlayer.seekTo(0).catch(() => {});
         }
-        tapPlayer.play();
+        const playback = tapPlayer.play();
+        // play() resolves a promise on web; a rejected one (interrupted audio,
+        // blocked autoplay) is not a failed interaction.
+        if (playback && typeof playback.catch === 'function') playback.catch(() => {});
       } catch {
         // A blocked or unavailable audio device must never block the interaction.
       }

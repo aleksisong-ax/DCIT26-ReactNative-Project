@@ -293,7 +293,12 @@ function createThemedInteractivePrimitive(Primitive, label) {
       return React.createElement(Primitive, { ...themedProps, ref });
     }
     const onPress = (event) => {
-      handleThemedPress();
+      // A sound failure must never swallow the navigation behind the tap.
+      try {
+        handleThemedPress();
+      } catch {
+        // Ignore audio problems; the press still has to run.
+      }
       return props.onPress(event);
     };
     return React.createElement(Primitive, { ...themedProps, onPress, ref });

@@ -19,6 +19,7 @@
     "test:learning-drafts": "node --test scripts/test-learning-drafts.cjs",
     "test:material-quiz": "node --test scripts/test-material-quiz.cjs",
     "test:my-materials-field": "node --test scripts/test-my-materials-field-props.cjs",
+    "test:resilient-screens": "node --test scripts/test-resilient-screens.cjs",
     "test:daily-challenge": "node --test scripts/test-daily-challenge.cjs",
     "postinstall": "patch-package"
   },

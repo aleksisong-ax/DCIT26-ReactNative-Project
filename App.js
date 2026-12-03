@@ -9,6 +9,7 @@ import SettingsScreen from './src/SettingsScreen';
 import FriendsScreen from './src/FriendsScreen';
 import AppIcon from './src/AppIcon';
 import PwaInstallControl from './src/PwaInstallControl';
+import AppErrorBoundary from './src/AppErrorBoundary';
 import useResponsiveLayout, { widthForColumns } from './src/responsive';
 import {
   BottomNavigation,
@@ -720,7 +721,7 @@ function WelcomeHero({ wide = false }) {
   );
 }
 
-export default function App() {
+function StudyPrepApp() {
   const layout = useResponsiveLayout();
   const systemColorScheme = useColorScheme();
   const systemThemeName = systemColorScheme === 'dark' ? 'dark' : 'light';
@@ -2172,6 +2173,15 @@ export default function App() {
       </ThemeTransition>
       {Platform.OS === 'web' && <Analytics />}
     </AudioProvider>
+  );
+}
+// Any unexpected render error now shows a readable recovery screen instead of
+// leaving an empty (black) app root with no way forward.
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <StudyPrepApp />
+    </AppErrorBoundary>
   );
 }
 const styles = StyleSheet.create({
