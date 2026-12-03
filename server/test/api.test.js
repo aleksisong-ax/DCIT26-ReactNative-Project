@@ -518,6 +518,12 @@ test("invite-code friendships expose only accepted-friend profiles and built-in 
     assert.equal(bobFriends.friends.length, 1);
     assert.equal(bobFriends.friends[0].displayName, "Alice");
     assert.equal(bobFriends.friends[0].completedLectureCount, 0);
+    assert.equal(
+      bobFriends.friends[0].avatarDataUrl.startsWith("data:image/jpeg;base64,"),
+      true,
+      "accepted friends expose the profile picture in the friend list",
+    );
+    assert.ok(bobFriends.friends[0].avatarUpdatedAt);
     assert.equal(Object.hasOwn(bobFriends.friends[0], "email"), false);
     assert.equal(Object.hasOwn(bobFriends.friends[0], "friendCode"), false);
 

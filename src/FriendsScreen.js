@@ -532,7 +532,10 @@ export default function FriendsScreen({ onBack, onOpenCloudSettings }) {
                     pressed && interaction.pressed,
                   ]}
                 >
-                  <FriendAvatar name={friend.displayName} />
+                  <FriendAvatar
+                    picture={friend.avatarDataUrl}
+                    name={friend.displayName}
+                  />
                   <View style={styles.friendRowCopy}>
                     <Text style={styles.friendName}>{friend.displayName}</Text>
                     <Text style={styles.mutedText}>{friend.completedLectureCount} finished lecture{friend.completedLectureCount === 1 ? '' : 's'}</Text>

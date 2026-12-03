@@ -20,6 +20,7 @@
     "test:material-quiz": "node --test scripts/test-material-quiz.cjs",
     "test:my-materials-field": "node --test scripts/test-my-materials-field-props.cjs",
     "test:resilient-screens": "node --test scripts/test-resilient-screens.cjs",
+    "test:home-social": "node --test scripts/test-home-social.cjs",
     "test:daily-challenge": "node --test scripts/test-daily-challenge.cjs",
     "postinstall": "patch-package"
   },

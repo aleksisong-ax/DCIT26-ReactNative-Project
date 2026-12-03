@@ -25,6 +25,9 @@ const topicIconColors = {
 const NASA_APOD_ENDPOINT =
   'https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=10';
 const APOD_CACHE_KEY = '@studyprep/featured-apod-v1';
+// NASA publishes late in the US day; re-check at most this often while the
+// newest available entry is still yesterday's.
+const APOD_RECHECK_INTERVAL_MS = 30 * 60 * 1000;
 const offlineDiscovery = {
   title: 'Why does the sky appear blue?',
   explanation:
@@ -368,6 +371,8 @@ export function HomeDashboard({
   const [revealed, setRevealed] = useState(false);
   const [featuredDiscovery, setFeaturedDiscovery] = useState(null);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const [discoveryFromCache, setDiscoveryFromCache] = useState(false);
+  const [discoveryRefreshTick, setDiscoveryRefreshTick] = useState(0);
   const [discoveryImageFailed, setDiscoveryImageFailed] = useState(false);
   const [textActionFocusVisible, setTextActionFocusVisible] = useState(false);
   const textActionRef = useRef(null);
@@ -398,6 +403,31 @@ export function HomeDashboard({
     };
   }, []);
 
+  // NASA publishes on US time, and an installed app can stay open for days.
+  // Refresh when the app comes back to the foreground or the network returns so
+  // the featured discovery is never frozen on an old date.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+    function requestDiscoveryRefresh() {
+      setDiscoveryRefreshTick((tick) => tick + 1);
+    }
+    function handleVisibilityChange() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        requestDiscoveryRefresh();
+      }
+    }
+    window.addEventListener('online', requestDiscoveryRefresh);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+    return () => {
+      window.removeEventListener('online', requestDiscoveryRefresh);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
 
@@ -408,10 +438,18 @@ export function HomeDashboard({
         cached = parseApodCache(await AsyncStorage.getItem(APOD_CACHE_KEY));
         if (cached?.discovery && active) {
           setFeaturedDiscovery(cached.discovery);
+          setDiscoveryFromCache(true);
           setDiscoveryImageFailed(false);
           setRevealed(false);
         }
-        if (cached?.discovery && cached.requestedFor === requestedFor) {
+        // Only a discovery dated today ends the load. When NASA has not
+        // published today's picture yet, keep the cached one on screen but
+        // check again later instead of freezing the date for the whole day.
+        const cachedIsToday = cached?.discovery?.date === requestedFor;
+        const checkedRecently =
+          typeof cached?.checkedAt === 'number' &&
+          Date.now() - cached.checkedAt < APOD_RECHECK_INTERVAL_MS;
+        if (cached?.discovery && (cachedIsToday || checkedRecently)) {
           if (active) setDiscoveryLoading(false);
           return;
         }
@@ -436,7 +474,7 @@ export function HomeDashboard({
         try {
           await AsyncStorage.setItem(
             APOD_CACHE_KEY,
-            JSON.stringify({ requestedFor, discovery: item }),
+            JSON.stringify({ requestedFor, checkedAt: Date.now(), discovery: item }),
           );
         } catch {
           // Continue with the live response even when local storage is unavailable.
@@ -444,6 +482,7 @@ export function HomeDashboard({
 
         if (!active) return;
         setFeaturedDiscovery(item);
+        setDiscoveryFromCache(false);
         setDiscoveryImageFailed(false);
         setRevealed(false);
       } catch {
@@ -462,7 +501,7 @@ export function HomeDashboard({
     return () => {
       active = false;
     };
-  }, []);
+  }, [wordDate, discoveryRefreshTick]);
 
   const displayDiscovery = featuredDiscovery || offlineDiscovery;
   const isLoadingDiscovery = discoveryLoading && !featuredDiscovery;
@@ -477,8 +516,17 @@ export function HomeDashboard({
   const discoveryImageAlt = discoveryImageUrl
     ? featuredDiscovery.alt
     : offlineDiscovery.alt;
+  const localDateKey = getLocalDateKey(wordDate);
+  const discoveryIsToday = featuredDiscovery?.date === localDateKey;
+  const discoveryFreshness = !featuredDiscovery
+    ? ''
+    : discoveryIsToday
+      ? ''
+      : discoveryFromCache
+        ? ' · SAVED COPY'
+        : ' · LATEST AVAILABLE';
   const discoveryMeta = featuredDiscovery
-    ? `NASA APOD · ${featuredDiscovery.date}`
+    ? `NASA APOD · ${featuredDiscovery.date}${discoveryFreshness}`
     : isLoadingDiscovery
       ? 'NASA APOD · UPDATING'
       : 'OFFLINE SAMPLE · NOT LIVE';

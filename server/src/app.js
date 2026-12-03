@@ -102,17 +102,12 @@ function normalizeCompletedLectures(completions) {
     .filter(Boolean);
 }
 
-function toProfileJson(user) {
+function toAvatarJson(user) {
   const avatarData = user.avatarData ? Buffer.from(user.avatarData) : null;
   const avatarContentType = PROFILE_AVATAR_CONTENT_TYPES.has(user.avatarContentType)
     ? user.avatarContentType
     : null;
   return {
-    id: String(user._id || user.id),
-    displayName:
-      typeof user.displayName === "string" && user.displayName.trim()
-        ? user.displayName.trim()
-        : null,
     avatarDataUrl:
       avatarData?.length && avatarContentType
         ? `data:${avatarContentType};base64,${avatarData.toString("base64")}`
@@ -120,6 +115,17 @@ function toProfileJson(user) {
     avatarUpdatedAt: user.avatarUpdatedAt
       ? new Date(user.avatarUpdatedAt).toISOString()
       : null,
+  };
+}
+
+function toProfileJson(user) {
+  return {
+    id: String(user._id || user.id),
+    displayName:
+      typeof user.displayName === "string" && user.displayName.trim()
+        ? user.displayName.trim()
+        : null,
+    ...toAvatarJson(user),
     completedLectures: normalizeCompletedLectures(user.completedLectures),
   };
 }
@@ -165,6 +171,9 @@ function toFriendSummary(user, includeCompletionCount = true) {
         : "Learner",
   };
   if (includeCompletionCount) {
+    // Accepted friends can see the picture; pending requests stay limited to a
+    // display name.
+    Object.assign(summary, toAvatarJson(user));
     summary.completedLectureCount = normalizeCompletedLectures(user.completedLectures).length;
   }
   return summary;
@@ -179,7 +188,9 @@ async function findProfileUser(UserModel, userId) {
 
 async function findFriendSummary(UserModel, userId, includeCompletionCount = true) {
   const query = UserModel.findOne({ _id: userId });
-  const fields = includeCompletionCount ? "displayName completedLectures" : "displayName";
+  const fields = includeCompletionCount
+    ? "displayName completedLectures avatarUpdatedAt +avatarData +avatarContentType"
+    : "displayName";
   return await (typeof query?.select === "function" ? query.select(fields) : query);
 }
 
